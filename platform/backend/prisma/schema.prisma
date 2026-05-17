@@ -1,0 +1,504 @@
+// Prisma Schema — Cyber Week Event Management Platform
+// PostgreSQL 15+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  OWASPHTP26
+  PARTICIPANT
+}
+
+enum UserType {
+  STUDENT
+  PROFESSIONAL
+}
+
+enum EventDay {
+  DAY1 // Expert Talk
+  DAY2 // Masterclass
+  DAY3 // CSS Battle
+  DAY4 // CTF
+  DAY5 // Hackathon
+}
+
+enum EventFormat {
+  INDIVIDUAL
+  TEAM
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  REJECTED
+}
+
+enum AttendanceStatus {
+  ABSENT
+  PRESENT
+  REPLACED
+  EXCUSED
+}
+
+enum TeamInviteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum QrStatus {
+  ACTIVE
+  REVOKED
+  USED
+  EXPIRED
+}
+
+enum ReplacementStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum CertificateStatus {
+  PENDING
+  GENERATED
+  ISSUED
+  REVOKED
+}
+
+enum YearOfStudy {
+  YEAR_I
+  YEAR_II
+  YEAR_III
+  YEAR_IV
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  CLOSED
+}
+
+enum AuditAction {
+  CREATE
+  READ
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  SCAN
+  APPROVE
+  REJECT
+  REVOKE
+  OVERRIDE
+  EXPORT
+  ASSIGN_ROLE
+  MARK_ATTENDANCE
+  GENERATE_CERT
+  REPLACEMENT_REQUEST
+  REPLACEMENT_APPROVE
+  INCIDENT_CREATE
+  INCIDENT_RESOLVE
+}
+
+// ─── Core User & Auth ─────────────────────────────────────────────────────────
+
+model User {
+  id            String   @id @default(uuid())
+  htpId         String   @unique // HTP-XXXX-YYYY format
+  email         String   @unique
+  googleId      String?  @unique
+  role          Role     @default(PARTICIPANT)
+  isActive      Boolean  @default(true)
+  emailVerified Boolean  @default(false)
+  profileComplete Boolean @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  lastLoginAt   DateTime?
+  lastLoginIp   String?
+
+  profile       Profile?
+  sessions      Session[]
+  registrations Registration[]
+  teamMemberships TeamMember[]
+  ownedTeams    Team[]         @relation("TeamLeader")
+  qrTokens      QrToken[]
+  attendances   Attendance[]
+  certificates  Certificate[]
+  auditLogs     AuditLog[]     @relation("AuditActor")
+  targetedAudits AuditLog[]    @relation("AuditTarget")
+  incidents     Incident[]     @relation("IncidentReporter")
+  replacementsAsOriginal Replacement[] @relation("OriginalParticipant")
+  replacementsAsReplacement Replacement[] @relation("ReplacementParticipant")
+  sentInvites   TeamInvite[]   @relation("InviteSender")
+  receivedInvites TeamInvite[] @relation("InviteReceiver")
+
+  @@index([email])
+  @@index([htpId])
+  @@index([googleId])
+  @@index([role])
+}
+
+model Profile {
+  id           String    @id @default(uuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Common fields
+  fullName     String
+  phone        String?
+  city         String?
+  avatarUrl    String?   // Google profile picture or uploaded
+  userType     UserType
+
+  // Student fields
+  yearOfStudy  YearOfStudy?
+  department   String?
+  collegeName  String?
+
+  // Professional fields
+  designation  String?
+  organization String?
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshToken String   @unique
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  revokedAt    DateTime?
+
+  @@index([userId])
+  @@index([refreshToken])
+}
+
+// ─── Events ───────────────────────────────────────────────────────────────────
+
+model Event {
+  id           String      @id @default(uuid())
+  slug         String      @unique
+  name         String
+  description  String
+  day          EventDay    @unique
+  date         DateTime
+  startTime    DateTime
+  endTime      DateTime
+  venue        String
+  format       EventFormat
+  capacity     Int
+  teamMinSize  Int?
+  teamMaxSize  Int?
+  isOpen       Boolean     @default(false)
+  isLocked     Boolean     @default(false) // locks attendance
+  posterUrl    String?
+  bannerUrl    String?
+  rules        Json?       // structured rules array
+  tags         String[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  registrations Registration[]
+  teams         Team[]
+  qrTokens      QrToken[]
+  attendances   Attendance[]
+  assets        UploadedAsset[]
+  certificates  Certificate[]
+
+  @@index([slug])
+  @@index([day])
+  @@index([isOpen])
+}
+
+// ─── Registration ─────────────────────────────────────────────────────────────
+
+model Registration {
+  id           String             @id @default(uuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id])
+  eventId      String
+  event        Event              @relation(fields: [eventId], references: [id])
+  teamId       String?
+  team         Team?              @relation(fields: [teamId], references: [id])
+  status       RegistrationStatus @default(PENDING)
+  registeredAt DateTime           @default(now())
+  confirmedAt  DateTime?
+  cancelledAt  DateTime?
+  notes        String?
+
+  attendance   Attendance?
+  qrToken      QrToken?
+
+  @@unique([userId, eventId])
+  @@index([userId])
+  @@index([eventId])
+  @@index([status])
+  @@index([teamId])
+}
+
+// ─── Teams ────────────────────────────────────────────────────────────────────
+
+model Team {
+  id           String   @id @default(uuid())
+  name         String
+  eventId      String
+  event        Event    @relation(fields: [eventId], references: [id])
+  leaderId     String
+  leader       User     @relation("TeamLeader", fields: [leaderId], references: [id])
+  inviteCode   String   @unique @default(uuid())
+  isLocked     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members      TeamMember[]
+  registrations Registration[]
+  invites      TeamInvite[]
+
+  @@unique([name, eventId])
+  @@index([eventId])
+  @@index([leaderId])
+  @@index([inviteCode])
+}
+
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  joinedAt  DateTime @default(now())
+
+  @@unique([teamId, userId])
+  @@index([teamId])
+  @@index([userId])
+}
+
+model TeamInvite {
+  id         String           @id @default(uuid())
+  teamId     String
+  team       Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  senderId   String
+  sender     User             @relation("InviteSender", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User             @relation("InviteReceiver", fields: [receiverId], references: [id])
+  status     TeamInviteStatus @default(PENDING)
+  expiresAt  DateTime
+  createdAt  DateTime         @default(now())
+  respondedAt DateTime?
+
+  @@unique([teamId, receiverId])
+  @@index([receiverId])
+  @@index([teamId])
+}
+
+// ─── QR Tokens ────────────────────────────────────────────────────────────────
+
+model QrToken {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  eventId        String
+  event          Event    @relation(fields: [eventId], references: [id])
+  registrationId String   @unique
+  registration   Registration @relation(fields: [registrationId], references: [id])
+  token          String   @unique // signed JWT payload hash
+  status         QrStatus @default(ACTIVE)
+  issuedAt       DateTime @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedBy      String?
+  revokeReason   String?
+  lastScannedAt  DateTime?
+  scanCount      Int      @default(0)
+
+  @@index([userId])
+  @@index([eventId])
+  @@index([token])
+  @@index([status])
+}
+
+// ─── Attendance ───────────────────────────────────────────────────────────────
+
+model Attendance {
+  id             String          @id @default(uuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  eventId        String
+  event          Event           @relation(fields: [eventId], references: [id])
+  registrationId String          @unique
+  registration   Registration    @relation(fields: [registrationId], references: [id])
+  status         AttendanceStatus @default(ABSENT)
+  markedAt       DateTime?
+  markedById     String?         // OWASPHTP26 or ADMIN who marked
+  isOverride     Boolean         @default(false)
+  overrideReason String?
+  wristbandIssued Boolean        @default(false)
+  badgeIssued    Boolean         @default(false)
+  notes          String?
+
+  replacement    Replacement?    @relation("AttendanceReplacement")
+
+  @@unique([userId, eventId])
+  @@index([userId])
+  @@index([eventId])
+  @@index([status])
+}
+
+// ─── Replacements ─────────────────────────────────────────────────────────────
+
+model Replacement {
+  id                   String            @id @default(uuid())
+  eventId              String
+  originalUserId       String
+  originalUser         User              @relation("OriginalParticipant", fields: [originalUserId], references: [id])
+  replacementUserId    String?
+  replacementUser      User?             @relation("ReplacementParticipant", fields: [replacementUserId], references: [id])
+  attendanceId         String?           @unique
+  attendance           Attendance?       @relation("AttendanceReplacement", fields: [attendanceId], references: [id])
+  status               ReplacementStatus @default(REQUESTED)
+  isTempId             Boolean           @default(false)
+  tempHtpId            String?           @unique // randomized HTP-TEMP-XXXX for walk-ins
+  requestedAt          DateTime          @default(now())
+  approvedAt           DateTime?
+  approvedById         String?
+  completedAt          DateTime?
+  reason               String?
+  notes                String?
+
+  @@index([eventId])
+  @@index([originalUserId])
+  @@index([replacementUserId])
+  @@index([status])
+}
+
+// ─── Certificates ─────────────────────────────────────────────────────────────
+
+model Certificate {
+  id           String            @id @default(uuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  eventId      String
+  event        Event             @relation(fields: [eventId], references: [id])
+  certNumber   String            @unique // CERT-HTP-XXXX
+  status       CertificateStatus @default(PENDING)
+  generatedAt  DateTime?
+  issuedAt     DateTime?
+  revokedAt    DateTime?
+  fileUrl      String?
+  generatedById String?
+
+  @@index([userId])
+  @@index([eventId])
+  @@index([certNumber])
+  @@index([status])
+}
+
+// ─── Audit Logs ───────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id           String      @id @default(uuid())
+  actorId      String?
+  actor        User?       @relation("AuditActor", fields: [actorId], references: [id])
+  targetUserId String?
+  targetUser   User?       @relation("AuditTarget", fields: [targetUserId], references: [id])
+  action       AuditAction
+  resource     String      // e.g. "registration", "qr_token", "user"
+  resourceId   String?
+  metadata     Json?       // additional context
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime    @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([resource])
+  @@index([createdAt])
+}
+
+// ─── Incidents ────────────────────────────────────────────────────────────────
+
+model Incident {
+  id           String           @id @default(uuid())
+  reporterId   String
+  reporter     User             @relation("IncidentReporter", fields: [reporterId], references: [id])
+  title        String
+  description  String
+  severity     IncidentSeverity @default(LOW)
+  status       IncidentStatus   @default(OPEN)
+  eventId      String?
+  metadata     Json?
+  resolvedAt   DateTime?
+  resolvedById String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([status])
+  @@index([severity])
+  @@index([eventId])
+}
+
+// ─── Assets ───────────────────────────────────────────────────────────────────
+
+model UploadedAsset {
+  id          String   @id @default(uuid())
+  eventId     String?
+  event       Event?   @relation(fields: [eventId], references: [id])
+  type        String   // "poster" | "banner" | "certificate_template" | "misc"
+  filename    String
+  url         String
+  size        Int
+  mimeType    String
+  uploadedById String
+  createdAt   DateTime @default(now())
+
+  @@index([eventId])
+  @@index([type])
+}
+
+// ─── Email Logs ───────────────────────────────────────────────────────────────
+
+model EmailLog {
+  id          String   @id @default(uuid())
+  to          String
+  subject     String
+  type        String   // e.g. "registration_confirmed", "team_invite", etc.
+  status      String   @default("sent") // "sent" | "failed" | "dev"
+  messageId   String?
+  userId      String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([to])
+  @@index([type])
+  @@index([userId])
+  @@index([createdAt])
+}

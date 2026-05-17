@@ -1,0 +1,198 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { registrationsApi } from '../../api/index.js';
+import { useAuthStore } from '../../store/authStore.js';
+import { useParticipantStore } from '../../store/participantStore.js';
+import { useToast } from '../../hooks/useToast.js';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+
+const STATUS_BADGE = { CONFIRMED: 'badge-green', PENDING: 'badge-yellow', CANCELLED: 'badge-red', WAITLISTED: 'badge', REJECTED: 'badge-red' };
+const ATTEND_BADGE = { PRESENT: 'badge-green', ABSENT: 'badge-red', REPLACED: 'badge-yellow', EXCUSED: 'badge' };
+
+export default function DashboardPage() {
+  const { user } = useAuthStore();
+  const { regs, team, teams, loading, loaded, load, refresh } = useParticipantStore();
+  const { warn, error: toastError, success } = useToast();
+
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelling, setCancelling]     = useState(false);
+  const [copied, setCopied]             = useState(false);
+
+  useEffect(() => { if (!loaded) load(); }, [loaded]);
+
+  async function confirmCancel() {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      await registrationsApi.cancel(cancelTarget);
+      await refresh();
+      warn('Registration cancelled');
+      setCancelTarget(null);
+    } catch (e) {
+      toastError(e.response?.data?.error?.message || 'Failed to cancel');
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  function copyHtpId() {
+    if (!user?.htpId) return;
+    navigator.clipboard.writeText(user.htpId).then(() => {
+      setCopied(true);
+      success('HTP-ID copied');
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
+  }
+
+  // Check if user is team leader for a given registration
+  function isLeaderForReg(reg) {
+    if (!reg.team) return true; // individual event — user can cancel their own
+    // For team events, only the leader can cancel (cancels the whole team)
+    const t = teams?.find((t) => t.id === reg.teamId || t.name === reg.team?.name);
+    return t?.leaderId === user?.id;
+  }
+
+  if (loading && !loaded) return <div className="skeleton h-64" />;
+
+  const avatar = user?.profile?.avatarUrl;
+  const name   = user?.profile?.fullName || user?.email;
+
+  return (
+    <div className="flex flex-col gap-6 sm:gap-8">
+
+      {/* Cancel registration confirmation */}
+      <ConfirmModal
+        open={!!cancelTarget}
+        onConfirm={confirmCancel}
+        onCancel={() => setCancelTarget(null)}
+        title="Cancel Registration"
+        message="Are you sure you want to cancel this registration? For team events, this cancels the entire team's registration. You can re-register later if slots are available."
+        confirmLabel="Yes, Cancel"
+        cancelLabel="Keep Registration"
+        variant="warning"
+        loading={cancelling}
+      />
+
+      {/* Identity card */}
+      <section className="card relative overflow-hidden p-4 sm:p-6">
+        <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
+        <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            {avatar
+              ? <img src={avatar} alt={name} className="w-12 h-12 rounded-full border-2 border-purple object-cover shrink-0" referrerPolicy="no-referrer" />
+              : <div className="w-12 h-12 rounded-full border-2 border-border-accent bg-surface flex items-center justify-center font-pixel text-purple shrink-0" style={{ fontSize: '0.8rem' }}>{name?.[0]?.toUpperCase() || '?'}</div>
+            }
+            <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+              <p className="kicker">Participant Dashboard</p>
+              <p className="font-pixel text-text leading-tight truncate" style={{ fontSize: '0.65rem' }}>{name}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-0">
+            <div
+              onClick={copyHtpId}
+              className="flex items-center gap-2 bg-[rgba(111,53,255,0.08)] border border-border-accent px-3 py-1.5 cursor-pointer hover:border-purple-2 transition-colors"
+              title="Tap to copy"
+            >
+              <span className="font-pixel text-purple-2" style={{ fontSize: '0.6rem' }}>
+                {copied ? 'Copied!' : user?.htpId}
+              </span>
+              {!copied && (
+                <span className="text-muted text-xs font-mono opacity-60">copy</span>
+              )}
+            </div>
+          </div>
+          {user?.profile?.collegeName && <p className="text-xs text-muted">{user.profile.collegeName}</p>}
+        </div>
+      </section>
+
+      {/* Registrations */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-base sm:text-lg">My Registrations</h2>
+          <div className="flex gap-3">
+            <Link to="/teams" className="text-xs text-purple-2 hover:text-muted">Teams</Link>
+            <Link to="/events" className="text-xs text-purple-2 hover:text-muted">+ Register</Link>
+          </div>
+        </div>
+        {regs.length === 0
+          ? <p className="text-muted text-sm">No registrations yet. <Link to="/events" className="text-purple-2">Browse events</Link></p>
+          : regs.map((r) => (
+            <div key={r.id} className="card flex flex-col gap-3 p-4">
+              {/* Event info */}
+              <div className="flex flex-col gap-1">
+                <p className="font-pixel text-xs">{r.event.name}</p>
+                <p className="text-muted text-xs">{r.event.day} · {r.event.venue}</p>
+                {r.team && <p className="text-xs text-purple-2">Team: {r.team.name}</p>}
+              </div>
+              {/* Status + actions row */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`${STATUS_BADGE[r.status] || 'badge'} text-xs`}>{r.status}</span>
+                {r.attendance && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
+              </div>
+              {/* Action buttons — full width on mobile */}
+              {r.status === 'CONFIRMED' && (
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
+                    QR Ticket
+                  </Link>
+                  {!r.attendance && isLeaderForReg(r) && (
+                    <button onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
+                      Cancel Registration
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))
+        }
+      </section>
+
+      {/* Team */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base sm:text-lg">My Team</h2>
+          <Link to="/teams" className="text-xs text-purple-2 hover:text-muted">Manage</Link>
+        </div>
+        {team ? (
+          <div className="card flex flex-col gap-3 p-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <p className="font-pixel text-xs">{team.name}</p>
+              <span className="badge text-xs">{team.event?.name}</span>
+            </div>
+            <p className="text-xs text-muted">{team.members?.length}/{team.event?.teamMaxSize || '?'} members · {team.leaderId === user?.id ? 'You are the leader' : 'Member'}</p>
+            {team.members?.map((m) => {
+              const uid = m.user?.id || m.userId;
+              return (
+                <div key={uid} className="flex items-center gap-2 text-xs text-muted">
+                  <span>{m.user?.profile?.fullName || m.user?.email}</span>
+                  <span className="text-border-accent">{m.user?.htpId}</span>
+                  {team.leaderId === uid && <span className="badge-purple text-xs">Leader</span>}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="card flex flex-col gap-2 p-4">
+            <p className="text-muted text-sm">No team yet.</p>
+            <Link to="/teams" className="btn-secondary text-xs w-fit px-3 py-2">Create or Join Team</Link>
+          </div>
+        )}
+      </section>
+
+      {/* Certificates */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base sm:text-lg">Certificates</h2>
+          <Link to="/certificates" className="text-xs text-purple-2 hover:text-muted">View</Link>
+        </div>
+        <div className="card flex items-start gap-3 border-purple p-4">
+          <p className="text-sm text-muted">
+            Certificates are emailed <span className="text-text">5 days after each event</span>. Check your inbox.
+          </p>
+        </div>
+      </section>
+
+    </div>
+  );
+}

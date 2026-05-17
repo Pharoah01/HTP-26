@@ -1,0 +1,311 @@
+# Cyber Week Platform — System Architecture
+
+## Overview
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        CLOUDFLARE EDGE                          │
+│  DNS + WAF + DDoS Protection + Turnstile + CDN + SSL/TLS        │
+└────────────────────┬────────────────────────────────────────────┘
+                     │
+        ┌────────────┴────────────┐
+        │                         │
+        ▼                         ▼
+┌───────────────┐        ┌────────────────────┐
+│   NETLIFY     │        │    AWS EC2 (Ubuntu) │
+│   Frontend    │        │                     │
+│   React 18    │◄──────►│  Nginx (reverse     │
+│   Tailwind    │  HTTPS │  proxy + SSL term)  │
+│   Vite        │        │         │           │
+└───────────────┘        │         ▼           │
+                         │  PM2 / Node.js      │
+                         │  Express.js API     │
+                         │         │           │
+                         │    ┌────┴────┐      │
+                         │    │         │      │
+                         │    ▼         ▼      │
+                         │ PostgreSQL  Redis   │
+                         │ (Prisma)   (Cache)  │
+                         └────────────────────┘
+```
+
+### Single-Tunnel Mode (Alternative Deployment)
+
+When `SERVE_FRONTEND=true` is set, Express serves the Vite production build from `frontend/dist/` as static files, with a SPA fallback for all non-API routes. This allows a single Cloudflare tunnel to serve both frontend and backend — no separate Netlify deployment needed.
+
+```
+Cloudflare Tunnel
+      │
+      ▼
+Express (Node.js)
+  ├── /api/v1/*  → API handlers
+  └── /*         → frontend/dist/ (SPA fallback)
+```
+
+## Component Breakdown
+
+### Frontend (Netlify or Express static)
+- React 18 + Vite
+- Tailwind CSS (cyberpunk dark theme)
+- React Router v6
+- Zustand (state management)
+- Axios (API client with interceptors)
+- Framer Motion (animations)
+- html5-qrcode (QR scanning)
+- Cloudflare Turnstile (bot protection on forms)
+
+### Backend (AWS EC2)
+- Node.js 20 LTS + Express.js
+- Prisma ORM → PostgreSQL 15
+- Redis 7 (ioredis)
+- Passport.js (Google OAuth 2.0 + OIDC)
+- JWT (access tokens, short-lived)
+- HttpOnly cookie sessions (refresh tokens)
+- Helmet.js (secure headers)
+- express-rate-limit + Redis store
+- Zod (input validation)
+- Winston (structured logging)
+- node-cron (scheduled jobs)
+- nodemailer / Gmail API (email notifications)
+
+### Infrastructure
+- Nginx: reverse proxy, SSL termination, rate limiting, security headers
+- PM2: process management, clustering, zero-downtime deploys
+- Cloudflare: DNS, WAF, DDoS, CDN, Turnstile
+- AWS: EC2, Security Groups, CloudWatch, S3 (assets)
+
+## Request Flow
+
+```
+User → Cloudflare (WAF/DDoS) → Netlify (Frontend)
+                                      │
+                              API calls via Axios
+                                      │
+                              Cloudflare (WAF) → Nginx → Express
+                                                              │
+                                                    ┌─────────┴──────────┐
+                                                    │                    │
+                                                 Prisma               Redis
+                                                    │                    │
+                                               PostgreSQL          Cache/Sessions
+```
+
+## Security Layers
+
+1. **Cloudflare**: WAF, DDoS, bot protection, Turnstile, rate limiting
+2. **Nginx**: SSL termination, security headers, request filtering
+3. **Express middleware**: Helmet, CORS, CSRF, rate limiting, input validation
+4. **Application**: RBAC, JWT validation, session management, audit logging
+5. **Database**: Parameterized queries (Prisma), row-level security, encryption at rest
+6. **Network**: AWS Security Groups (port 22 SSH only from known IPs, 80/443 via Cloudflare only)
+7. **Participant identifiers**: Cryptographically random HTP-IDs (`crypto.randomInt()`, safe charset, no sequential IDs) — prevents enumeration, count leakage, and impersonation targeting
+
+### Trust Proxy
+
+`app.set('trust proxy', 1)` is set in Express to correctly handle `X-Forwarded-For` headers from Cloudflare and ngrok. This is required for `express-rate-limit` to work correctly — without it, all requests appear to come from the proxy IP and rate limiting breaks (`ERR_ERL_UNEXPECTED_X_FORWARDED_FOR`).
+
+### Cookie SameSite Policy
+
+Auth cookies use `SameSite=None; Secure` when `FRONTEND_URL` is not `localhost` (i.e., tunnel or production deployments where frontend and backend are on different origins). `SameSite=Strict` is used for local development.
+
+## Email Service
+
+Email is sent via `src/services/email.js` using one of two transports:
+
+1. **Gmail API (preferred)** — OAuth2 via `googleapis`. No rate limits, no SMTP credentials. Requires `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_USER`.
+2. **SMTP fallback** — Nodemailer SMTP transport. Requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
+
+The service auto-selects Gmail API if `GMAIL_CLIENT_ID` is set, otherwise falls back to SMTP.
+
+**10 email templates:**
+`welcome` · `registration_confirmed` · `registration_cancelled` · `waitlist_promoted` · `team_created` · `team_invite` · `team_member_joined` · `attendance_confirmed` · `certificate_issued` · `replacement_approved`
+
+All sent emails are logged to the `EmailLog` database table and viewable at `/admin/email-logs`.
+
+## Real-Time Updates (SSE)
+
+The platform uses **Server-Sent Events (SSE)** for real-time dashboard updates. SSE was chosen over WebSockets because:
+- All updates are server → client only (no bidirectional need)
+- Works natively through Cloudflare, Nginx, and PM2 without special configuration
+- ~50 lines of infrastructure vs full socket management
+
+### Architecture
+
+```
+QR Scan / Attendance Mark / Registration
+         ↓
+   Backend controller
+         ↓
+   Redis pub/sub publish → htp:live:event:<eventId>
+         ↓
+   eventBus.js subscriber receives message
+         ↓
+   Forwards to all connected SSE clients (res.write)
+         ↓
+   Frontend EventSource receives 'stats' event
+         ↓
+   React state updates → numbers change instantly
+```
+
+### Backend components
+
+**`src/services/eventBus.js`** — Redis pub/sub bus with two dedicated connections (pub + sub). Manages a `Map<channel, Set<res>>` of connected SSE clients. Subscribes to Redis channels on first client connect, unsubscribes when last client disconnects.
+
+**`src/routes/stream.js`** — Two SSE endpoints:
+- `GET /api/v1/stream/event/:eventId` — ops/admin watching a specific event. Sends initial snapshot immediately, then pushes on every attendance change. Auth: `OWASPHTP26` or `ADMIN`.
+- `GET /api/v1/stream/platform` — admin dashboard platform-wide totals. Auth: `ADMIN` only.
+- 30-second heartbeat keeps connections alive through proxies.
+- `X-Accel-Buffering: no` header disables Nginx response buffering.
+
+**Publishers** — fire-and-forget `publish()` calls added to:
+- `attendance.js` — `mark()`, `markTeamMembers()`, `markWristband()`, `markBadge()`, `override()`
+- `qr.js` — after successful check-in transaction (full stats recalculation)
+- `registrations.js` — after registration (capacity changes)
+
+### Frontend components
+
+**`src/hooks/useEventStream.js`** — Two hooks:
+- `useEventStream(eventId)` — connects to `/stream/event/:eventId`, returns `{ stats, connected }`
+- `usePlatformStream()` — connects to `/stream/platform`, returns `{ stats, connected }`
+- Auto-reconnects on disconnect (native `EventSource` behavior)
+- Token passed via `?token=` query param (EventSource cannot set headers)
+
+**Applied to:**
+- `OpsDashboard` — live stats grid with green pulsing `LIVE` / red `OFFLINE` indicator
+- `AdminDashboard` — live platform totals (users, registrations, present, incidents)
+
+### PM2 clustering note
+
+Redis pub/sub means all PM2 workers share the same event bus — a scan processed by worker 1 pushes to SSE clients connected to worker 2. No sticky sessions required.
+
+## HTP-ID System
+
+Participant identifiers use a cryptographically secure randomized format.
+
+**Format:** `HTP-YYYY-XXXX` (e.g. `HTP-2026-X7K2`)  
+**Charset:** `ABCDEFGHJKMNPQRSTUVWXYZ23456789` — excludes `O`, `0`, `I`, `1`, `L`, `U`  
+**Randomness:** `crypto.randomInt()` — never `Math.random()`  
+**Uniqueness:** DB lookup + retry loop; DB `UNIQUE INDEX` as final guard  
+**Temp IDs:** `HTP-TEMP-XXXX` for walk-in replacements — same charset, `UNIQUE INDEX` on `Replacement.tempHtpId`
+
+**Security benefits:**
+- No participant count leakage
+- No enumeration via sequential guessing
+- No scraping feasibility
+- Reduced impersonation targeting surface
+
+**Operational benefits:**
+- Short, readable, typeable by OPS staff
+- Safe charset avoids misreads on badges and wristbands
+- QR-friendly (printable, scanner-friendly)
+- Future-proof: automatic 6-char fallback (`HTP-2026-X7K2Q9`) requires no schema changes
+
+**Implementation:** `src/utils/htpId.js` — `generateHtpId()`, `generateTempHtpId()`, `isValidHtpId()`, `normalizeHtpId()`
+
+## QR Token Architecture
+
+QR codes use a minimal opaque URI format for maximum scan reliability.
+
+**QR content:** `htpqr://<qrId>` — 43 characters total  
+**Previous format:** Full JWT (~300 chars) — too dense for reliable scanning on laptop webcams  
+**Density reduction:** ~7× fewer characters → 21×21 module QR vs 41×41
+
+**Why opaque URI:**
+- Scans instantly on any camera including laptop webcams and low-light conditions
+- No sensitive data in the QR itself — all validation done server-side by DB lookup
+- Backward compatible — legacy JWT tokens still accepted at the scan endpoint
+
+**QR render settings:** Error correction M, minimum 512px, black on white
+
+**Scanner config:** fps=5, qrbox=90%, `useBarCodeDetectorIfSupported: true` (native browser API)
+
+**Scan validation chain (server-side):**
+1. Parse format (opaque URI or legacy JWT)
+2. Redis revocation check (O(1))
+3. 5s race-condition lock (multi-desk duplicate detection)
+4. DB lookup: status, expiry, event association
+5. Event lock check
+6. Route by QR type → individual attendance or team roster
+
+## UUID-Based Event URLs
+
+Public event URLs use the event **UUID** instead of the slug to prevent information leakage.
+
+**Before:** `/events/expert-talk` — reveals event name  
+**After:** `/events/47e32672-d52f-4389-81e3-437108c799f1` — opaque UUID
+
+### Implementation
+
+- `GET /api/v1/events/:id` — new UUID-based detail endpoint with its own Redis cache key (`htp:event:id:<uuid>`)
+- `GET /api/v1/events/slug/:slug` — legacy slug endpoint kept for admin/internal use only
+- `EventCard` links to `/events/${event.id}` (UUID)
+- `EventDetailPage` reads `useParams().id` and calls `eventsApi.detailById(id)`
+- Slug is still stored in DB and used internally for caching and admin operations
+- Admin event form auto-generates the slug from the event name — slug field is hidden from UI
+
+## Admin Monitoring Dashboard
+
+A new unified monitoring dashboard at `/admin/monitor` (ADMIN only) provides operational intelligence across 7 tabs:
+
+| Tab | What it shows |
+|---|---|
+| **OVERVIEW** | 11 metric cards + per-event table with capacity bars |
+| **PARTICIPANTS** | Searchable/filterable table, expandable rows with full profile + registrations |
+| **TEAMS** | All teams with event filter, expandable member list |
+| **QR MONITOR** | Active/Used/Revoked/Expired counts, high-scan-count tokens, recently revoked |
+| **OPS ACTIVITY** | Action breakdown, top actors, recent 50 ops logs |
+| **ANALYTICS** | Event stats table, CSS bar charts for registrations + college distribution |
+| **EXPORT** | JSON/CSV download for registrations, attendance, participants, teams, incidents |
+
+Backend endpoints at `/api/v1/monitor/*` (ADMIN only):
+- `GET /overview` — extended metrics with `totals` + `events`
+- `GET /participants` — paginated with search/event filter
+- `GET /teams` — paginated with search/event filter
+- `GET /qr` — stats + highScanTokens + recentlyRevoked
+- `GET /ops-activity` — actionBreakdown + topActors + recentLogs
+- `GET /analytics` — eventStats + collegeDistribution
+- `GET /export` — returns JSON for client-side CSV/JSON download
+
+## Confirmation Modals
+
+All `window.confirm()` calls replaced with `ConfirmModal` component (`components/ui/ConfirmModal.jsx`).
+
+Three variants: `danger` (red), `warning` (yellow), `default` (purple). Applied to:
+- Dashboard: cancel registration
+- TeamsPage: leave team, disband team
+- AdminUsers: deactivate user
+- AdminEvents: delete event
+
+## Modal Size Prop
+
+`Modal.jsx` now accepts a `size` prop: `sm` (384px, default), `md` (512px), `lg` (672px), `xl` (896px). The event create/edit form uses `size="lg"` for a wider layout on desktop.
+
+## Data Flow: QR Attendance
+
+```
+Participant → QR Code (opaque URI: htpqr://<qrId>, ~43 chars, error correction M, 512px min)
+                    │
+OWASPHTP26 scans → Backend validates:
+  1. Parse format: htpqr://<qrId> (new) or legacy JWT (backward compat)
+  2. Redis revocation check (O(1))
+  3. 5s race-condition lock (multi-desk duplicate detection)
+  4. DB lookup: QrToken by ID — check status, expiry, event match
+  5. Event lock check
+  6. Route by QR type (individual vs team)
+  7. Individual: load registration → mark attendance atomically
+  8. Team: load roster → OPS confirms each member individually
+                    │
+              Mark attendance in PostgreSQL (atomic transaction)
+              Redis: scan key (24h TTL)
+              SSE publish: live stats update
+              Emit audit log
+              Return rich participant/team state
+```
+
+## Environments
+
+| Env | Frontend | Backend | DB |
+|-----|----------|---------|-----|
+| dev | localhost:5173 | localhost:3000 | local postgres |
+| staging | netlify preview | EC2 staging | RDS staging |
+| prod | netlify prod (or Express static) | EC2 prod | RDS prod |

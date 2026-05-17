@@ -1,0 +1,1255 @@
+# HackThePlanet Platform — System Documentation
+
+**Stack:** Node.js/Express · Prisma/PostgreSQL · Redis · React/Vite · Zustand  
+**Roles:** `ADMIN` · `OWASPHTP26` (Mods) · `PARTICIPANT`  
+**Last updated:** 2026-05-17 (Session 3)
+
+---
+
+## Table of Contents
+
+1. [Architecture Overview](#1-architecture-overview)
+2. [Authentication & Sessions](#2-authentication--sessions)
+3. [User & Profile System](#3-user--profile-system)
+4. [Event Management](#4-event-management)
+5. [Registration System](#5-registration-system)
+6. [Team System](#6-team-system)
+7. [QR Ticketing & Scanning](#7-qr-ticketing--scanning)
+8. [Attendance Tracking](#8-attendance-tracking)
+9. [Replacement Workflow](#9-replacement-workflow)
+10. [Certificate System](#10-certificate-system)
+11. [Incident Management](#11-incident-management)
+12. [Admin Controls](#12-admin-controls)
+13. [Ops Dashboard & Tools](#13-ops-dashboard--tools)
+14. [Audit Logging](#14-audit-logging)
+15. [Frontend Pages & Routes](#15-frontend-pages--routes)
+16. [Shared Components & Utilities](#16-shared-components--utilities)
+17. [Background Jobs](#17-background-jobs)
+18. [API Reference](#18-api-reference)
+19. [Security Architecture](#19-security-architecture)
+20. [Feature Status Matrix](#20-feature-status-matrix)
+21. [Planned / Not Yet Implemented](#21-planned--not-yet-implemented)
+
+---
+
+## 1. Architecture Overview
+
+```
+Browser (React/Vite)
+    │
+    ├── /api/v1  ──►  Express (Node.js)
+    │                     │
+    │                     ├── Prisma ORM ──► PostgreSQL
+    │                     ├── Redis (sessions, QR revocation, caches)
+    │                     └── Local disk (uploaded assets)
+    │
+    └── Static assets (Vite build / Netlify)
+```
+
+**Key design decisions:**
+- JWT access tokens (short-lived) + HttpOnly refresh cookie (7-day rotation)
+- Redis used for: session cache, QR revocation (O(1) lookup), attendance cache, event cache, rate limiting
+- All mutating routes validated with Zod schemas
+- Every sensitive action written to `AuditLog` with actor, target, IP, user-agent, metadata
+- All database IDs are UUIDs — no sequential/guessable identifiers exposed
+- All route params validated as UUIDs before reaching controllers
+- Open redirect protection on all query parameters globally
+- HSTS enforced (1 year, includeSubDomains, preload)
+- Asset uploads: extension derived from MIME type, path traversal prevented
+
+---
+
+## 2. Authentication & Sessions
+
+### Flow
+1. User clicks "Login with Google" → `GET /api/v1/auth/google`
+2. Google OAuth callback → `GET /api/v1/auth/google/callback`
+3. Backend creates/updates `User` + `Session`, issues JWT access token + HttpOnly refresh cookie
+4. Frontend stores access token in Zustand (persisted to localStorage)
+5. Every API request sends `Authorization: Bearer <token>`
+6. On 401, axios interceptor auto-calls `POST /auth/refresh` → rotates token
+
+### Session model
+- `Session` table stores refresh tokens with IP, user-agent, expiry
+- Logout revokes session in DB and clears cookie
+- Redis caches session state for fast validation
+
+### Profile gate
+- New users are redirected to `/profile/complete` before accessing any participant features
+- `requireProfile` middleware enforces this on registration and team routes
+
+---
+
+## 3. User & Profile System
+
+### User fields
+- `htpId` — cryptographically random unique ID in format `HTP-YYYY-XXXX` (e.g. `HTP-2026-X7K2`)
+- `role` — `ADMIN` | `OWASPHTP26` | `PARTICIPANT`
+- `isActive` — deactivation flag (admin-controlled)
+- `profileComplete` — gate for participant features
+
+### HTP-ID system
+- **Format:** `HTP-YYYY-XXXX` — year prefix + 4-character random segment
+- **Charset:** `ABCDEFGHJKMNPQRSTUVWXYZ23456789` — excludes visually ambiguous characters `O`, `0`, `I`, `1`, `L`, `U`
+- **Randomness:** `crypto.randomInt()` — never `Math.random()`
+- **Uniqueness:** DB check + retry loop (up to 10 attempts); falls back to 6-char segment automatically
+- **DB constraint:** `UNIQUE INDEX` on `User.htpId` + `CHECK CONSTRAINT` enforcing format on new rows
+- **Temp IDs:** Walk-in replacements get `HTP-TEMP-XXXX` — same charset, same uniqueness guarantee, stored in `Replacement.tempHtpId` with its own `UNIQUE INDEX`
+- **Audit:** Every HTP-ID assignment logged to `AuditLog` with `metadata.htpId`, `metadata.source`, `metadata.note`
+- **Migration:** All 8 existing sequential IDs (`HTP-2026-0001` etc.) were migrated to randomized format via `src/utils/migrateHtpIds.js`
+
+### Profile types
+**STUDENT:** fullName, phone, city, yearOfStudy, department, collegeName  
+**PROFESSIONAL:** fullName, phone, city, designation, organization
+
+### Admin user controls
+- Search by name/email/HTP-ID
+- Assign any role
+- Deactivate / reactivate account (blocks login)
+- User type badge (Student / Professional) shown inline on each user card
+
+---
+
+## 4. Event Management
+
+### 5 events (one per day)
+| Day | Event | Format |
+|-----|-------|--------|
+| DAY1 | Expert Talk | INDIVIDUAL |
+| DAY2 | Masterclass | INDIVIDUAL |
+| DAY3 | CSS Battle | TEAM (1–2) |
+| DAY4 | CTF | TEAM (2–4) |
+| DAY5 | 24-Hour Hackathon | TEAM (2–4) |
+
+### Event states
+- `isOpen` — controls whether participants can register
+- `isLocked` — controls whether attendance can be marked (ops cannot scan when locked)
+
+### Admin controls
+- Toggle open/close per event (instant, Redis cache invalidated — busts both `htp:event:<slug>` and `htp:events:list`)
+- Toggle attendance lock per event
+- Full CRUD via frontend form at `/admin/events` (create and edit both work) and API
+
+### Caching
+- Event list: Redis TTL 5 minutes
+- Event detail: Redis TTL 5 minutes
+- Cache invalidated on any mutation
+
+---
+
+## 5. Registration System
+
+### Flow
+1. Participant views event detail page
+2. For TEAM events: must create or join a team first
+3. Clicks "Register" → `POST /registrations` with `{ eventId, teamId? }`
+4. Backend checks: event open, capacity, no duplicate, team required for TEAM format
+5. Registration created with `status: CONFIRMED` immediately
+
+### Capacity enforcement
+- Counts `CONFIRMED + PENDING` registrations against `event.capacity`
+- Returns 409 if at capacity
+
+### Registration statuses
+`PENDING` → `CONFIRMED` → `CANCELLED` / `REJECTED` / `WAITLISTED`
+
+### Waitlist auto-promotion
+When a registration is cancelled, the system automatically promotes the oldest `WAITLISTED` registration to `CONFIRMED`. A waitlist promotion email is sent to the promoted participant via the email notification service.
+
+---
+
+## 6. Team System
+
+### Flow
+1. Leader creates team: `POST /teams` with `{ name, eventId }`
+2. Leader shares invite code (UUID) with teammates
+3. Teammate joins: `POST /teams/join` with `{ inviteCode }` OR accepts email invite
+4. Each member then registers for the event individually with `teamId`
+
+### Invite methods
+- **Direct code** — share the UUID invite code; teammate enters it on `/teams` page
+- **Email invite** — leader sends invite via email field; invitee sees it on `/teams` page under "📬 Team Invites". An email notification is sent to the invitee via the email service.
+
+### Email notifications sent
+- `team_created` — sent to leader on team creation
+- `team_invite` — sent to invitee when leader invites by email
+- `team_member_joined` — sent to leader when a member joins
+
+### Invite upsert
+Re-inviting a user after their previous invite was rejected or expired uses an upsert operation instead of a plain create, preventing a P2002 unique constraint crash.
+
+### Leader-only actions
+- Invite by email
+- Remove member
+- Dissolve team
+
+### Constraints
+- One team per user per event
+- Team size enforced by `teamMaxSize` on event
+- Invite expires after 48 hours
+
+---
+
+## 7. QR Ticketing & Scanning
+
+### Two QR layers
+
+The platform issues two distinct QR types that coexist:
+
+| Type | Who holds it | What scanning it does |
+|------|-------------|----------------------|
+| **Individual QR** | Each participant | Marks that specific person present, returns team context |
+| **Team QR** | Team leader (any member can view) | Loads full team roster — OPS confirms each member individually |
+
+Scanning a Team QR **never** auto-marks anyone present. Attendance always remains individual-level.
+
+### Individual QR generation
+- Participant visits `/my-qr/:eventId` after confirmed registration
+- Backend returns `htpqr://<qrId>` — a 43-character opaque URI, not a JWT
+- QR rendered client-side via `qrcode` library (black on white, error correction **M**, minimum 512px)
+- Page shows event name, team name, and a Team QR tab for team events
+
+### Team QR generation
+- Available to any team member via `/my-qr/:eventId` → Team QR tab
+- Backend endpoint: `GET /qr/team/:teamId/:eventId`
+- Returns `htpqr://<qrId>` — same opaque format
+- Requires confirmed team registration for the event
+- Does not expose any member identities in the QR content
+
+### QR scan flow (ops)
+```
+Scan QR
+  │
+  ├── Parse format:
+  │     htpqr://<qrId>  → new opaque format (DB lookup by ID)
+  │     <jwt>           → legacy JWT (backward compat, still supported)
+  │
+  ├── Redis revocation check (O(1)) → ❌ QR_REVOKED
+  ├── 5s race-condition lock (multi-desk) → ⚠️ DUPLICATE_ACTIVE_SCAN
+  ├── DB: QrToken lookup by ID — check status, expiry → ❌ QR_INVALID / QR_EXPIRED
+  ├── Event association check → ❌ QR_WRONG_EVENT
+  ├── Event isLocked → 🔒 EVENT_LOCKED
+  ├── Detect QR type from DB (individual vs team)
+  │
+  ├── qrType === 'individual'
+  │     ├── Load registration from QrToken.registrationId
+  │     ├── Registration not CONFIRMED → ❌ REGISTRATION_INVALID
+  │     ├── Attendance already PRESENT → ⚠️ ALREADY_CHECKED_IN (200, not error)
+  │     └── All checks pass → ✅ VERIFIED
+  │           ├── Atomic transaction: QrToken.status = USED, Attendance = PRESENT
+  │           ├── Redis: scan key (24h TTL)
+  │           ├── AuditLog: SCAN with scanMethod, desk
+  │           ├── SSE publish: live stats update
+  │           └── Return participant + team roster context
+  │
+  └── qrType === 'team'
+        └── Load team from linked registration → load full roster
+              ├── AuditLog: SCAN with TEAM_ROSTER_LOADED
+              └── Return roster — OPS confirms each member individually
+```
+
+### Scan result screens (ops UI)
+
+**✅ PARTICIPANT VERIFIED (green)** — individual QR
+- Name, HTP-ID, college, user type
+- Team roster with per-member present/absent status (team events)
+- All-event attendance history
+- Buttons: Issue Wristband, Issue Badge, Scan Next
+
+**TEAM ROSTER (purple)** — team QR
+- Full member list with tap-to-toggle attendance
+- Leader absent warning if applicable
+- Present/absent summary bar
+- Button: Confirm Attendance (marks each member individually), Skip
+
+**⚠️ ALREADY CHECKED IN (yellow)**
+- Name, HTP-ID, check-in timestamp, verified-by
+- Team context
+- Wristband/badge issuance still available
+- Button: Scan Next
+
+**🚫 DUPLICATE QR DETECTED (red)**
+- Shown when same QR is active at another desk within 5 seconds
+- Indicates possible QR sharing or replay attempt
+- Button: Scan Next
+
+**🚫 ACCESS DENIED / 🔒 LOCKED (red/purple)**
+- Error reason (revoked, wrong event, locked)
+- Button: Scan Next
+
+### QR token security
+- QR content is `htpqr://<qrId>` — 43 characters, no JWT, no UUIDs, no metadata in the QR itself
+- All validation (expiry, revocation, event match, registration status) done server-side by DB lookup
+- Token hash (`randomBytes(32)`) stored in DB — the QR content never contains sensitive data
+- Legacy JWT tokens still accepted for backward compatibility (printed QRs from before the migration)
+- `audience: 'ops'` on JWT tokens — rejected if presented to non-ops endpoints
+- Regenerate available to participants themselves (not admin-only)
+
+### QR revocation
+- Admin revokes via `POST /qr/revoke/:tokenId`
+- Revocation cached in Redis immediately for O(1) scan-time check
+- Revoked QR shows ACCESS DENIED on next scan
+
+---
+
+## 8. Attendance Tracking
+
+### Mark methods
+1. **QR scan** (primary) — ops scans participant QR at event entrance
+2. **Manual mark** (fallback) — ops searches participant in lookup, clicks "Mark Present"
+3. **Admin override** — admin can set any status with a reason
+
+### Attendance statuses
+`ABSENT` → `PRESENT` → `REPLACED` / `EXCUSED`
+
+### Wristband & Badge
+- Issued per attendance record
+- Tracked as boolean flags: `wristbandIssued`, `badgeIssued`
+- Can be issued from QR scanner screen or participant lookup
+- Stored in DB — persists across sessions/logins
+
+### Event lock
+- When `event.isLocked = true`, ops cannot mark attendance or scan QR
+- Admin can lock/unlock at any time
+- Locked state shown on ops dashboard
+
+---
+
+## 9. Replacement Workflow
+
+### Use case
+A registered participant cannot attend. A replacement (from pool or walk-in) takes their spot.
+
+### Flow
+```
+Request replacement (participant/admin)
+  ↓
+Admin reviews → Approve or Reject
+  ↓
+If approved with email: replacement user assigned
+If approved as walk-in: temp HTP-ID generated (`HTP-TEMP-XXXX` — randomized, unique)
+  ↓
+Ops checks in replacement: POST /replacements/ops/:id/checkin
+  ↓
+Original participant: attendance.status = REPLACED
+Replacement participant: attendance.status = PRESENT
+```
+
+### Replacement statuses
+`REQUESTED` → `APPROVED` / `REJECTED` → `COMPLETED`
+
+### Admin replacement page
+- Shows pending replacement requests
+- Approve with optional replacement email (existing user) or generate temp HTP-ID (walk-in)
+- Reject with reason
+
+---
+
+## 10. Certificate System
+
+### Current state
+- Admin triggers bulk generation: `POST /admin/certificates/generate` with `{ eventId }`
+- Creates `Certificate` records for all PRESENT attendees
+- `certNumber` format: `CERT-HTP-XXXX`
+- Public verification: `GET /certificates/verify/:certNumber`
+- Participant views certificates on `/certificates` page
+
+> ⚠️ **PDF/file generation not implemented** — `fileUrl` is always `null`. Certificate records are created in DB but no actual file is generated. Certificates are emailed to participants 5 days after the event via the `certificate_issued` email template. There is no download link on the certificates page.
+
+### Planned post-event flow
+1. Admin generates certificates (5 days after event)
+2. `certificate_issued` email sent to each eligible participant
+3. PDF/image generation and `fileUrl` population is a future enhancement
+
+---
+
+## 11. Incident Management
+
+### Create (ops)
+- `POST /ops/incidents` with `{ title, description, severity, eventId? }`
+- Severities: `LOW` | `MEDIUM` | `HIGH` | `CRITICAL`
+- Logged to `Incident` table with reporter ID
+
+### Manage (admin)
+- `GET /admin/incidents` — list all incidents
+- `PATCH /admin/incidents/:id/resolve` — mark resolved
+- Frontend page at `/admin/incidents` — view all incidents, resolve button per incident
+
+---
+
+## 12. Admin Controls
+
+### Dashboard (`/admin`)
+- Platform metrics: total users, registrations, attendance, incidents
+- Per-event capacity bars (registered vs capacity)
+- Navigation to all admin sub-pages
+
+### Users (`/admin/users`)
+- Search by name/email/HTP-ID
+- Assign role (ADMIN / OWASPHTP26 / PARTICIPANT)
+- Deactivate account
+
+### Events (`/admin/events`)
+- Toggle registration open/close per event
+- Toggle attendance lock per event
+- Create new events via full form (name, slug, description, day, format, date/startTime/endTime, venue, capacity, team min/max size, tags, rules JSON)
+- Edit existing events via the same form
+
+### Attendance (`/admin/attendance`)
+- Per-event attendance list
+- Override attendance status with reason (inline modal — `OverrideModal` component)
+
+### Replacements (`/admin/replacements`)
+- View replacement requests with status filter tabs: All / REQUESTED / APPROVED / REJECTED / COMPLETED
+- Approve via `ApproveModal` (assign user by email or generate temp HTP-ID)
+- Reject via `RejectModal` with reason
+
+### Audit Logs (`/admin/audit-logs`)
+- Paginated 50 entries per page with prev/next controls
+- Filter by action (19 types) and resource (10 types) via dropdowns
+- Clear filters button
+
+### Users (`/admin/users`)
+- Search by name/email/HTP-ID
+- Assign role (ADMIN / OWASPHTP26 / PARTICIPANT)
+- Deactivate or reactivate account
+- Paginated 30 users per page with prev/next controls
+
+### Email Logs (`/admin/email-logs`)
+- View all sent emails logged to `EmailLog` table
+- Filter by type, status, or search term
+- Paginated 50 entries per page
+- Expandable rows to view full email metadata
+
+### Incidents (`/admin/incidents`)
+- View all incidents with severity and status
+- Resolve button per incident
+
+---
+
+## 13. Mods Dashboard & Tools
+
+> **Terminology note:** The `OWASPHTP26` role is displayed as **"Mods"** throughout the UI (nav label, page kickers, dashboard titles). Backend role code and all routes remain unchanged (`OWASPHTP26`, `/ops/*`).
+
+### Dashboard (`/ops`)
+- Select event from dropdown
+- Live stats: confirmed, present, absent, replaced, wristbanded, pending replacements
+- Lock status indicator
+- Links to QR Scanner and Participant Lookup
+
+### QR Scanner (`/ops/scan`)
+- Camera-based QR scanning (html5-qrcode, environment-facing camera)
+- QR rendered to canvas with error correction level **M**, minimum 512px, black on white
+- Scanner config: fps=5, qrbox=90% of viewport, `useBarCodeDetectorIfSupported: true` (native browser API on Chrome/Android)
+- Camera starts on "Start Scanning" button; stops automatically on first successful decode
+- No manual Stop button during normal ops — only an emergency exit while camera is live
+- "📷 Scan Next" button on every result screen restarts the camera immediately
+- Full verification screens (see Section 7)
+- Issue wristband and badge from scan result screen
+- Incident escalation from `DuplicateActiveScanScreen`
+- Replacement request from `TeamRosterScreen` (absent member flow)
+
+### Participant Lookup (`/ops/lookup`)
+- Search by name, HTP-ID, or email (debounced 300ms)
+- Shows all registrations per participant
+- Mark Present button (for manual/fallback check-in)
+- Issue Wristband button per attendance record
+- **Walk-in registration** — participants with no confirmed registrations show a "+ Walk-In Registration" button. Clicking `POST /ops/walk-in` registers the participant and marks them PRESENT atomically. A `registration_confirmed` email is sent.
+- Optimistic UI with error rollback
+- Error messages shown inline
+
+---
+
+## 13b. Real-Time Updates (SSE)
+
+The platform uses **Server-Sent Events (SSE)** for live dashboard updates without polling.
+
+### Why SSE over WebSockets
+
+| | SSE | WebSocket |
+|---|---|---|
+| Direction | Server → Client | Bidirectional |
+| Protocol | HTTP/1.1 | Requires WS upgrade |
+| Cloudflare | Works natively | Needs special config |
+| PM2 clustering | Works with Redis pub/sub | Requires sticky sessions |
+| Complexity | ~50 lines | Full socket management |
+
+All dashboard updates are server → client only, making SSE the right fit.
+
+### Data flow
+
+```
+QR Scan / Attendance Mark / Registration
+         ↓
+   Backend controller (qr.js / attendance.js / registrations.js)
+         ↓
+   publish(CHANNELS.event(eventId), { type: 'stats', ...counts })
+         ↓
+   Redis pub/sub → htp:live:event:<eventId>
+         ↓
+   eventBus.js subscriber → forwards to all connected SSE res objects
+         ↓
+   Frontend EventSource receives 'stats' event
+         ↓
+   React state updates → numbers change instantly, no page refresh
+```
+
+### Backend
+
+**`src/services/eventBus.js`**
+- Two dedicated Redis connections (pub + sub — Redis requires separate connections)
+- `publish(channel, payload)` — publishes JSON to a Redis channel
+- `subscribe(channel, res)` / `unsubscribe(channel, res)` — manages SSE client registry
+- Channels: `htp:live:event:<eventId>` and `htp:live:platform`
+
+**`src/routes/stream.js`** — SSE endpoints:
+- `GET /api/v1/stream/event/:eventId` — per-event stats (OWASPHTP26 + ADMIN)
+- `GET /api/v1/stream/platform` — platform totals (ADMIN only)
+- Sends initial DB snapshot immediately on connect
+- 30-second heartbeat comment line keeps connections alive through Nginx/Cloudflare
+- `X-Accel-Buffering: no` disables Nginx response buffering
+
+**Auth:** Token passed via `?token=<jwt>` query param since `EventSource` cannot set headers. The `authenticate` middleware accepts this for SSE routes.
+
+**Publishers added to:**
+- `attendance.js` — `mark()`, `markTeamMembers()`, `markWristband()`, `markBadge()`, `override()`
+- `qr.js` — after successful check-in (full stats recalculation)
+- `registrations.js` — after registration (capacity changes)
+
+### Frontend
+
+**`src/hooks/useEventStream.js`**
+- `useEventStream(eventId)` → `{ stats, connected }` — per-event stream
+- `usePlatformStream()` → `{ stats, connected }` — platform stream
+- Native `EventSource` auto-reconnects on disconnect
+- Cleans up connection on component unmount
+
+**Applied to:**
+- `OpsDashboard` — live stats grid; green pulsing `LIVE` / red `OFFLINE` indicator in header
+- `AdminDashboard` — live platform totals; same indicator
+
+### PM2 clustering
+
+Redis pub/sub bridges all PM2 worker processes. A scan processed by worker 1 pushes to SSE clients connected to worker 2. No sticky sessions required.
+
+### Nginx config (production)
+
+Add to the `/api/v1/stream/` location block:
+```nginx
+location /api/v1/stream/ {
+    proxy_pass http://localhost:3000;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 3600s;
+    proxy_set_header Connection '';
+    proxy_http_version 1.1;
+    chunked_transfer_encoding on;
+}
+```
+
+---
+
+## 14. Audit Logging
+
+Every significant action is logged with:
+- `actorId` — who performed the action
+- `targetUserId` — who was affected (if applicable)
+- `action` — one of 20 enum values
+- `resource` + `resourceId` — what was affected
+- `metadata` — JSON with additional context
+- `ipAddress` + `userAgent` — request metadata
+
+### Logged actions
+`CREATE` · `READ` · `UPDATE` · `DELETE` · `LOGIN` · `LOGOUT` · `SCAN` · `APPROVE` · `REJECT` · `REVOKE` · `OVERRIDE` · `EXPORT` · `ASSIGN_ROLE` · `MARK_ATTENDANCE` · `GENERATE_CERT` · `REPLACEMENT_REQUEST` · `REPLACEMENT_APPROVE` · `INCIDENT_CREATE` · `INCIDENT_RESOLVE` (19 action types)
+
+---
+
+## 15. Frontend Pages & Routes
+
+| Route | Access | Description |
+|-------|--------|-------------|
+| `/` | Public | Homepage: hero, countdown, events preview, CTA |
+| `/events` | Public | All events grid |
+| `/events/:slug` | Public | Event detail, team create/join, register |
+| `/schedule` | Public | 5-day schedule with live open/closed status |
+| `/rules` | Public | HTP 2026 Rules & Regulations |
+| `/contact` | Public | Contact info |
+| `/sponsors` | Public | Sponsors page |
+| `/auth/callback` | Public | OAuth redirect handler |
+| `/dashboard` | Participant | Registrations, QR links, team summary, certificates |
+| `/profile/complete` | Participant | One-time profile form |
+| `/profile/edit` | Participant | Edit profile fields (phone, city, college, etc.) |
+| `/teams` | Participant | Team management: create, join, invite, respond |
+| `/my-qr/:eventId` | Participant | QR ticket display |
+| `/certificates` | Participant | Certificate list |
+| `/ops` | OWASPHTP26 | Mods dashboard with live stats |
+| `/ops/scan` | OWASPHTP26 | QR scanner with full verification screens |
+| `/ops/lookup` | OWASPHTP26 | Participant search, manual check-in, walk-in registration |
+| `/admin` | ADMIN | Admin dashboard with metrics |
+| `/admin/users` | ADMIN | User management (paginated 30/page) |
+| `/admin/events` | ADMIN | Event CRUD form + open/lock controls |
+| `/admin/attendance` | ADMIN | Attendance override |
+| `/admin/replacements` | ADMIN | Replacement approval (status filter tabs) |
+| `/admin/audit-logs` | ADMIN | Audit log viewer (paginated 50/page, filterable) |
+| `/admin/incidents` | ADMIN | Incident management |
+| `/admin/email-logs` | ADMIN | Email log viewer (paginated 50/page, filterable) |
+
+---
+
+## 16. Shared Components & Utilities
+
+### Frontend `utils/`
+
+| File | Purpose |
+|------|---------|
+| `sanitize.js` | `sanitizeText` — strips `<>`, `javascript:` URIs, event handler attributes. `sanitizeDisplay` — safe null-safe display. `sanitizeEmail` — lowercase + strip invalid chars. Used in all components rendering user-supplied data. |
+| `format.js` | IST-aware date/time formatters (`formatDate`, `formatDateTime`, `formatTime`). `formatHtpId`, `formatCertNumber` for consistent display. |
+| `validators.js` | Client-side validation: `isValidEmail`, `isValidPhone` (Indian 10-digit), `isValidHtpId` (HTP-YYYY-NNNN), `isValidUuid`, `isNonEmpty`, `maxLength`. |
+
+### Frontend `components/ui/`
+
+| Component | Description |
+|-----------|-------------|
+| `Modal.jsx` | Accessible modal — Escape key closes, click-outside closes, `role="dialog"` + `aria-modal`. Used by `OverrideModal`. |
+| `Badge.jsx` | Generic badge with `variant` prop: `green`, `red`, `yellow`, `purple`, `default`. |
+| `Spinner.jsx` | Animated loading spinner with `role="status"` and `aria-label`. Sizes: `sm` (default), `lg`. |
+| `StatusBadge.jsx` | Maps all system statuses to correct color classes: registration, attendance, QR, incident, replacement statuses. |
+| `CyberSelect.jsx` | Custom portal-based dropdown replacing all native `<select>` elements. Uses `createPortal` to avoid overflow clipping. Applied to: ProfileEditPage, ProfileCompletePage, TeamsPage, OpsQrScanner, OpsDashboard, OpsLookup, AdminAttendance, AdminAuditLogs, AdminEvents, AdminUsers. |
+
+### Frontend `components/auth/`
+
+| Component | Description |
+|-----------|-------------|
+| `LoginGuard.jsx` | Redirects unauthenticated users to `/`. Stores intended path in `sessionStorage` for post-login redirect. Redirects incomplete profiles to `/profile/complete`. |
+| `RoleGuard.jsx` | Renders children only if `user.role` is in the `roles` array. Accepts optional `fallback` prop; defaults to redirect to `/dashboard`. |
+
+### Frontend `components/events/`
+
+| Component | Description |
+|-----------|-------------|
+| `EventCard.jsx` | Reusable event card with sanitized output, poster image, open/closed badge, format and capacity. Links to `/events/:slug`. |
+| `EventStatusBadge.jsx` | Shows open/closed + locked state for an event inline. |
+
+### Frontend `components/admin/`
+
+| Component | Description |
+|-----------|-------------|
+| `MetricCard.jsx` | Reusable metric display card with label, pixel value, optional sub-text. Used in `AdminDashboard`. |
+| `OverrideModal.jsx` | Reusable attendance override modal — status selector (PRESENT/ABSENT/EXCUSED), required reason textarea, error display. Uses `Modal.jsx`. |
+
+### Frontend `components/operational/`
+
+| Component | Description |
+|-----------|-------------|
+| `ScanResult.jsx` | Full scan result display for QR scanner — renders VERIFIED (green), ALREADY_CHECKED_IN (yellow), DENIED (red/purple) screens with sanitized participant data, team info, wristband/badge action buttons. |
+| `ParticipantCard.jsx` | Reusable participant card for ops lookup — shows name, HTP-ID, college, all registrations with attendance status, wristband/badge/mark-present action buttons. Uses `StatusBadge`. |
+
+---
+
+## 17. Background Jobs
+
+### `jobs/cleanup.js`
+
+Runs on server startup and every 1 hour via `setInterval`.
+
+**Jobs:**
+
+| Job | Action |
+|-----|--------|
+| `cleanExpiredSessions` | Deletes sessions where `expiresAt < now` OR `revokedAt IS NOT NULL` |
+| `expireQrTokens` | Updates `QrToken.status` from `ACTIVE` → `EXPIRED` where `expiresAt < now` |
+
+**Wired in:** `server.js` calls `startCleanupJobs()` after Redis ping succeeds.
+
+**Failure handling:** Errors are logged but do not crash the server or affect request handling.
+
+---
+
+## 18. API Reference
+
+### Base URL
+`/api/v1`
+
+### Auth
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/auth/google` | — | Initiate Google OAuth |
+| GET | `/auth/google/callback` | Passport | OAuth callback |
+| POST | `/auth/refresh` | — | Refresh access token |
+| POST | `/auth/logout` | ✓ | Revoke session |
+| GET | `/auth/me` | ✓ | Current user + profile |
+
+### Events
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/events` | — | List all (cached) |
+| GET | `/events/:slug` | — | Detail (cached) |
+| POST | `/events` | ADMIN | Create |
+| PATCH | `/events/:id` | ADMIN | Update |
+| DELETE | `/events/:id` | ADMIN | Delete |
+| PATCH | `/events/:id/open` | ADMIN | Toggle registration open |
+| PATCH | `/events/:id/lock` | ADMIN | Toggle attendance lock |
+
+### Registrations
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/registrations` | ✓ + profile | Register for event |
+| GET | `/registrations/me` | ✓ | My registrations |
+| DELETE | `/registrations/:id` | ✓ | Cancel |
+| GET | `/registrations/admin` | ADMIN | All registrations (paginated) |
+| PATCH | `/registrations/admin/:id/status` | ADMIN | Update status |
+
+### Teams
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/teams` | ✓ + profile | Create team |
+| GET | `/teams/me` | ✓ | My team |
+| GET | `/teams/invites/me` | ✓ | My pending invites |
+| POST | `/teams/join` | ✓ + profile | Join by invite code |
+| POST | `/teams/:id/invite` | ✓ | Invite by email |
+| POST | `/teams/invites/:id/respond` | ✓ | Accept/decline invite |
+| DELETE | `/teams/:id/members/:userId` | ✓ (leader) | Remove member |
+| DELETE | `/teams/:id` | ✓ (leader) | Dissolve team |
+
+### QR
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/qr/me/:eventId` | ✓ | Get/generate individual QR token |
+| GET | `/qr/team/:teamId/:eventId` | ✓ (member) | Get/generate team QR token |
+| POST | `/qr/regenerate/:eventId` | ✓ | Regenerate own QR (participant-accessible) |
+| POST | `/qr/scan` | OWASPHTP26 | Scan QR — handles both individual and team tokens |
+| POST | `/qr/revoke/:tokenId` | ADMIN | Revoke QR |
+
+### Attendance
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/attendance/me` | ✓ | My attendance |
+| GET | `/attendance/ops/:eventId` | OWASPHTP26 | Event attendance list |
+| POST | `/attendance/ops/mark` | OWASPHTP26 | Mark present/absent |
+| POST | `/attendance/ops/wristband/:id` | OWASPHTP26 | Issue wristband |
+| POST | `/attendance/ops/badge/:id` | OWASPHTP26 | Issue badge |
+| PATCH | `/attendance/admin/:id/override` | ADMIN | Override with reason |
+| PATCH | `/attendance/admin/:eventId/lock` | ADMIN | Lock/unlock |
+
+### Replacements
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/replacements` | ✓ | Request replacement |
+| GET | `/replacements/admin` | ADMIN | List all |
+| PATCH | `/replacements/admin/:id/approve` | ADMIN | Approve |
+| PATCH | `/replacements/admin/:id/reject` | ADMIN | Reject |
+| POST | `/replacements/ops/:id/checkin` | OWASPHTP26 | Check in replacement |
+
+### Admin
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/admin/users` | List users (search, filter, paginated) |
+| GET | `/admin/users/:id` | User detail |
+| PATCH | `/admin/users/:id/role` | Assign role |
+| PATCH | `/admin/users/:id/deactivate` | Deactivate |
+| GET | `/admin/audit-logs` | Audit logs (filterable) |
+| GET | `/admin/metrics` | Platform stats |
+| GET | `/admin/incidents` | List incidents |
+| PATCH | `/admin/incidents/:id/resolve` | Resolve incident |
+| POST | `/admin/certificates/generate` | Bulk generate certs |
+| PATCH | `/admin/certificates/:id/revoke` | Revoke cert |
+| GET | `/admin/certificates` | List certs |
+
+### Ops
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/ops/dashboard/:eventId` | Live event stats |
+| GET | `/ops/participants/lookup` | Search participants |
+| POST | `/ops/incidents` | Create incident |
+
+### Certificates
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/certificates/me` | ✓ | My certificates |
+| GET | `/certificates/verify/:certNumber` | — | Public verify |
+
+---
+
+## 19. Security Architecture
+
+### URL & Route Security
+
+| Layer | Implementation |
+|-------|---------------|
+| Route param validation | `validateUuidParams(...names)` middleware on every `/:id` param across all route files — returns 400 for non-UUID values before hitting controllers |
+| Slug validation | Event slugs validated as `^[a-z0-9-]+$` — no path traversal characters |
+| Open redirect prevention | Global middleware in `app.js` rejects `?redirect=`, `?next=`, `?url=` pointing off-origin |
+| Body validation | Zod schemas on all mutating routes via `validate(schema)` middleware |
+| Query validation | `validateQuery(schema)` available and applied on routes accepting query params |
+
+### Token Security
+
+| Token | Algorithm | Expiry | Revocation |
+|-------|-----------|--------|------------|
+| Access token | JWT (HS256), issuer + audience validated | 15 minutes | Implicit (short TTL) |
+| Refresh token | JWT (HS256), separate secret | 7 days | DB session record + Redis |
+| QR token | JWT (HS256), `QR_SECRET`, issuer `hacktheplanet-qr`, audience `ops` | 30 days | Redis revocation cache (O(1)) + DB status |
+
+**QR content (new format):** `htpqr://<qrId>` — 43 characters, opaque URI. No JWT, no UUIDs, no metadata in the QR image itself. All validation done server-side by DB lookup.
+
+**Legacy JWT payload (backward compat):** `{ sub: userUUID, htpId, eid: eventUUID, qid: qrUUID, rid: regUUID, qrType: 'individual', ver: 2, iss, exp }` — still accepted for any printed QRs from before the migration.
+
+### Transport & Header Security (Helmet)
+
+| Header | Value |
+|--------|-------|
+| HSTS | `max-age=31536000; includeSubDomains; preload` |
+| CSP | `default-src 'self'`, no inline scripts, no frames, no objects |
+| Referrer-Policy | `strict-origin-when-cross-origin` |
+| X-Frame-Options | `DENY` (via helmet) |
+| X-Content-Type-Options | `nosniff` (via helmet) |
+
+### RBAC Enforcement
+
+Every protected route has server-side middleware — frontend role checks are UI-only and never trusted:
+
+| Middleware | Applied to |
+|-----------|-----------|
+| `authenticate` | All non-public routes |
+| `isAdmin` | All `/admin/*` routes + QR regenerate/revoke |
+| `isOps` | All `/ops/*` routes + QR scan + attendance ops |
+| `requireProfile` | Registration + team creation/join |
+| `validateUuidParams` | All routes with `:id`, `:eventId`, `:tokenId`, `:attendanceId`, `:userId` params |
+
+### Replay & Enumeration Prevention
+
+| Attack | Mitigation |
+|--------|-----------|
+| QR replay | Redis key `htp:qr:scan:{qrId}` set on first scan (24h TTL); duplicate scan returns 200 with ALREADY_CHECKED_IN state |
+| QR revocation | Redis key `htp:qr:revoked:{qrId}` checked before DB on every scan |
+| ID enumeration | All IDs are UUIDs; HTP-IDs are cryptographically random (not sequential); generic error messages (404 not 403 for ownership failures) |
+| Brute force | Redis-backed rate limiting: 200 req/15min global, 20 req/15min auth, 60 req/min QR scan |
+| Path traversal | Asset filenames are `UUID.ext` where ext is derived from MIME type, not client filename |
+
+### Audit Trail
+
+Every sensitive action logs: `actorId`, `targetUserId`, `action` (20 types), `resource`, `resourceId`, `metadata`, `ipAddress`, `userAgent`. Failures in audit logging are caught and logged separately — they never break the main request flow.
+
+---
+
+## 20. Feature Status Matrix
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Google OAuth login | ✅ Complete | |
+| JWT + refresh token rotation | ✅ Complete | |
+| Role-based access control | ✅ Complete | 3 roles, middleware-enforced |
+| Profile completion gate | ✅ Complete | |
+| Event CRUD (API) | ✅ Complete | |
+| Event create/edit frontend form | ✅ Complete | Full form at `/admin/events` |
+| Event open/lock toggle | ✅ Complete | Admin UI + backend |
+| Registration with capacity check | ✅ Complete | |
+| Registration cancel button (UI) | ✅ Complete | Dashboard — hidden if already attended |
+| Waitlist auto-promotion | ✅ Complete | Triggered on cancellation; promotion email sent |
+| Team create/join/invite | ✅ Complete | Email invites sent via email service |
+| Team invite upsert (re-invite fix) | ✅ Complete | Prevents P2002 on re-invite after rejection/expiry |
+| QR token generation | ✅ Complete | Opaque URI `htpqr://<qrId>`, `randomBytes(32)` hash in DB, Redis revocation |
+| QR canvas render (not img tag) | ✅ Complete | Error correction **M**, minimum 512px, black on white |
+| QR scanning with rich result screens | ✅ Complete | 5 screens: verified/team-roster/duplicate/already-checked-in/denied |
+| QR scanner config (optimized) | ✅ Complete | fps=5, qrbox=90%, `useBarCodeDetectorIfSupported`, decode logging |
+| QR payload density fix | ✅ Complete | JWT replaced with `htpqr://<qrId>` — 43 chars vs ~300 chars, scans on any camera |
+| QR backward compat | ✅ Complete | Legacy JWT tokens still accepted at scan endpoint |
+| QR scanner flow fix | ✅ Complete | Camera auto-stops on decode; no manual stop during normal ops; "Scan Next" restarts |
+| OPS verify-then-confirm flow | ✅ Complete | Scan verifies identity only; OPS presses "Mark Present" explicitly; no auto-mark |
+| CSV export (flat with personal details) | ✅ Complete | Backend returns pre-flattened rows; frontend extracts correct array from response |
+| BigInt serialization fix | ✅ Complete | `Number()` wrapper on `$queryRaw` COUNT results |
+| OPS scanner responsive UI overhaul | ✅ Complete | Shared components, circular status icons, progress bars, loading spinners, mobile-first |
+| Individual QR system | ✅ Complete | Per-participant, opaque `htpqr://<qrId>` URI, team context on scan |
+| Team QR system | ✅ Complete | `GET /qr/team/:teamId/:eventId` — roster screen, no auto-mark |
+| QR regenerate (participant-accessible) | ✅ Complete | Was admin-only, now any authenticated participant can regenerate own QR |
+| Duplicate active scan detection | ✅ Complete | 5s Redis race-condition lock; `DUPLICATE_ACTIVE_SCAN` screen in OPS UI |
+| Wristband issuance on duplicate scan | ✅ Complete | `AlreadyCheckedInScreen` now shows wristband/badge buttons |
+| Attendance mark (QR + manual) | ✅ Complete | |
+| Walk-in registration | ✅ Complete | `POST /ops/walk-in`; OpsLookup button for unregistered participants |
+| Wristband issuance (scanner + lookup) | ✅ Complete | |
+| Badge issuance (scanner + lookup) | ✅ Complete | Both OpsQrScanner and OpsLookup |
+| Admin attendance override | ✅ Complete | Inline modal with status selector + reason field |
+| Replacement workflow | ✅ Complete | Request → approve → ops check-in |
+| Replacement modals (no browser prompt) | ✅ Complete | ApproveModal + RejectModal |
+| Replacement status filter tabs | ✅ Complete | All/REQUESTED/APPROVED/REJECTED/COMPLETED |
+| Walk-in temp HTP-ID | ✅ Complete | Randomized `HTP-TEMP-XXXX`, unique-indexed, audit-logged |
+| Secure randomized HTP-ID system | ✅ Complete | `crypto.randomInt()`, safe charset, DB uniqueness retry, format validation |
+| HTP-ID migration (sequential → random) | ✅ Complete | `migrateHtpIds.js` — all 8 existing users migrated, audit-logged |
+| HTP-ID format validation (API) | ✅ Complete | `htpIdSchema` Zod schema in `validate.js`; enforced on team invite endpoint |
+| User type badge in Admin Users | ✅ Complete | Student (purple) / Professional (yellow) badge inline on user card |
+| Incident creation (ops) | ✅ Complete | Via `POST /ops/incidents` |
+| Incident management page (admin) | ✅ Complete | `/admin/incidents` — view all, resolve |
+| Audit logging | ✅ Complete | 19 action types |
+| Audit log filter UI | ✅ Complete | Action (19 types) + resource (10 types) dropdowns, clear button |
+| Pagination controls (UI) | ✅ Complete | AdminUsers (30/page), AdminAuditLogs (50/page) |
+| Certificate generation (DB records) | ✅ Complete | No PDF file generation |
+| Certificate public verification | ✅ Complete | |
+| Email notification system | ✅ Complete | Gmail API (OAuth2) + SMTP fallback; 10 templates; DB logging |
+| Email logs admin page | ✅ Complete | `/admin/email-logs` — filter, paginated 50/page, expandable rows |
+| Asset upload (admin) | ✅ Complete | Local disk |
+| Rate limiting | ✅ Complete | Auth + QR scan |
+| Input validation (Zod) | ✅ Complete | All mutating routes |
+| UUID param validation on all routes | ✅ Complete | `validateUuidParams` on every `/:id` param |
+| Open redirect prevention | ✅ Complete | Global middleware in `app.js` |
+| HSTS + security headers | ✅ Complete | Helmet — 1yr HSTS, CSP, Referrer-Policy |
+| CSP font fix | ✅ Complete | `fonts.googleapis.com` in styleSrc, `fonts.gstatic.com` in fontSrc |
+| Asset path traversal prevention | ✅ Complete | Extension from MIME type, path check |
+| Trust proxy | ✅ Complete | `app.set('trust proxy', 1)` for Cloudflare/ngrok |
+| Cookie SameSite logic | ✅ Complete | `SameSite=None; Secure` for tunnel/prod; `Strict` for localhost |
+| Single-tunnel mode | ✅ Complete | `SERVE_FRONTEND=true` — Express serves Vite build as static files |
+| Participant lookup (ops) | ✅ Complete | |
+| Ops dashboard live stats | ✅ Complete | |
+| Admin dashboard metrics | ✅ Complete | |
+| Admin user management | ✅ Complete | |
+| Admin user reactivation | ✅ Complete | `PATCH /admin/users/:id/reactivate` |
+| Admin replacement approval UI | ✅ Complete | |
+| CyberSelect component | ✅ Complete | Portal-based dropdown; replaces all native `<select>` elements |
+| Avatar dropdown navbar | ✅ Complete | Profile avatar far-right; dropdown with Edit Profile + Logout |
+| Profile edit required fields | ✅ Complete | All writable fields required in ProfileEditPage |
+| Team name validation | ✅ Complete | Leet-speak normalization, banned list, reserved names, SQL injection patterns |
+| YearOfStudy enum migration | ✅ Complete | `Int` → `YearOfStudy` enum (`YEAR_I`–`YEAR_IV`) |
+| Redis cache fix (toggleOpen/toggleLock) | ✅ Complete | Busts both `htp:event:<slug>` and `htp:events:list` |
+| Prisma postinstall | ✅ Complete | `"postinstall": "prisma generate"` in backend package.json |
+| Rules & Regulations page | ✅ Complete | `/rules` public page; added to navbar |
+| QR token expiry background job | ✅ Complete | `jobs/cleanup.js` — runs hourly |
+| Session cleanup job | ✅ Complete | `jobs/cleanup.js` — runs hourly |
+| Shared UI components (Modal, Badge, Spinner, StatusBadge, CyberSelect) | ✅ Complete | `components/ui/` |
+| Auth guard components (LoginGuard, RoleGuard) | ✅ Complete | `components/auth/` |
+| Event display components (EventCard, EventStatusBadge) | ✅ Complete | `components/events/` |
+| Admin components (MetricCard, OverrideModal) | ✅ Complete | `components/admin/` |
+| Operational components (ScanResult, ParticipantCard) | ✅ Complete | `components/operational/` |
+| Frontend security utils (sanitize, format, validators) | ✅ Complete | `utils/` — XSS prevention, input validation |
+| Multi-team membership fix | ⚠️ Partial | `myTeam` still returns first team; event-scoped fix pending |
+| Google avatarUrl saved from OAuth | ✅ Complete | Saved on every login via passport config |
+| participantStore (shared Zustand) | ✅ Complete | Dashboard + Teams share state; mutations trigger refresh |
+| Leave team (non-leader) | ✅ Complete | `POST /teams/:id/leave` + Leave button in TeamsPage |
+| Profile edit page | ✅ Complete | `/profile/edit` — editable fields, read-only identity |
+| Avatar in Navbar + Dashboard | ✅ Complete | Google photo shown; fallback initial letter |
+| Team sync to Dashboard | ✅ Complete | participantStore.refresh() called after create/join/leave |
+| Certificate PDF generation | ❌ Not built | Certificates emailed 5 days after event; no download link |
+| Real-time ops dashboard (SSE) | ✅ Complete | `useEventStream` hook; OpsDashboard + AdminDashboard; LIVE/OFFLINE indicator |
+| Real-time ops dashboard (websocket) | ❌ Not built | Deliberately excluded — SSE covers all needs |
+| Offline verification mode | ❌ Not built | Deliberately excluded |
+| Device authorization | ❌ Not built | Deliberately excluded |
+| Attendance undo flow | ❌ Not built | Override covers this |
+| Post-event data freeze (EVENT_CLOSED) | ❌ Not built | Admin lock covers this |
+| Abuse/duplicate scan detection | ❌ Not built | Redis idempotency exists |
+| Reissue wristband/badge flow | ❌ Not built | Near-term |
+
+---
+
+## 21. Planned / Not Yet Implemented
+
+### Deliberately excluded (out of scope for a 5-day college fest)
+
+| Feature | Reason |
+|---------|--------|
+| Offline verification mode | Requires service worker + sync queue — weeks of work, overkill for campus event |
+| Device authorization / trusted devices | Overkill for a small ops team on a single campus |
+| Real-time WebSocket ops dashboard | SSE (now implemented) covers all real-time needs without WebSocket complexity |
+| API abuse detection scoring | Redis rate limiting already covers this adequately |
+| Team merge/recovery | Admin can handle edge cases manually via DB |
+| Backend recovery SOP | Infrastructure/ops runbook, not application code |
+| Pre-event email confirmation | Email service now integrated; confirmation emails sent automatically |
+| Duplicate simultaneous scan detection (multi-desk) | Redis idempotency key already prevents double-marking |
+| Attendance undo with admin approval workflow | Admin override (already built) covers this use case |
+| Post-event data freeze (EVENT_CLOSED state) | Admin can lock attendance manually; formal state machine not needed |
+| Abuse escalation levels (severity → auto-revoke) | Manual incident + QR revoke flow is sufficient |
+| Certificate correction request flow | Admin can regenerate manually; no submission form needed |
+
+### Post-event (implement after event day)
+
+| Feature | What's needed |
+|---------|--------------|
+| Certificate PDF generation | Integrate `pdfkit` or `canvas`; populate `fileUrl` on `Certificate` records; currently certificates are emailed 5 days after event with no download link |
+
+### Near-term improvements
+
+| Feature | What's needed |
+|---------|--------------|
+| Multi-team fix | Filter `myTeam` by event context so users in multiple team events see the right team |
+| Reissue wristband/badge | Increment reissue counter, log admin action, allow re-issuance after loss |
+
+---
+
+## 22. Bug Fixes & Architectural Corrections
+
+### Dashboard / Team Sync (Fixed 2026-05-15)
+
+**Bug:** Team created in `/teams` page did not appear in `/dashboard` — each page used isolated local state.
+
+**Fix:** Created `participantStore.js` (Zustand) shared between `DashboardPage` and `TeamsPage`. All mutations (create, join, leave, dissolve) call `participantStore.refresh()` which re-fetches registrations, team, and certificates atomically. Dashboard now reflects team state immediately without page reload.
+
+### Google Avatar Not Saved (Fixed 2026-05-15)
+
+**Bug:** `avatarUrl` field existed in `Profile` schema but was never populated — Google profile photo was never saved.
+
+**Fix:** `passport.js` now calls `prisma.profile.updateMany({ data: { avatarUrl } })` on every login using `profile.photos[0].value` from Google OAuth. Avatar shown in Navbar (with initial-letter fallback) and Dashboard identity card.
+
+### No Leave Team Option (Fixed 2026-05-15)
+
+**Bug:** Non-leader team members had no way to leave a team — only the leader could dissolve it.
+
+**Fix:** Added `POST /teams/:id/leave` endpoint with ownership check (leaders must dissolve instead). Leave button shown in `TeamsPage` for non-leaders only.
+
+### No Profile Edit Access (Fixed 2026-05-15)
+
+**Bug:** Profile could only be set once at `/profile/complete` — no way to update phone, city, college, department, etc.
+
+**Fix:** Created `ProfileEditPage` at `/profile/edit`. Editable fields: phone, city, yearOfStudy, department, collegeName (student) or designation, organization (professional). Read-only: email, HTP-ID, fullName (from Google). Calls existing `PATCH /profile` endpoint.
+
+### QR Color Unreadable by Camera (Fixed 2026-05-15)
+
+**Bug:** QR code was rendered purple on dark background (`#6f35ff` on `#0a0714`). Camera-based decoders require dark modules on light background.
+
+**Fix:** Changed QR color to `dark: '#000000', light: '#ffffff'` — standard black on white.
+
+### `window.prompt()` in Admin Attendance Override (Fixed 2026-05-15)
+
+**Bug:** Admin attendance override used `window.prompt()` dialogs — blocked by some browsers, no validation, poor UX.
+
+**Fix:** Replaced with inline modal (`OverrideModal` component) with status selector and required reason textarea.
+
+### `attendance.id` Missing from Ops Lookup (Fixed 2026-05-15)
+
+**Bug:** `ops/participants/lookup` select did not include `attendance.id` or `event.id`, causing `markWristband(undefined)` → Prisma P2025 crash.
+
+**Fix:** Added `id: true` to both `attendance` and `event` selects in `ops.js` lookup query.
+
+### `isLocked` Missing from Events List (Fixed 2026-05-15)
+
+**Bug:** `events.list` controller select omitted `isLocked`, so lock toggle buttons always showed "Unlocked" regardless of DB state.
+
+**Fix:** Added `isLocked: true` to the list select in `events.js` controller.
+
+### Scanner Callback Deadlock (Fixed 2026-05-15)
+
+**Bug:** `html5-qrcode` scan callback called `await stopScanner()` before `processQr()`. Since `stop()` is called from within the callback it's executing, this caused a deadlock — scanner never stopped, `processQr` never ran, `processingRef` was set so all subsequent frames were ignored.
+
+**Fix:** Callback is now synchronous — sets `processingRef`, fires `stopScanner()` and `processQr()` without awaiting inside the callback.
+
+---
+
+## Changelog — 2026-05-17 (Session 3)
+
+### Root Cause: QR Decode Failures
+
+**Problem:** Camera preview worked, scanner initialized, but QR codes were not being decoded consistently — especially on laptop webcams, Firefox/Linux, and low-light conditions.
+
+**Root cause:** The QR content was a full JWT (~300 characters). At error correction H, this produces a 41×41 module QR code — too dense for reliable decoding on low-resolution cameras. Simple test strings like "HELLO" scanned instantly; the JWT never decoded.
+
+### Fixes Applied
+
+#### 1. QR Payload: JWT → Opaque URI (`htpqr://<qrId>`)
+- **Before:** QR encoded a full JWT (~300 chars) containing 5 UUIDs + metadata
+- **After:** QR encodes `htpqr://<qrId>` — 43 characters total
+- **Density reduction:** ~7× fewer characters → 21×21 module QR vs 41×41 → scans on any camera
+- **Security:** All validation (expiry, revocation, event match, registration status) done server-side by DB lookup. Nothing sensitive is in the QR itself.
+- **Backward compat:** Legacy JWT tokens still accepted at `POST /qr/scan` — any printed QRs from before this change continue to work.
+- **Files changed:** `backend/src/controllers/qr.js` — `getMyQr()`, `getTeamQr()`, `regenerate()`, `scan()`
+
+#### 2. QR Render Quality
+- **Error correction:** H → **M** (15% redundancy vs 30% — less dense, still survives partial obstruction)
+- **Minimum size:** 512px (was `canvas.offsetWidth || 320`)
+- **File changed:** `frontend/src/pages/participant/MyQrPage.jsx`
+
+#### 3. Scanner Decoder Configuration
+- **fps:** 10 → **5** (more CPU per frame → better decode reliability)
+- **qrbox:** 75% → **90%** of viewport (larger target area)
+- **`useBarCodeDetectorIfSupported: true`** — uses native browser `BarcodeDetector` API on Chrome/Android (hardware-accelerated, dramatically faster than JS decoder)
+- **Decode logging:** `console.log('QR DETECTED:', ...)` on success; frame failure logged at 2% sample rate
+- **File changed:** `frontend/src/pages/ops/OpsQrScanner.jsx`
+
+#### 4. Scanner Flow Fix
+- **Before:** `display: none` on the camera viewport div — `html5-qrcode` couldn't measure it, video never rendered
+- **After:** `height: 0` when not scanning (div stays in DOM with real layout), `height: auto / minHeight: 300` when scanning
+- **Before:** `setScanning(true)` called after `scanner.start()` — div had zero dimensions when `start()` ran
+- **After:** `setScanning(true)` called first → React re-renders div with real dimensions → `useEffect` detects `scanning && pendingStart` → calls `_doStart()`
+- **Before:** Manual "Stop Scanner" button always visible during scanning
+- **After:** Camera auto-stops on first decode. "Stop Camera" only shown as emergency exit. Every result screen has a prominent "📷 Scan Next" button that restarts the camera.
+
+#### 5. OPS Scan Flow: Verify-Then-Confirm (Not Auto-Mark)
+- **Before:** Scanning a QR automatically marked the participant as PRESENT — no OPS confirmation step.
+- **After:** Scan only **verifies identity** (checks registration, loads participant info). OPS must explicitly press "✓ Mark Present" to confirm attendance.
+- **Correct flow:** Scan QR → Verify identity → OPS presses "Mark Present" → Attendance stored → Wristband/Badge available.
+- **Backend:** `_handleIndividualQrScan` no longer calls `prisma.attendance.upsert()`. It only updates `QrToken.lastScannedAt` and returns participant info with `registrationId` for the frontend to use.
+- **Frontend:** `VerifiedScreen` shows "Mark Present" as the primary action. Wristband/Badge buttons only appear after marking. `handleMarkPresent()` calls `attendanceApi.mark()` and stores the returned `attendanceId` in screen state.
+
+#### 6. "Marked by" Display Fix
+- **Before:** `AlreadyCheckedInScreen` showed "Verified by: 0cdb4102…" — a truncated UUID.
+- **After:** Backend resolves the marker's full name from their profile. Frontend shows "Marked by: Elavarasan Thandapani" (or HTP-ID as fallback).
+- **Backend:** `_handleIndividualQrScan` ALREADY_CHECKED_IN response now includes `markedBy: fullName` instead of `verifiedBy: uuid`.
+
+#### 7. QR Canvas Responsive Fix
+- **Before:** QR rendered at minimum 512px — overflowed container on narrow viewports.
+- **After:** `renderQr` uses `Math.min(Math.max(offsetWidth, 200), 512)` — fits container, never overflows, never goes below 200px.
+- Canvas element has `max-w-full` class to prevent overflow.
+
+#### 8. OPS Scanner UI/UX Overhaul
+- **Layout:** `max-w-md` container (448px) with `px-3 sm:px-4` padding, `pb-8` bottom spacing.
+- **Shared components:** `StatusRow`, `ParticipantCard`, `ActionBtn` — consistent visual language across all screens.
+- **Status icons:** Circular 40×40 badges with colored borders instead of raw emoji — distinct visual identity per state.
+- **Buttons:** Loading spinner animation instead of `...` text. Proper disabled states.
+- **Team roster:** Progress bar showing present/total ratio. `active:scale-[0.98]` on toggle buttons for tactile mobile feedback.
+- **Visual hierarchy:** Identity card → team context → event history → status checklist → actions. Clear separation between information and actions.
+
+#### 9. BigInt Serialization Fix (`monitor.js` analytics)
+- **Error:** `TypeError: Do not know how to serialize a BigInt` — crashed the server on `/monitor/analytics`.
+- **Cause:** `prisma.$queryRaw` with `COUNT(*)` returns PostgreSQL `bigint` → JavaScript `BigInt` → `JSON.stringify` throws.
+- **Fix:** Wrapped `registrationTrend` results in `Number(r.count)` before returning.
+
+#### 10. CSV Export Fix (Flat Columns with Personal Details)
+- **Before:** CSV exported `[object Object]` for every row — the frontend was calling `toCSV` on the API response wrapper `{ data, filename, type, total }` instead of the actual data array.
+- **Two bugs fixed:**
+  1. **Backend:** Export endpoint returned raw Prisma objects with nested relations (`profile`, `event`, `team`, `attendance`). Now returns pre-flattened rows with all personal details as top-level keys.
+  2. **Frontend:** `handleExport()` extracted `r.data.data` (the export payload object) instead of `r.data.data.data` (the actual rows array).
+- **CSV columns now include:** `htpId, email, fullName, phone, userType, collegeName, department, yearOfStudy, designation, organization, city, eventName, eventDay, teamName, registrationStatus, registeredAt, attendanceStatus, wristbandIssued, badgeIssued, checkedInAt`
+- **Participants export also includes:** `role, isActive, profileComplete, createdAt, lastLoginAt, registeredEvents, attendedEvents`
+
+---
+
+## Changelog — 2026-05-17 (Session 2)
+
+### Bug Fixed
+
+#### Single-Tunnel Mode: All Routes Returning 404 (Fixed 2026-05-17)
+
+**Root cause chain:**
+1. Both `BACKEND_URL` and `FRONTEND_URL` were set to the same Cloudflare tunnel URL (single-tunnel mode).
+2. `SERVE_FRONTEND=true` was missing from `backend/.env` — Express never loaded the static file middleware.
+3. Without that middleware, Express had no handler for `/`, `/dashboard`, `/auth/callback`, or any other frontend route.
+4. All non-API requests fell through to the 404 handler → `NOT_FOUND: Route not found`.
+5. nodemon only watches `.js`/`.json` files by default — it does **not** restart when `.env` changes. Adding the variable had no effect until a manual process restart.
+
+**Fix:**
+- Added `SERVE_FRONTEND=true` to `backend/.env`.
+- Built the frontend: `cd frontend && npm run build`.
+- Killed the running nodemon/node processes and restarted with `npm run dev`.
+- Server logs now show `Serving frontend from dist/` on startup confirming the middleware is active.
+
+**Prevention:** When using a single Cloudflare tunnel (same URL for `BACKEND_URL` and `FRONTEND_URL`), `SERVE_FRONTEND=true` is **required**. See Section 5a of DEPLOYMENT.md. After any `.env` change, always restart the server manually — nodemon will not pick it up automatically.
+
+### Features Added
+
+#### 1. Dual QR Architecture (Individual + Team)
+- **Individual QR:** `GET /qr/me/:eventId` — returns `htpqr://<qrId>` opaque URI, marks that person present on scan, returns team roster context.
+- **Team QR:** `GET /qr/team/:teamId/:eventId` — team-level token, loads full roster on scan, never auto-marks anyone present.
+- **Token security:** Payload uses short field names (`eid`, `qid`, `rid`, `tid`), `audience: 'ops'`, `ver: 2`. Token stored as `randomBytes(32)` hash in DB.
+- **QR regenerate:** Now participant-accessible (was incorrectly admin-only).
+- **MyQrPage:** Shows event name, team name, and a Team QR tab for team events with a clear warning about roster-only behaviour.
+
+#### 2. OPS Scanner — New Screens and States
+- **`TeamRosterScreen`** — replaces `PartialTeamScreen`. Handles all team QR states: `TEAM_ROSTER`, `TEAM_ALL_PRESENT`, `TEAM_NONE_PRESENT`, `TEAM_PARTIAL`, `TEAM_LEADER_ABSENT`. Per-member tap-to-toggle with confirm button.
+- **`DuplicateActiveScanScreen`** — new screen for `DUPLICATE_ACTIVE_SCAN` state. Shows which desk has the active lock. Flags possible replay attack.
+- **`AlreadyCheckedInScreen`** — now shows team context and wristband/badge issuance buttons (previously only showed "Scan Next").
+- **`VerifiedScreen`** — now shows full team member roster with present/absent status when an individual QR is scanned on a team event.
+- **Toast messages** updated with operational prefixes (`✓`, `⚠`, `🚫`).
+
+---
+
+## Changelog — 2026-05-17
+
+### Features Added
+
+#### 1. Secure Randomized HTP-ID Architecture
+- **Problem:** Sequential IDs (`HTP-2026-0001`) leaked participant count, enabled enumeration, and were trivially predictable.
+- **Format:** `HTP-YYYY-XXXX` — year prefix + 4-character cryptographically random segment. Example: `HTP-2026-X7K2`.
+- **Charset:** `ABCDEFGHJKMNPQRSTUVWXYZ23456789` — 32 characters, excludes `O`, `0`, `I`, `1`, `L`, `U` for visual clarity on badges and wristbands.
+- **Randomness:** `crypto.randomInt()` exclusively — `Math.random()` never used.
+- **Uniqueness:** DB lookup + retry loop (10 attempts at 4-char, 10 at 6-char fallback). DB `UNIQUE INDEX` is the final enforcement layer.
+- **Future scaling:** Automatic fallback to 6-char segment (`HTP-2026-X7K2Q9`) requires no schema changes.
+- **Temp IDs:** `HTP-TEMP-XXXX` for walk-in replacements — same charset, same uniqueness guarantee, `UNIQUE INDEX` on `Replacement.tempHtpId`.
+- **Validation:** `htpIdSchema` Zod schema exported from `middleware/validate.js` — validates format, rejects invalid chars, normalizes to uppercase. Applied to team invite endpoint.
+- **Audit logging:** Every HTP-ID assignment (new user) and temp ID creation logged to `AuditLog` with full metadata.
+- **Utilities:** `isValidHtpId()`, `isValidTempHtpId()`, `normalizeHtpId()` exported from `utils/htpId.js`.
+
+#### 2. HTP-ID Migration (Existing Users)
+- **Script:** `src/utils/migrateHtpIds.js` — standalone Node.js script, safe to re-run (idempotent).
+- **Result:** All 8 existing sequential IDs migrated to randomized format. Zero sequential IDs remain.
+- **Audit trail:** Each migration logged to `AuditLog` with `oldValue`, `newValue`, `reason: sequential_to_randomized_migration`.
+- **FK safety:** All other tables reference `User.id` (UUID), not `htpId` — zero cascade impact.
+
+#### 3. DB Migration (`20260517_secure_htp_id`)
+- `UNIQUE INDEX` on `Replacement.tempHtpId` (partial, `WHERE NOT NULL`)
+- Fast lookup `INDEX` on `Replacement.tempHtpId`
+- `CHECK CONSTRAINT` on `User.htpId` enforcing new format (`NOT VALID` — applies to new rows only)
+
+#### 4. User Type Badge in Admin Users
+- **Frontend:** `AdminUsers.jsx` now shows a `Student` (purple) or `Professional` (yellow) badge inline next to each user's name.
+- **Data:** `userType` was already returned by `GET /admin/users` — no API change needed.
+- **Fallback:** Users who haven't completed their profile show no badge.
+
+---
+
+## Changelog — 2026-05-15 (Session 2)
+
+### Features Added
+
+#### 1. Year of Study Dropdown
+- **Schema:** `Profile.yearOfStudy` changed from `Int?` to `YearOfStudy` enum (`YEAR_I`–`YEAR_IV`).
+- **Migration:** `20260515_year_of_study_enum` — converts existing int values to enum.
+- **Backend:** `controllers/profile.js` validates enum on `complete` and `update`.
+- **Frontend:** `ProfileCompletePage` and `ProfileEditPage` now use `<select>` dropdowns instead of number inputs.
+
+#### 2. Strict Event Capacity Enforcement
+- **Backend:** `controllers/registrations.js` uses server-authoritative `EVENT_CAPACITIES` map (DAY1–DAY5). Registration runs inside `$transaction` with team-size-aware slot counting. Throws `CAPACITY_EXCEEDED` error with remaining count.
+- **Error handler:** `middleware/errorHandler.js` catches `CAPACITY_EXCEEDED` → 409 with `remaining` field.
+- **New endpoint:** `GET /api/v1/registrations/capacity/:eventId` — public, returns `{ capacity, confirmed, remaining, isFull, isOpen }`.
+- **Frontend:** `EventDetailPage` shows color-coded capacity bar (green/amber/red) using `event.confirmedCount` from enriched API response.
+
+#### 3. Team Name Validation
+- **Backend:** `utils/teamName.js` — banned words list, regex allowlist, normalization pipeline, length rules (3–40 chars).
+- **Backend:** `controllers/teams.js` `create()` validates name and performs case-insensitive duplicate check via normalization.
+- **Frontend:** `TeamsPage` validates team name client-side in real-time with matching rules.
+
+#### 4. Team Leader Disband (Transactional)
+- **Backend:** `controllers/teams.js` `dissolve()` runs full `$transaction`: revokes active QR tokens, cancels team registrations, expires pending invites, deletes team, creates audit log.
+- **Frontend:** `TeamsPage` shows `DisbandModal` with explicit warning listing all consequences. Replaces bare `confirm()`.
+
+#### 5. Admin Reactivation
+- **Backend:** `controllers/admin.js` `reactivate()` endpoint. Route: `PATCH /api/v1/admin/users/:id/reactivate`.
+- **Frontend:** `AdminUsers` shows Reactivate button for inactive users, Deactivate for active.
+
+#### 6. Disable Image Dragging
+- **CSS:** `img { -webkit-user-drag: none; user-drag: none; user-select: none; }` in `index.css`.
+- **HTML:** `<body ondragstart="return false">` in `index.html`.
+
+#### 7. Sponsor Page
+- **New page:** `SponsorsPage.jsx` — title sponsor hero, tier grids (Platinum/Gold/Silver/Tech/Community/Media), dual-direction infinite marquees, become-a-sponsor CTA.
+- **New component:** `SponsorMarquee.jsx` — infinite CSS marquee with mask fade edges.
+- **CSS:** `@keyframes marqueeLeft/Right` in `index.css`.
+- **Route:** `/sponsors` added to `App.jsx`. Sponsors link added to `Navbar`.
+
+#### 8. OPS Auditability
+- **Backend:** `controllers/ops.js` `myActivity()` — today's action counts grouped by type + 20 most recent logs.
+- **Route:** `GET /api/v1/ops/my-activity`.
+- **Frontend:** `OpsDashboard` shows "My OPS Activity" panel with today's counts grid and recent actions log.
+
+#### 9. Events Controller Capacity Enrichment
+- **Backend:** `controllers/events.js` `list()` now runs a `groupBy` query to attach `confirmedCount` to each event. `detail()` attaches `confirmedCount` via a separate count query. Both invalidate Redis cache on write.
+
+#### 10. Poster-Centric EventCard Redesign
+- **Component:** `EventCard.jsx` fully rewritten — `poster-wrap` with 3:4 aspect ratio, scanline overlay, zoom-on-hover, capacity bar, category badge, closed overlay.
+- **CSS:** `.event-poster-card`, `.poster-wrap`, `.poster-img`, `.poster-scanline`, `.poster-placeholder` added to `index.css`.
+- **EventsPage:** Simplified to use `EventCard` component. Skeleton loaders match poster aspect ratio.
+
+#### 11. Toast Notification System
+- **Hook:** `hooks/useToast.js` — Zustand store with `add/remove/clear`. Auto-dismiss (configurable), persistent for CRITICAL/SECURITY_ALERT types.
+- **Component:** `components/ui/ToastContainer.jsx` — renders stacked toasts bottom-right, 7 severity types with distinct colors/animations.
+- **CSS:** Full toast system in `index.css` — glassmorphism background, glow borders, `toastIn` slide animation, `toastPulse` for CRITICAL, `toastSecPulse` for SECURITY_ALERT, reduced-motion support.
+- **Wired into:** `RootLayout` (global), `TeamsPage`, `DashboardPage`, `EventDetailPage`, `AdminUsers`, `AdminIncidents`.
+- **Replaced:** All `alert()` and bare `confirm()` calls across participant, admin, and ops pages.
+
+### Bugs Fixed
+
+#### `alert()`/`confirm()` Calls Across Frontend (Fixed 2026-05-15)
+**Bug:** Multiple pages used native `alert()` and `confirm()` — blocked by some browsers, no cyberpunk styling, poor UX.
+**Fix:** All replaced with `useToast` hook calls. Destructive confirmations use `window.confirm` as interim (modal-based confirmation already implemented for team disband via `DisbandModal`).
+
+#### Duplicate `btn-danger` CSS Definition (Fixed 2026-05-15)
+**Bug:** `btn-danger` was defined twice in `index.css` — once in the original components layer and once appended during session 1.
+**Fix:** Removed the duplicate appended definition; the original `.btn`-based definition is canonical.
+
+#### `EventDetailPage` Missing `useEffect`/`useState` Import (Fixed 2026-05-15)
+**Bug:** After refactor, `useEffect` and `useState` were missing from imports.
+**Fix:** Added `import { useEffect, useState } from 'react'` to `EventDetailPage.jsx`.

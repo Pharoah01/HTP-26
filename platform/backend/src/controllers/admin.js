@@ -1,0 +1,299 @@
+import { prisma } from '../config/db.js';
+import { redis } from '../config/redis.js';
+import { ok, notFound, conflict, forbidden } from '../utils/response.js';
+import { audit } from '../services/audit.js';
+import { sendCertificateIssued } from '../services/email.js';
+
+// ─── Users ────────────────────────────────────────────────────────────────────
+
+export async function listUsers(req, res) {
+  const { role, search, page = 1, limit = 50 } = req.query;
+  const where = {};
+  if (role) where.role = role;
+  if (search) {
+    where.OR = [
+      { email: { contains: search, mode: 'insensitive' } },
+      { htpId: { contains: search, mode: 'insensitive' } },
+      { profile: { fullName: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
+
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: {
+        id: true, htpId: true, email: true, role: true,
+        isActive: true, profileComplete: true, createdAt: true, lastLoginAt: true,
+        profile: { select: { fullName: true, userType: true, collegeName: true, organization: true } },
+      },
+      skip: (page - 1) * limit,
+      take: Number(limit),
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.user.count({ where }),
+  ]);
+
+  return ok(res, { users }, null, { page: Number(page), limit: Number(limit), total });
+}
+
+export async function getUser(req, res) {
+  const user = await prisma.user.findUnique({
+    where: { id: req.params.id },
+    include: {
+      profile: true,
+      registrations: {
+        include: {
+          event: { select: { id: true, name: true, day: true } },
+          team: { select: { name: true } },
+          attendance: { select: { id: true, status: true, markedAt: true, wristbandIssued: true, badgeIssued: true, markedById: true } },
+        },
+        orderBy: { registeredAt: 'desc' },
+      },
+      attendances: {
+        include: { event: { select: { name: true, day: true } } },
+        orderBy: { markedAt: 'desc' },
+      },
+      teamMemberships: {
+        include: {
+          team: {
+            include: {
+              event: { select: { name: true, day: true } },
+              leader: { select: { htpId: true, profile: { select: { fullName: true } } } },
+              members: { select: { user: { select: { htpId: true, profile: { select: { fullName: true } } } } } },
+            },
+          },
+        },
+      },
+      qrTokens: {
+        select: { id: true, eventId: true, status: true, issuedAt: true, expiresAt: true, lastScannedAt: true, scanCount: true, revokedAt: true, revokeReason: true },
+        orderBy: { issuedAt: 'desc' },
+        take: 10,
+      },
+    },
+  });
+  if (!user) return notFound(res, 'User not found');
+
+  // Fetch recent audit logs for this user (as actor or target)
+  const auditLogs = await prisma.auditLog.findMany({
+    where: { OR: [{ actorId: user.id }, { targetUserId: user.id }] },
+    include: { actor: { select: { htpId: true } }, targetUser: { select: { htpId: true } } },
+    orderBy: { createdAt: 'desc' },
+    take: 20,
+  });
+
+  return ok(res, { user, auditLogs });
+}
+
+export async function assignRole(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) return notFound(res, 'User not found');
+
+  // Only SUPER_ADMIN can assign/remove SUPER_ADMIN role
+  if (req.body.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    return forbidden(res, 'Only SUPER_ADMIN can assign SUPER_ADMIN role');
+  }
+  // Cannot demote a SUPER_ADMIN unless you are SUPER_ADMIN
+  if (user.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    return forbidden(res, 'Cannot modify SUPER_ADMIN accounts');
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: req.params.id },
+    data: { role: req.body.role },
+  });
+  await audit({ actorId: req.user.id, targetUserId: user.id, action: 'ASSIGN_ROLE', resource: 'user', resourceId: user.id, metadata: { oldRole: user.role, newRole: req.body.role }, req });
+  return ok(res, { role: updated.role });
+}
+
+export async function deactivate(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) return notFound(res, 'User not found');
+
+  await prisma.user.update({ where: { id: req.params.id }, data: { isActive: false } });
+  await audit({ actorId: req.user.id, targetUserId: user.id, action: 'UPDATE', resource: 'user', resourceId: user.id, metadata: { isActive: false }, req });
+  return ok(res, {}, 'User deactivated');
+}
+
+export async function reactivate(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) return notFound(res, 'User not found');
+  if (user.isActive) return conflict(res, 'CONFLICT', 'User is already active');
+
+  await prisma.user.update({ where: { id: req.params.id }, data: { isActive: true } });
+  await audit({ actorId: req.user.id, targetUserId: user.id, action: 'UPDATE', resource: 'user', resourceId: user.id, metadata: { isActive: true, action: 'reactivate' }, req });
+  return ok(res, {}, 'User reactivated');
+}
+
+// ─── Audit Logs ───────────────────────────────────────────────────────────────
+
+export async function auditLogs(req, res) {
+  const { action, resource, actorId, page = 1, limit = 100 } = req.query;
+  const where = {};
+  if (action) where.action = action;
+  if (resource) where.resource = resource;
+  if (actorId) where.actorId = actorId;
+
+  const [logs, total] = await Promise.all([
+    prisma.auditLog.findMany({
+      where,
+      include: {
+        actor: { select: { htpId: true, email: true } },
+        targetUser: { select: { htpId: true, email: true } },
+      },
+      skip: (page - 1) * limit,
+      take: Number(limit),
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.auditLog.count({ where }),
+  ]);
+
+  return ok(res, { logs }, null, { page: Number(page), limit: Number(limit), total });
+}
+
+// ─── Metrics ──────────────────────────────────────────────────────────────────
+
+export async function metrics(req, res) {
+  const [
+    totalUsers, totalRegistrations, totalAttendance,
+    events, pendingReplacements, openIncidents,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.registration.count({ where: { status: 'CONFIRMED' } }),
+    prisma.attendance.count({ where: { status: 'PRESENT' } }),
+    prisma.event.findMany({
+      select: {
+        id: true, name: true, day: true, capacity: true,
+        _count: { select: { registrations: true, attendances: true } },
+      },
+    }),
+    prisma.replacement.count({ where: { status: 'REQUESTED' } }),
+    prisma.incident.count({ where: { status: { in: ['OPEN', 'INVESTIGATING'] } } }),
+  ]);
+
+  return ok(res, {
+    totalUsers, totalRegistrations, totalAttendance,
+    events, pendingReplacements, openIncidents,
+  });
+}
+
+// ─── Incidents ────────────────────────────────────────────────────────────────
+
+export async function listIncidents(req, res) {
+  const incidents = await prisma.incident.findMany({
+    include: { reporter: { select: { htpId: true, email: true } } },
+    orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }],
+  });
+  return ok(res, { incidents });
+}
+
+export async function resolveIncident(req, res) {
+  const incident = await prisma.incident.findUnique({ where: { id: req.params.id } });
+  if (!incident) return notFound(res, 'Incident not found');
+
+  await prisma.incident.update({
+    where: { id: req.params.id },
+    data: { status: 'RESOLVED', resolvedAt: new Date(), resolvedById: req.user.id },
+  });
+  await audit({ actorId: req.user.id, action: 'INCIDENT_RESOLVE', resource: 'incident', resourceId: incident.id, req });
+  return ok(res, {}, 'Incident resolved');
+}
+
+// ─── Certificates ─────────────────────────────────────────────────────────────
+
+export async function generateCertificates(req, res) {
+  const { eventId } = req.body;
+  if (!eventId) return ok(res, {}, 'eventId required');
+
+  // Eligible: attended + not already generated
+  const attendances = await prisma.attendance.findMany({
+    where: { eventId, status: 'PRESENT' },
+    include: { user: true },
+  });
+
+  const certNumber = (userId) => `CERT-HTP-${Date.now()}-${userId.slice(0, 6).toUpperCase()}`;
+
+  const results = [];
+  for (const a of attendances) {
+    try {
+      const cert = await prisma.certificate.create({
+        data: {
+          userId: a.userId,
+          eventId,
+          certNumber: certNumber(a.userId),
+          status: 'GENERATED',
+          generatedAt: new Date(),
+          generatedById: req.user.id,
+        },
+      });
+      results.push(cert);
+
+      // Send certificate email (fire-and-forget)
+      try {
+        const event = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true } });
+        sendCertificateIssued(a.user.email, {
+          name: a.user.profile?.fullName || a.user.email,
+          htpId: a.user.htpId,
+          eventName: event.name,
+          certNumber: cert.certNumber,
+          issuedAt: new Date().toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }),
+        }, a.userId);
+      } catch { /* ignore */ }
+    } catch { /* skip duplicates */ }
+  }
+
+  await audit({ actorId: req.user.id, action: 'GENERATE_CERT', resource: 'certificate', metadata: { eventId, count: attendances.length }, req });
+  return ok(res, { generated: attendances.length });
+}
+
+export async function revokeCertificate(req, res) {
+  const cert = await prisma.certificate.findUnique({ where: { id: req.params.id } });
+  if (!cert) return notFound(res, 'Certificate not found');
+
+  await prisma.certificate.update({
+    where: { id: req.params.id },
+    data: { status: 'REVOKED', revokedAt: new Date() },
+  });
+  await audit({ actorId: req.user.id, action: 'REVOKE', resource: 'certificate', resourceId: cert.id, req });
+  return ok(res, {}, 'Certificate revoked');
+}
+
+export async function listCertificates(req, res) {
+  const { eventId, status } = req.query;
+  const where = {};
+  if (eventId) where.eventId = eventId;
+  if (status) where.status = status;
+
+  const certs = await prisma.certificate.findMany({
+    where,
+    include: { user: { select: { htpId: true, profile: { select: { fullName: true } } } } },
+    orderBy: { generatedAt: 'desc' },
+  });
+  return ok(res, { certificates: certs });
+}
+
+// ─── Email Logs ───────────────────────────────────────────────────────────────
+
+export async function emailLogs(req, res) {
+  const { type, status, search, page = 1, limit = 50 } = req.query;
+  const where = {};
+  if (type)   where.type   = type;
+  if (status) where.status = status;
+  if (search) {
+    where.OR = [
+      { to:      { contains: search, mode: 'insensitive' } },
+      { subject: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [logs, total] = await Promise.all([
+    prisma.emailLog.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (Number(page) - 1) * Number(limit),
+      take: Number(limit),
+    }),
+    prisma.emailLog.count({ where }),
+  ]);
+
+  return ok(res, { logs }, null, { page: Number(page), limit: Number(limit), total });
+}
