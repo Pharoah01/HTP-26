@@ -88,13 +88,14 @@ export async function assignRole(req, res) {
   const user = await prisma.user.findUnique({ where: { id: req.params.id } });
   if (!user) return notFound(res, 'User not found');
 
-  // Only SUPER_ADMIN can assign/remove SUPER_ADMIN role
-  if (req.body.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
-    return forbidden(res, 'Only SUPER_ADMIN can assign SUPER_ADMIN role');
+  // Only SUPER_ADMIN can change roles
+  if (req.user.role !== 'SUPER_ADMIN') {
+    return forbidden(res, 'Role changes require elevated permissions');
   }
-  // Cannot demote a SUPER_ADMIN unless you are SUPER_ADMIN
-  if (user.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
-    return forbidden(res, 'Cannot modify SUPER_ADMIN accounts');
+
+  // Cannot modify another SUPER_ADMIN
+  if (user.role === 'SUPER_ADMIN' && user.id !== req.user.id) {
+    return forbidden(res, 'Cannot modify this account');
   }
 
   const updated = await prisma.user.update({
@@ -296,4 +297,42 @@ export async function emailLogs(req, res) {
   ]);
 
   return ok(res, { logs }, null, { page: Number(page), limit: Number(limit), total });
+}
+
+// ─── Notifications (role-scoped) ──────────────────────────────────────────────
+
+export async function notifications(req, res) {
+  const role = req.user.role;
+
+  // Hierarchical visibility
+  let scopes = [];
+  if (role === 'SUPER_ADMIN') scopes = ['OPS', 'ADMIN', 'SUPER_ADMIN', 'GLOBAL'];
+  else if (role === 'ADMIN') scopes = ['OPS', 'ADMIN', 'GLOBAL'];
+  else if (role === 'OWASPHTP26') scopes = ['OPS', 'GLOBAL'];
+
+  const notifications = await prisma.notification.findMany({
+    where: { scope: { in: scopes } },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+
+  return ok(res, { notifications });
+}
+
+// ─── Mark Notifications Read ──────────────────────────────────────────────────
+
+export async function markNotificationsRead(req, res) {
+  const role = req.user.role;
+
+  let scopes = [];
+  if (role === 'SUPER_ADMIN') scopes = ['OPS', 'ADMIN', 'SUPER_ADMIN', 'GLOBAL'];
+  else if (role === 'ADMIN') scopes = ['OPS', 'ADMIN', 'GLOBAL'];
+  else if (role === 'OWASPHTP26') scopes = ['OPS', 'GLOBAL'];
+
+  await prisma.notification.updateMany({
+    where: { scope: { in: scopes }, read: false },
+    data: { read: true },
+  });
+
+  return ok(res, {}, 'Notifications marked as read');
 }

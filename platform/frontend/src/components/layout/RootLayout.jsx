@@ -29,7 +29,7 @@ export default function RootLayout({ children }) {
         </Link>
       </div>
 
-      <main className="w-full max-w-screen-xl mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-10 animate-page-in">
+      <main className="w-full max-w-screen-xl mx-auto px-3 sm:px-4 md:px-6 lg:px-12 py-6 sm:py-10 animate-page-in">
         {children}
       </main>
       <ToastContainer />

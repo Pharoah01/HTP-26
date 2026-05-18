@@ -2,6 +2,7 @@ import { prisma } from '../config/db.js';
 import { redis, KEYS, TTL } from '../config/redis.js';
 import { ok, notFound, created, locked, conflict } from '../utils/response.js';
 import { audit } from '../services/audit.js';
+import { notifyAdmin } from '../services/notifications.js';
 
 export async function dashboard(req, res) {
   const { eventId } = req.params;
@@ -75,6 +76,7 @@ export async function createIncident(req, res) {
     data: { ...req.body, reporterId: req.user.id },
   });
   await audit({ actorId: req.user.id, action: 'INCIDENT_CREATE', resource: 'incident', resourceId: incident.id, req });
+  notifyAdmin('Incident Escalated', `${req.body.title} — ${req.body.severity}`, 'incident', { incidentId: incident.id, severity: req.body.severity });
   return created(res, { incident });
 }
 
@@ -90,6 +92,7 @@ export async function walkInRegister(req, res) {
   if (!user) return notFound(res, 'User not found');
   if (!event) return notFound(res, 'Event not found');
   if (event.isLocked) return locked(res, 'Attendance is locked for this event');
+  if (event.format === 'TEAM') return conflict(res, 'CONFLICT', 'Walk-in registration is only available for individual events');
 
   // Check for existing registration
   const existing = await prisma.registration.findUnique({

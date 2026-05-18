@@ -51,7 +51,7 @@ export default function ProfileCompletePage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto flex flex-col gap-6">
+    <div className="max-w-lg mx-auto px-3 sm:px-4 md:px-0 flex flex-col gap-6">
       <div>
         <p className="kicker">One-time setup</p>
         <h1 className="glow-title mt-2 text-2xl">Complete Profile</h1>
@@ -105,7 +105,7 @@ export default function ProfileCompletePage() {
         )}
 
         {error && <p className="text-red-400 text-xs">{error}</p>}
-        <button type="submit" disabled={saving} className="btn-primary text-xs">
+        <button type="submit" disabled={saving} className="btn-primary text-xs w-full sm:w-auto">
           {saving ? 'Saving...' : 'Complete Profile'}
         </button>
       </form>

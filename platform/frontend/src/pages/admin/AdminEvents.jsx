@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
 import Modal from '../../components/ui/Modal.jsx';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import EventRegistrations from '../../components/admin/EventRegistrations.jsx';
 
 const DAYS    = ['DAY1','DAY2','DAY3','DAY4','DAY5'];
 const FORMATS = ['INDIVIDUAL','TEAM'];
@@ -291,6 +293,7 @@ export default function AdminEvents() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       <ConfirmModal
         open={!!deleteTarget}
         onConfirm={confirmDelete}
@@ -336,6 +339,7 @@ export default function AdminEvents() {
                   Delete
                 </button>
               </div>
+              <EventRegistrations eventId={ev.id} eventName={ev.name} />
             </div>
           ))}
         </div>

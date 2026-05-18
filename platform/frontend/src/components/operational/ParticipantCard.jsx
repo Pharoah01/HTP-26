@@ -1,14 +1,26 @@
+import { useState } from 'react';
 import { sanitizeDisplay } from '../../utils/sanitize.js';
 import StatusBadge from '../ui/StatusBadge.jsx';
 
 export default function ParticipantCard({ participant, onMarkPresent, onWristband, onBadge, actionId }) {
+  const [copied, setCopied] = useState(false);
+
+  function copyId() {
+    navigator.clipboard.writeText(participant.htpId).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
   return (
-    <div className="card flex flex-col gap-3">
-      <div>
-        <p className="font-pixel text-xs">{sanitizeDisplay(participant.profile?.fullName || participant.email)}</p>
-        <p className="text-muted text-xs">{sanitizeDisplay(participant.htpId)}</p>
+    <div className="card flex flex-col gap-3 p-3 sm:p-4">
+      <div className="min-w-0">
+        <p className="font-pixel text-xs truncate">{sanitizeDisplay(participant.profile?.fullName || participant.email)}</p>
+        <p className="text-muted text-xs cursor-pointer hover:text-purple-2 transition-colors truncate" onClick={copyId}>
+          {copied ? 'Copied!' : sanitizeDisplay(participant.htpId)}
+        </p>
         {participant.profile?.collegeName && (
-          <p className="text-xs text-purple-2">{sanitizeDisplay(participant.profile.collegeName)}</p>
+          <p className="text-xs text-purple-2 truncate">{sanitizeDisplay(participant.profile.collegeName)}</p>
         )}
       </div>
 

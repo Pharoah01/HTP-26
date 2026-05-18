@@ -6,6 +6,7 @@ import { signQrToken, verifyQrToken } from '../utils/jwt.js';
 import { ok, created, notFound, conflict, forbidden, fail } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { publish, CHANNELS } from '../services/eventBus.js';
+import { notifyAdmin } from '../services/notifications.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -313,6 +314,7 @@ export async function scan(req, res) {
   const activeScan = await redis.get(activeScanKey);
   if (activeScan && activeScan !== deskLabel) {
     await audit({ actorId: req.user.id, action: 'SCAN', resource: 'qr_token', resourceId: qrId, metadata: { result: 'DUPLICATE_ACTIVE_SCAN', currentDesk: deskLabel, otherDesk: activeScan, eventId }, req });
+    notifyAdmin('Duplicate QR Detected', `Same QR active at desks ${deskLabel} and ${activeScan}`, 'qr', { qrId, eventId });
     return ok(res, { state: 'DUPLICATE_ACTIVE_SCAN', currentDesk: deskLabel, otherDesk: activeScan });
   }
   await redis.setex(activeScanKey, TTL.qrActiveScan, deskLabel);

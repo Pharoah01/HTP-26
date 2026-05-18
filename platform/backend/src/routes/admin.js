@@ -29,4 +29,7 @@ router.get('/certificates', ctrl.listCertificates);
 
 router.get('/email-logs', ctrl.emailLogs);
 
+router.get('/notifications', ctrl.notifications);
+router.post('/notifications/read', ctrl.markNotificationsRead);
+
 export default router;

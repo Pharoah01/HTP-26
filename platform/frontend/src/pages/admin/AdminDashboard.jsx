@@ -66,7 +66,7 @@ export default function AdminDashboard() {
       {/* OPS Actions — Admin has full OPS access */}
       <div className="flex flex-col gap-2">
         <p className="kicker text-xs">OPS Actions</p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {opsLinks.map(([to, label]) => (
             <Link key={to} to={to} className="card tile text-center py-3 cursor-pointer border-green-900/40 hover:border-green-700">
               <p className="font-pixel text-xs text-green-400">{label}</p>

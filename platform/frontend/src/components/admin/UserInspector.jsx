@@ -170,14 +170,15 @@ function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReac
   const initials = (profile?.fullName || user.email || '?').charAt(0).toUpperCase();
   const isSuperAdmin = currentUserRole === 'SUPER_ADMIN';
 
-  // Admin sees: PARTICIPANT, OWASPHTP26, ADMIN (no SUPER_ADMIN)
-  // Super Admin sees all roles
-  const roleOptions = isSuperAdmin
-    ? [{ value: 'PARTICIPANT', label: 'PARTICIPANT' }, { value: 'OWASPHTP26', label: 'OWASPHTP26' }, { value: 'ADMIN', label: 'ADMIN' }, { value: 'SUPER_ADMIN', label: 'SUPER_ADMIN' }]
-    : [{ value: 'PARTICIPANT', label: 'PARTICIPANT' }, { value: 'OWASPHTP26', label: 'OWASPHTP26' }, { value: 'ADMIN', label: 'ADMIN' }];
+  // Role options — never reveal SUPER_ADMIN exists
+  const roleOptions = [
+    { value: 'PARTICIPANT', label: 'PARTICIPANT' },
+    { value: 'OWASPHTP26', label: 'OWASPHTP26' },
+    { value: 'ADMIN', label: 'ADMIN' },
+  ];
 
-  // Hide SUPER_ADMIN badge from non-super-admins
-  const displayRole = (!isSuperAdmin && user.role === 'SUPER_ADMIN') ? 'ADMIN' : user.role;
+  // Never reveal SUPER_ADMIN exists — display as ADMIN
+  const displayRole = user.role === 'SUPER_ADMIN' ? 'ADMIN' : user.role;
 
   return (
     <div className="flex flex-col gap-4">
@@ -197,7 +198,7 @@ function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReac
 
       {/* Badges */}
       <div className="flex items-center gap-2 flex-wrap">
-        <span className={`badge text-xs ${displayRole === 'SUPER_ADMIN' ? 'badge-red' : displayRole === 'ADMIN' ? 'badge-purple' : displayRole === 'OWASPHTP26' ? 'badge-yellow' : 'badge-green'}`}>
+        <span className={`badge text-xs ${displayRole === 'ADMIN' ? 'badge-purple' : displayRole === 'OWASPHTP26' ? 'badge-yellow' : 'badge-green'}`}>
           {displayRole}
         </span>
         <span className={`badge text-xs ${user.isActive ? 'badge-green' : 'badge-red'}`}>
@@ -236,40 +237,36 @@ function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReac
       <div className="card flex flex-col gap-3">
         <p className="kicker text-xs">Actions</p>
 
-        {/* Role change — available to both ADMIN and SUPER_ADMIN */}
-        <div className="flex flex-col gap-2">
-          <label className="text-xs text-muted">Role</label>
-          <CyberSelect
-            value={user.role}
-            onChange={onRoleChange}
-            options={roleOptions}
-            disabled={actionLoading || (!isSuperAdmin && user.role === 'SUPER_ADMIN')}
-          />
-        </div>
-
-        {/* SUPER_ADMIN only: Deactivate / Reactivate / Ban / Delete */}
+        {/* SUPER_ADMIN only: Role change + Deactivate */}
         {isSuperAdmin && (
-          <div className="flex flex-col gap-2 border-t border-red-800/30 pt-3 mt-1">
-            <p className="text-xs text-red-400 font-pixel uppercase tracking-widest">Super Admin Controls</p>
-            {user.isActive ? (
-              <button onClick={onDeactivate} disabled={actionLoading} className="btn-danger text-xs px-3 py-2.5 w-full">
-                Deactivate User
-              </button>
-            ) : (
-              <button onClick={onReactivate} disabled={actionLoading} className="btn-primary text-xs px-3 py-2.5 w-full">
-                Reactivate User
-              </button>
-            )}
-          </div>
+          <>
+            <div className="flex flex-col gap-2">
+              <label className="text-xs text-muted">Role</label>
+              <CyberSelect
+                value={user.role === 'SUPER_ADMIN' ? 'ADMIN' : user.role}
+                onChange={onRoleChange}
+                options={roleOptions}
+                disabled={actionLoading}
+              />
+            </div>
+            <div className="flex flex-col gap-2 border-t border-red-800/30 pt-3 mt-1">
+            <p className="text-xs text-red-400 font-pixel uppercase tracking-widest">Moderation</p>
+              {user.isActive ? (
+                <button onClick={onDeactivate} disabled={actionLoading} className="btn-danger text-xs px-3 py-2.5 w-full">
+                  Deactivate User
+                </button>
+              ) : (
+                <button onClick={onReactivate} disabled={actionLoading} className="btn-primary text-xs px-3 py-2.5 w-full">
+                  Reactivate User
+                </button>
+              )}
+            </div>
+          </>
         )}
 
-        {/* ADMIN only: Report button (not deactivate/ban) */}
+        {/* ADMIN: No role change, no deactivate — view only */}
         {!isSuperAdmin && (
-          <div className="flex flex-col gap-2 border-t border-border-accent pt-3 mt-1">
-            <button className="btn-secondary text-xs px-3 py-2.5 w-full" disabled>
-              Report User (coming soon)
-            </button>
-          </div>
+          <p className="text-xs text-muted">Role and account management requires elevated permissions.</p>
         )}
       </div>
     </div>

@@ -9,7 +9,7 @@ const makeStore = (prefix) => new RedisStore({
 
 export const globalRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: process.env.NODE_ENV === 'production' ? 200 : 1000, // relaxed in dev
   standardHeaders: true,
   legacyHeaders: false,
   store: makeStore('rl:global:'),
@@ -19,7 +19,7 @@ export const globalRateLimiter = rateLimit({
 
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: process.env.NODE_ENV === 'production' ? 20 : 100, // relaxed in dev
   store: makeStore('rl:auth:'),
   handler: (req, res) =>
     res.status(429).json({ success: false, error: { code: 'RATE_LIMITED', message: 'Too many auth attempts' } }),

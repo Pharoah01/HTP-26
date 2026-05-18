@@ -3,6 +3,7 @@ import { redis } from '../config/redis.js';
 import { ok, fail, forbidden } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { logger } from '../utils/logger.js';
+import { notifySuperAdmin } from '../services/notifications.js';
 
 const CONFIRM_PHRASE = 'RESET HTP PLATFORM';
 
@@ -115,6 +116,9 @@ async function participantReset(adminId, req) {
   await deleteRedisPattern('htp:attendance:*');
   await deleteRedisPattern('htp:session:*');
 
+  // Clear all notifications
+  await prisma.notification.deleteMany({});
+
   // Audit log for the reset itself (created AFTER deletion)
   await audit({
     actorId: adminId,
@@ -157,6 +161,9 @@ async function operationalReset(adminId, req) {
   await deleteRedisPattern('htp:qr:scan:*');
   await deleteRedisPattern('htp:qr:active:*');
   await deleteRedisPattern('htp:attendance:*');
+
+  // Clear all notifications
+  await prisma.notification.deleteMany({});
 
   await audit({
     actorId: adminId,
@@ -263,6 +270,9 @@ async function fullEventReset(adminId, req) {
   await deleteRedisPattern('htp:attendance:*');
   await deleteRedisPattern('htp:session:*');
 
+  // Clear all notifications
+  await prisma.notification.deleteMany({});
+
   await audit({
     actorId: adminId,
     action: 'DELETE',
@@ -308,6 +318,8 @@ export async function executeReset(req, res) {
   }
 
   logger.warn('Platform reset completed', { type, counts, adminId: req.user.id });
+
+  notifySuperAdmin('Platform Reset Executed', `${type} completed — ${JSON.stringify(counts).slice(0,100)}`, 'infrastructure', { type, counts });
 
   return ok(res, {
     type,

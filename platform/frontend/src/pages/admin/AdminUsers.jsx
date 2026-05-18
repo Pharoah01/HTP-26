@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import UserInspector from '../../components/admin/UserInspector.jsx';
@@ -39,6 +40,7 @@ export default function AdminUsers() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="glow-title text-2xl">
           Users <span className="text-muted text-sm font-mono normal-case">({total})</span>
@@ -72,7 +74,7 @@ export default function AdminUsers() {
                   <span className={`badge text-xs ${u.isActive ? 'badge-green' : 'badge-red'}`}>
                     {u.isActive ? 'Active' : 'Inactive'}
                   </span>
-                  <span className="badge text-xs">{u.role}</span>
+                  <span className="badge text-xs">{u.role === 'SUPER_ADMIN' ? 'ADMIN' : u.role}</span>
                 </div>
               </div>
             ))}

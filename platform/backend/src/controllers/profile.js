@@ -4,6 +4,7 @@ import { audit } from '../services/audit.js';
 import { sendWelcome } from '../services/email.js';
 
 const VALID_YEARS = ['YEAR_I', 'YEAR_II', 'YEAR_III', 'YEAR_IV'];
+const PHONE_RE = /^[6-9]\d{9}$/; // Indian 10-digit mobile number
 
 export async function complete(req, res) {
   const existing = await prisma.profile.findUnique({ where: { userId: req.user.id } });
@@ -11,6 +12,10 @@ export async function complete(req, res) {
 
   if (req.body.yearOfStudy && !VALID_YEARS.includes(req.body.yearOfStudy)) {
     return fail(res, 422, 'VALIDATION_ERROR', 'Invalid year of study');
+  }
+
+  if (req.body.phone && !PHONE_RE.test(req.body.phone.replace(/\s/g, ''))) {
+    return fail(res, 422, 'VALIDATION_ERROR', 'Phone number must be a valid 10-digit Indian mobile number');
   }
 
   const profile = await prisma.$transaction(async (tx) => {
@@ -48,6 +53,10 @@ export async function get(req, res) {
 export async function update(req, res) {
   if (req.body.yearOfStudy && !VALID_YEARS.includes(req.body.yearOfStudy)) {
     return fail(res, 422, 'VALIDATION_ERROR', 'Invalid year of study');
+  }
+
+  if (req.body.phone && !PHONE_RE.test(req.body.phone.replace(/\s/g, ''))) {
+    return fail(res, 422, 'VALIDATION_ERROR', 'Phone number must be a valid 10-digit Indian mobile number');
   }
 
   const profile = await prisma.profile.update({ where: { userId: req.user.id }, data: req.body });

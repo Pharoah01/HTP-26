@@ -7,6 +7,7 @@ import {
   sendRegistrationCancelled,
   sendWaitlistPromoted,
 } from '../services/email.js';
+import { notifySuperAdmin } from '../services/notifications.js';
 
 // Fixed capacities per event day (server-authoritative)
 const EVENT_CAPACITIES = {
@@ -73,20 +74,20 @@ export async function register(req, res) {
     }
 
     if (event.format === 'TEAM' && teamId) {
-      // Register all team members atomically
+      // Register all team members atomically — status PENDING until admin confirms
       const regs = await Promise.all(
         teamMemberIds.map((uid) =>
           tx.registration.upsert({
             where: { userId_eventId: { userId: uid, eventId } },
-            create: { userId: uid, eventId, teamId, status: 'CONFIRMED', confirmedAt: new Date() },
-            update: { status: 'CONFIRMED', teamId, confirmedAt: new Date() },
+            create: { userId: uid, eventId, teamId, status: 'PENDING' },
+            update: { status: 'PENDING', teamId },
           })
         )
       );
       return regs.find((r) => r.userId === req.user.id) || regs[0];
     } else {
       return tx.registration.create({
-        data: { userId: req.user.id, eventId, teamId: null, status: 'CONFIRMED', confirmedAt: new Date() },
+        data: { userId: req.user.id, eventId, teamId: null, status: 'PENDING' },
       });
     }
   });
@@ -106,35 +107,10 @@ export async function register(req, res) {
   // Push capacity update to SSE subscribers (fire-and-forget)
   publish(CHANNELS.event(eventId), { type: 'capacity', eventId }).catch(() => {});
 
-  // Send confirmation email (fire-and-forget — never block the response)
-  try {
-    const [user, eventFull] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: req.user.id },
-        select: { email: true, htpId: true, profile: { select: { fullName: true } } },
-      }),
-      prisma.event.findUnique({
-        where: { id: eventId },
-        select: { name: true, day: true, date: true, venue: true, format: true },
-      }),
-    ]);
-    let teamName = null;
-    if (teamId) {
-      const t = await prisma.team.findUnique({ where: { id: teamId }, select: { name: true } });
-      teamName = t?.name;
-    }
-    sendRegistrationConfirmed(user.email, {
-      name: user.profile?.fullName || user.email,
-      htpId: user.htpId,
-      eventName: eventFull.name,
-      eventDay: eventFull.day,
-      eventDate: new Date(eventFull.date).toLocaleDateString('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }),
-      eventVenue: eventFull.venue,
-      format: eventFull.format,
-      teamName,
-      frontendUrl: process.env.FRONTEND_URL,
-    }, req.user.id);
-  } catch { /* email errors must never break the registration response */ }
+  // Email is NOT sent here — registration is PENDING until admin confirms
+  // Confirmation email is sent when admin approves via updateStatus()
+
+  notifySuperAdmin('New Registration', `${req.user.htpId} registered for event`, 'registration', { registrationId: registration.id, eventId });
 
   return created(res, { registration });
 }
@@ -265,6 +241,35 @@ export async function updateStatus(req, res) {
     data: { status: req.body.status, confirmedAt: req.body.status === 'CONFIRMED' ? new Date() : undefined },
   });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { status: req.body.status }, req });
+
+  // Send confirmation email when admin approves (PENDING → CONFIRMED)
+  if (req.body.status === 'CONFIRMED') {
+    try {
+      const [user, eventFull] = await Promise.all([
+        prisma.user.findUnique({ where: { id: reg.userId }, select: { email: true, htpId: true, profile: { select: { fullName: true } } } }),
+        prisma.event.findUnique({ where: { id: reg.eventId }, select: { name: true, day: true, date: true, venue: true, format: true } }),
+      ]);
+      let teamName = null;
+      if (reg.teamId) {
+        const t = await prisma.team.findUnique({ where: { id: reg.teamId }, select: { name: true } });
+        teamName = t?.name;
+      }
+      sendRegistrationConfirmed(user.email, {
+        name: user.profile?.fullName || user.email,
+        htpId: user.htpId,
+        eventName: eventFull.name,
+        eventDay: eventFull.day,
+        eventDate: new Date(eventFull.date).toLocaleDateString('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }),
+        eventVenue: eventFull.venue,
+        format: eventFull.format,
+        teamName,
+        frontendUrl: process.env.FRONTEND_URL,
+      }, reg.userId);
+    } catch { /* never block */ }
+
+    notifySuperAdmin('Registration Confirmed', `Registration confirmed for ${reg.userId.slice(0,8)}`, 'registration', { registrationId: reg.id, status: 'CONFIRMED' });
+  }
+
   return ok(res, { registration: updated });
 }
 

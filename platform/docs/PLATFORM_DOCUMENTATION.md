@@ -2,7 +2,7 @@
 
 **Stack:** Node.js/Express · Prisma/PostgreSQL · Redis · React/Vite · Zustand  
 **Roles:** `ADMIN` · `OWASPHTP26` (Mods) · `PARTICIPANT`  
-**Last updated:** 2026-05-17 (Session 3)
+**Last updated:** 2026-05-17 (Session 4)
 
 ---
 
@@ -1027,6 +1027,114 @@ Every sensitive action logs: `actorId`, `targetUserId`, `action` (20 types), `re
 **Bug:** `html5-qrcode` scan callback called `await stopScanner()` before `processQr()`. Since `stop()` is called from within the callback it's executing, this caused a deadlock — scanner never stopped, `processQr` never ran, `processingRef` was set so all subsequent frames were ignored.
 
 **Fix:** Callback is now synchronous — sets `processingRef`, fires `stopScanner()` and `processQr()` without awaiting inside the callback.
+
+---
+
+## Changelog — 2026-05-17 (Session 4)
+
+### RBAC: SUPER_ADMIN Role
+
+- Added `SUPER_ADMIN` to Role enum (Prisma schema + migration)
+- `isSuperAdmin` middleware — strictest access guard
+- `isAdmin` now includes SUPER_ADMIN: `requireRole('SUPER_ADMIN', 'ADMIN')`
+- `isOps` now includes SUPER_ADMIN: `requireRole('SUPER_ADMIN', 'ADMIN', 'OWASPHTP26')`
+- Platform reset moved to `/super-admin/reset` — SUPER_ADMIN only
+- New `/super-admin/*` routes: health, force-logout, cache-purge, roles, audit-logs
+- Role assignment protection: only SUPER_ADMIN can assign/remove SUPER_ADMIN role
+- ADMIN cannot see SUPER_ADMIN exists in the UI (hidden from role dropdown)
+- `promoteSuperAdmin.js` utility script for CLI promotion
+- Frontend: all admin routes allow `['SUPER_ADMIN', 'ADMIN']`, reset page `['SUPER_ADMIN']` only
+- Navbar shows Admin + Mods links for SUPER_ADMIN
+
+### Registration Approval Workflow
+
+- Registrations now create as `PENDING` (not auto-CONFIRMED)
+- Admin/Super-Admin must explicitly approve → changes to CONFIRMED
+- Confirmation email sent only on approval (not on registration)
+- Per-event registration approval panel on Events page (SUPER_ADMIN only)
+- Filter tabs: PENDING, CONFIRMED, REJECTED, WAITLISTED, CANCELLED
+- Quick actions on ALL statuses (can re-confirm, move from waitlist, etc.)
+- `EventRegistrations` component — expandable per-event, lazy-loaded
+
+### Replacement Flow (enhanced)
+
+- When admin approves with email: creates temp user account, profile, team membership, registration
+- Replacement person gets `HTP-TEMP-XXXX` ID and email notification
+- Added to team automatically, registration set to CONFIRMED
+- Replacement details side panel — slide-over with full info (original user, replacement user, temp ID, reason, timeline)
+- Replacement requests restricted to MODS/ADMIN only (not team leaders)
+- `listAll` endpoint enriched with event name, full user details
+
+### Notification System (foundation)
+
+- `Notification` model in Prisma schema (scope, category, priority, title, message, metadata)
+- `notifications.js` service: `notifyOps()`, `notifyAdmin()`, `notifySuperAdmin()`, `notifyGlobal()`
+- Hierarchical visibility: OPS sees OPS+GLOBAL, ADMIN sees OPS+ADMIN+GLOBAL, SUPER_ADMIN sees all
+- `GET /admin/notifications` endpoint — role-filtered
+- `NotificationBell` component in Navbar — bell icon with unread badge, dropdown, 30s polling
+- Only visible to privileged roles (hidden for PARTICIPANT)
+- Replacement requests trigger `notifyAdmin()` automatically
+
+### OPS Scanner Improvements
+
+- Scan does NOT auto-mark attendance — OPS must press "Mark Present" explicitly
+- "Marked by" shows full name (not UUID) on duplicate scan screen
+- Attendance lock enforcement — scanner shows "locked" message, disables scanning
+- "Issue Badge" renamed to "Issue Stickers" globally
+- Team roster screen: proper layout with registered members, toggle attendance, summary, replacement flow
+- Replacement form: added email field for existing platform users
+- Back buttons on all OPS pages
+
+### Frontend Architecture
+
+- Lazy loading: all non-critical pages use `React.lazy()` + `Suspense`
+- `select-none` on body — no text selection globally (inputs exempt)
+- All dragging disabled globally (`* { -webkit-user-drag: none }`)
+- Back buttons on 14 pages (participant, ops, admin)
+- Copy HTP-ID on click in ParticipantCard and Dashboard
+- QR canvas responsive fix (fits container, never overflows)
+
+### Participant Dashboard
+
+- Cancel button: only team leader can cancel team registrations
+- Copy HTP-ID: styled code block with tap-to-copy
+- Responsive: full-width buttons on mobile, stacked layout
+
+### MyQrPage
+
+- Team events: show ONLY team QR (no individual tab)
+- Individual events: show only individual QR
+- Regenerate button removed (admin-only via API)
+
+### Backend Restrictions
+
+- Walk-in registration restricted to INDIVIDUAL events only
+- Phone validation: 10-digit Indian mobile (`/^[6-9]\d{9}$/`)
+- OPS activity feed: LOGIN/LOGOUT filtered out
+- BigInt serialization fix in monitor analytics
+- CSV export: backend returns pre-flattened rows with all personal details
+- Frontend export: fixed data extraction (`r.data.data.data`)
+
+### Platform Reset (SUPER_ADMIN only)
+
+- Moved from `/admin/reset` to `/super-admin/reset`
+- Danger Zone link only visible to SUPER_ADMIN in admin dashboard
+- Three reset levels: PARTICIPANT_RESET, OPERATIONAL_RESET, FULL_EVENT_RESET
+
+### Admin User Inspector
+
+- Slide-over panel opens on user card click
+- 6 tabs: Overview, Registrations, Attendance, Teams, QR, Audit
+- Role-aware actions: SUPER_ADMIN sees deactivate/reactivate, ADMIN sees "Report" only
+- SUPER_ADMIN role hidden from ADMIN view
+- Inline role selector and deactivate removed from user list cards
+
+### Setup & Deployment
+
+- Root `.gitignore` created
+- `backend/.env.example` updated with all current variables
+- `frontend/.env.example` created
+- `SETUP.md` — complete setup guide
 
 ---
 

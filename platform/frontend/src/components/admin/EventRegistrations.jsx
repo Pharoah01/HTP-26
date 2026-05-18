@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react';
+import { adminApi } from '../../api/index.js';
+import { useToast } from '../../hooks/useToast.js';
+import { useAuthStore } from '../../store/authStore.js';
+
+const STATUS_BADGE = {
+  PENDING: 'badge-yellow',
+  CONFIRMED: 'badge-green',
+  REJECTED: 'badge-red',
+  WAITLISTED: 'badge',
+  CANCELLED: 'badge-red',
+};
+
+export default function EventRegistrations({ eventId, eventName }) {
+  const { user } = useAuthStore();
+  const [regs, setRegs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [filter, setFilter] = useState('PENDING');
+  const [actionId, setActionId] = useState(null);
+  const { success, error: toastError } = useToast();
+
+  // Only SUPER_ADMIN can see this
+  if (user?.role !== 'SUPER_ADMIN') return null;
+
+  async function loadRegs() {
+    setLoading(true);
+    try {
+      const r = await adminApi.users({ limit: 1 });
+      const res = await fetch(`/api/v1/registrations/admin?eventId=${eventId}&status=${filter}&limit=50`, {
+        headers: { Authorization: `Bearer ${useAuthStore.getState().accessToken}` },
+      });
+      const data = await res.json();
+      setRegs(data.data?.registrations || []);
+    } catch {
+      setRegs([]);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    if (expanded) loadRegs();
+  }, [expanded, filter]);
+
+  async function handleAction(regId, status) {
+    setActionId(regId);
+    try {
+      await fetch(`/api/v1/registrations/admin/${regId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${useAuthStore.getState().accessToken}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      success(`Registration ${status.toLowerCase()}`);
+      await loadRegs();
+    } catch (e) {
+      toastError('Failed to update registration');
+    }
+    setActionId(null);
+  }
+
+  return (
+    <div className="border-t border-border-accent pt-3 mt-2">
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="text-xs text-purple-2 font-pixel uppercase tracking-widest hover:text-purple transition-colors"
+      >
+        {expanded ? '▾ Registrations' : '▸ Registrations'}
+      </button>
+
+      {expanded && (
+        <div className="mt-3 flex flex-col gap-3">
+          {/* Filter tabs */}
+          <div className="flex gap-1 flex-wrap">
+            {['PENDING', 'CONFIRMED', 'REJECTED', 'WAITLISTED', 'CANCELLED'].map((s) => (
+              <button
+                key={s}
+                onClick={() => setFilter(s)}
+                className={`text-xs px-2 py-1 border rounded-sm transition-colors ${filter === s ? 'border-purple-2 text-purple-2' : 'border-border-accent text-muted hover:text-text'}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          {/* Registration list */}
+          {loading ? (
+            <div className="skeleton h-16" />
+          ) : regs.length === 0 ? (
+            <p className="text-xs text-muted">No {filter.toLowerCase()} registrations for this event.</p>
+          ) : (
+            <div className="flex flex-col gap-2 max-h-80 overflow-y-auto">
+              {regs.map((reg) => (
+                <div key={reg.id} className="border border-border-accent rounded-sm p-3 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <p className="text-xs font-pixel truncate">{reg.user?.htpId || 'Unknown'}</p>
+                      <p className="text-xs text-muted truncate">{reg.user?.email}</p>
+                    </div>
+                    <span className={`badge text-xs ${STATUS_BADGE[reg.status] || 'badge'}`}>{reg.status}</span>
+                  </div>
+                  {reg.team?.name && <p className="text-xs text-purple-2">Team: {reg.team.name}</p>}
+                  <p className="text-xs text-muted">{new Date(reg.registeredAt).toLocaleString()}</p>
+
+                  {/* Quick actions — available for all statuses to allow re-confirmation */}
+                  <div className="flex gap-2 flex-wrap">
+                    {reg.status !== 'CONFIRMED' && (
+                      <button
+                        onClick={() => handleAction(reg.id, 'CONFIRMED')}
+                        disabled={actionId === reg.id}
+                        className="text-xs border border-green-700 text-green-400 px-3 py-1.5 rounded-sm hover:bg-green-900/20 transition-colors"
+                      >
+                        Confirm
+                      </button>
+                    )}
+                    {reg.status !== 'REJECTED' && (
+                      <button
+                        onClick={() => handleAction(reg.id, 'REJECTED')}
+                        disabled={actionId === reg.id}
+                        className="text-xs border border-red-700 text-red-400 px-3 py-1.5 rounded-sm hover:bg-red-900/20 transition-colors"
+                      >
+                        Reject
+                      </button>
+                    )}
+                    {reg.status !== 'WAITLISTED' && (
+                      <button
+                        onClick={() => handleAction(reg.id, 'WAITLISTED')}
+                        disabled={actionId === reg.id}
+                        className="text-xs border border-border-accent text-muted px-3 py-1.5 rounded-sm hover:text-text transition-colors"
+                      >
+                        Waitlist
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

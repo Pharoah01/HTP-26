@@ -58,7 +58,7 @@ export default function DashboardPage() {
   const name   = user?.profile?.fullName || user?.email;
 
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
+    <div className="flex flex-col gap-4 sm:gap-6 md:gap-8">
 
       {/* Cancel registration confirmation */}
       <ConfirmModal
@@ -74,14 +74,14 @@ export default function DashboardPage() {
       />
 
       {/* Identity card */}
-      <section className="card relative overflow-hidden p-4 sm:p-6">
+      <section className="card relative overflow-hidden p-3 sm:p-4 md:p-6">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
         <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             {avatar
-              ? <img src={avatar} alt={name} className="w-12 h-12 rounded-full border-2 border-purple object-cover shrink-0" referrerPolicy="no-referrer" />
-              : <div className="w-12 h-12 rounded-full border-2 border-border-accent bg-surface flex items-center justify-center font-pixel text-purple shrink-0" style={{ fontSize: '0.8rem' }}>{name?.[0]?.toUpperCase() || '?'}</div>
+              ? <img src={avatar} alt={name} className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-purple object-cover shrink-0" referrerPolicy="no-referrer" />
+              : <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-border-accent bg-surface flex items-center justify-center font-pixel text-purple shrink-0" style={{ fontSize: '0.8rem' }}>{name?.[0]?.toUpperCase() || '?'}</div>
             }
             <div className="flex flex-col gap-0.5 flex-1 min-w-0">
               <p className="kicker">Participant Dashboard</p>
@@ -118,7 +118,7 @@ export default function DashboardPage() {
         {regs.length === 0
           ? <p className="text-muted text-sm">No registrations yet. <Link to="/events" className="text-purple-2">Browse events</Link></p>
           : regs.map((r) => (
-            <div key={r.id} className="card flex flex-col gap-3 p-4">
+            <div key={r.id} className="card flex flex-col gap-3 p-3 sm:p-4">
               {/* Event info */}
               <div className="flex flex-col gap-1">
                 <p className="font-pixel text-xs">{r.event.name}</p>
@@ -155,19 +155,19 @@ export default function DashboardPage() {
           <Link to="/teams" className="text-xs text-purple-2 hover:text-muted">Manage</Link>
         </div>
         {team ? (
-          <div className="card flex flex-col gap-3 p-4">
+          <div className="card flex flex-col gap-3 p-3 sm:p-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="font-pixel text-xs">{team.name}</p>
-              <span className="badge text-xs">{team.event?.name}</span>
+              <p className="font-pixel text-xs truncate">{team.name}</p>
+              <span className="badge text-xs shrink-0">{team.event?.name}</span>
             </div>
             <p className="text-xs text-muted">{team.members?.length}/{team.event?.teamMaxSize || '?'} members · {team.leaderId === user?.id ? 'You are the leader' : 'Member'}</p>
             {team.members?.map((m) => {
               const uid = m.user?.id || m.userId;
               return (
-                <div key={uid} className="flex items-center gap-2 text-xs text-muted">
-                  <span>{m.user?.profile?.fullName || m.user?.email}</span>
-                  <span className="text-border-accent">{m.user?.htpId}</span>
-                  {team.leaderId === uid && <span className="badge-purple text-xs">Leader</span>}
+                <div key={uid} className="flex items-center gap-2 text-xs text-muted flex-wrap min-w-0">
+                  <span className="truncate">{m.user?.profile?.fullName || m.user?.email}</span>
+                  <span className="text-border-accent font-mono truncate">{m.user?.htpId}</span>
+                  {team.leaderId === uid && <span className="badge-purple text-xs shrink-0">Leader</span>}
                 </div>
               );
             })}

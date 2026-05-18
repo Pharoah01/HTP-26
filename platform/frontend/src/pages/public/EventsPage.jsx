@@ -11,7 +11,7 @@ export default function EventsPage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <section>
         <p className="kicker">Event Directory</p>
         <h1 className="glow-title mt-2">Cyber Week Events</h1>
@@ -19,11 +19,11 @@ export default function EventsPage() {
       </section>
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
           {[...Array(5)].map((_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '3/4' }} />)}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
           {events.map((ev) => <EventCard key={ev.id} event={ev} />)}
         </div>
       )}

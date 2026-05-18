@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore.js';
 import { authApi } from '../../api/index.js';
+import NotificationBell from './NotificationBell.jsx';
 
 // ── Avatar button with dropdown (Edit Profile + Logout) ───────────────────────
 function AvatarMenu({ user, onLogout }) {
@@ -156,6 +157,8 @@ export default function Navbar() {
                   {authLinks.map(({ to, label }) => (
                     <Link key={to} to={to} className="btn-secondary text-xs px-3 py-1.5">{label}</Link>
                   ))}
+                  {/* Notification bell */}
+                  <NotificationBell />
                   {/* Avatar with dropdown — rightmost */}
                   <AvatarMenu user={user} onLogout={handleLogout} />
                 </>
@@ -166,13 +169,14 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* Mobile: avatar (if logged in) or hamburger */}
-            <div className="md:hidden">
+            {/* Mobile: notification bell + avatar (if logged in) or hamburger */}
+            <div className="md:hidden flex items-center gap-2">
+              {user && <NotificationBell />}
               {user ? (
                 /* Avatar acts as the mobile menu trigger */
                 <button
                   onClick={() => setOpen((o) => !o)}
-                  className={`flex items-center justify-center w-9 h-9 rounded-full border-2 transition-colors overflow-hidden ${
+                  className={`flex items-center justify-center w-9 h-9 rounded-full border-2 transition-colors overflow-hidden shrink-0 ${
                     open ? 'border-purple' : 'border-border-accent'
                   }`}
                   aria-label={open ? 'Close menu' : 'Open menu'}

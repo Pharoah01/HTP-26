@@ -38,20 +38,20 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6 sm:gap-8 md:gap-10">
 
       {/* Hero */}
-      <section className="card scanline relative min-h-[280px] flex flex-col justify-center gap-4 p-8">
+      <section className="card scanline relative min-h-[240px] sm:min-h-[280px] flex flex-col justify-center gap-3 sm:gap-4 p-4 sm:p-6 md:p-8">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
         <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
         <p className="kicker">OWASP Student Chapter Presents</p>
-        <h1 className="glow-title">Hack The Planet</h1>
-        <p className="text-muted max-w-xl text-sm leading-relaxed">
+        <h1 className="glow-title text-xl sm:text-2xl md:text-3xl">Hack The Planet</h1>
+        <p className="text-muted max-w-xl text-xs sm:text-sm leading-relaxed">
           OWASP SIST presents - HACKTHEPLANET, 5-day cyber events: Expert Talk, Masterclass, CSS Battle, CTF, and 24-Hour Hackathon.
         </p>
-        <div className="flex flex-wrap gap-3 mt-2">
-          <Link to="/events" className="btn-primary text-xs">Open Event Directory</Link>
-          <Link to="/contact" className="btn-secondary text-xs">Contact Team</Link>
+        <div className="flex flex-col sm:flex-row gap-3 mt-2">
+          <Link to="/events" className="btn-primary text-xs w-full sm:w-auto text-center">Open Event Directory</Link>
+          <Link to="/contact" className="btn-secondary text-xs w-full sm:w-auto text-center">Contact Team</Link>
         </div>
       </section>
 
@@ -72,7 +72,7 @@ export default function HomePage() {
       </section>
 
       {/* Countdown */}
-      <section className="card relative overflow-hidden flex flex-col gap-4 p-6">
+      <section className="card relative overflow-hidden flex flex-col gap-4 p-4 sm:p-6">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
         <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
         <div>
@@ -97,16 +97,16 @@ export default function HomePage() {
             <h2>Events</h2>
             <Link to="/events" className="text-xs text-purple-2 hover:text-muted uppercase tracking-widest">View All →</Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {events.map((ev) => (
-              <Link key={ev.id} to={`/events/${ev.id}`} className="card tile flex flex-col gap-2 cursor-pointer">
+              <Link key={ev.id} to={`/events/${ev.id}`} className="card tile flex flex-col gap-2 cursor-pointer overflow-hidden">
                 {ev.posterUrl
-                  ? <img src={ev.posterUrl} alt={ev.name} className="w-full h-40 object-cover" />
-                  : <div className="w-full h-40 bg-surface flex items-center justify-center"><span className="font-pixel text-xs text-muted">{ev.day}</span></div>
+                  ? <img src={ev.posterUrl} alt={ev.name} className="w-full h-32 sm:h-40 object-cover" />
+                  : <div className="w-full h-32 sm:h-40 bg-surface flex items-center justify-center"><span className="font-pixel text-xs text-muted">{ev.day}</span></div>
                 }
                 <span className="badge-purple text-xs w-fit">{ev.day}</span>
-                <h3 className="text-sm">{ev.name}</h3>
-                <p className="text-muted text-xs">{ev.venue}</p>
+                <h3 className="text-sm truncate">{ev.name}</h3>
+                <p className="text-muted text-xs truncate">{ev.venue}</p>
               </Link>
             ))}
           </div>
@@ -114,7 +114,7 @@ export default function HomePage() {
       )}
 
       {/* CTA — changes based on auth state */}
-      <section className="card relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 p-8">
+      <section className="card relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 p-4 sm:p-6 md:p-8">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
         <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
         {user ? (
@@ -124,7 +124,7 @@ export default function HomePage() {
               <h2 className="mt-1">Register for Events</h2>
               <p className="text-muted text-sm mt-1">Browse open events and secure your spot.</p>
             </div>
-            <Link to="/events" className="btn-primary text-xs whitespace-nowrap">
+            <Link to="/events" className="btn-primary text-xs whitespace-nowrap w-full sm:w-auto text-center">
               Browse Events →
             </Link>
           </>
@@ -135,7 +135,7 @@ export default function HomePage() {
               <h2 className="mt-1">Register your team now</h2>
               <p className="text-muted text-sm mt-1">Login with Google to register for events and get schedule updates.</p>
             </div>
-            <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs whitespace-nowrap">
+            <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs whitespace-nowrap w-full sm:w-auto text-center">
               Login with Google
             </a>
           </>

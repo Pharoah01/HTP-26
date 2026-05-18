@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { Html5Qrcode } from 'html5-qrcode';
 import { eventsApi, qrApi, attendanceApi, replacementsApi, opsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
@@ -79,12 +80,12 @@ function VerifiedScreen({ d, onMarkPresent, onWristband, onBadge, onNext, marked
           <p className="font-pixel text-xs">{d.team.name}</p>
           <div className="flex flex-col gap-1 mt-1">
             {d.team.members.map((m) => (
-              <div key={m.htpId} className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5 text-muted">
-                  {m.fullName || m.htpId}
-                  {m.isLeader && <span className="badge-purple text-xs">Leader</span>}
+              <div key={m.htpId} className="flex items-center justify-between text-xs gap-2">
+                <span className="flex items-center gap-1.5 text-muted min-w-0 flex-1">
+                  <span className="truncate">{m.fullName || m.htpId}</span>
+                  {m.isLeader && <span className="badge-purple text-xs shrink-0">Leader</span>}
                 </span>
-                <span className={m.present ? 'text-green-400' : 'text-red-400'}>
+                <span className={`shrink-0 ${m.present ? 'text-green-400' : 'text-red-400'}`}>
                   {m.present ? '✓' : '○'}
                 </span>
               </div>
@@ -748,6 +749,7 @@ export default function OpsQrScanner() {
 
       {/* ── Header ── */}
       <div className="pt-1">
+        <Link to="/ops" className="text-xs text-purple-2 hover:text-muted">← OPS Dashboard</Link>
         <p className="kicker">Moderations</p>
         <h1 className="glow-title mt-0.5 text-2xl">QR Scanner</h1>
       </div>
@@ -760,6 +762,18 @@ export default function OpsQrScanner() {
         placeholder="Select event"
       />
 
+      {/* ── Attendance lock check ── */}
+      {(() => {
+        const selectedEvent = events.find(e => e.id === eventId);
+        const isLocked = selectedEvent?.isLocked;
+        if (isLocked) return (
+          <div className="border border-red-700 bg-red-900/10 rounded-sm p-4 text-center">
+            <p className="text-red-400 text-sm font-pixel">Attendance is locked for this event. Scanning disabled.</p>
+          </div>
+        );
+        return null;
+      })()}
+
       {/* ── Camera viewport ──
           Must stay in DOM with real dimensions before scanner.start() is called.
           Use height:0 / overflow:hidden instead of display:none. */}
@@ -770,7 +784,7 @@ export default function OpsQrScanner() {
       />
 
       {/* ── Start button ── */}
-      {!scanning && !screen && (
+      {!scanning && !screen && !events.find(e => e.id === eventId)?.isLocked && (
         <button onClick={startScanner} className="btn-primary text-base py-5 w-full">
           Start Scanning
         </button>
@@ -792,7 +806,7 @@ export default function OpsQrScanner() {
 
       {/* ── Result card ── */}
       {screen && (
-        <div className={`card border ${accentColor} p-5`}>
+        <div className={`card border ${accentColor} p-3 sm:p-4 md:p-5 overflow-hidden`}>
           {screen.type === 'VERIFIED' && (
             <VerifiedScreen
               d={screen.data} marked={screen.marked}

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
 
@@ -71,6 +72,7 @@ export default function AdminEmailLogs() {
 
   return (
     <div className="flex flex-col gap-5">
+      <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="glow-title text-2xl">
           Email Logs <span className="text-muted text-sm font-mono normal-case">({total})</span>

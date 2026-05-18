@@ -3,6 +3,7 @@ import { ok, created, notFound, conflict, forbidden } from '../utils/response.js
 import { audit } from '../services/audit.js';
 import { generateTempHtpId } from '../utils/htpId.js';
 import { sendReplacementApproved } from '../services/email.js';
+import { notifyAdmin, notifyOps } from '../services/notifications.js';
 
 export async function request(req, res) {
   const { eventId, originalUserId, replacementEmail, reason } = req.body;
@@ -22,6 +23,16 @@ export async function request(req, res) {
   });
 
   await audit({ actorId: req.user.id, action: 'REPLACEMENT_REQUEST', resource: 'replacement', resourceId: replacement.id, metadata: { originalUserId, eventId }, req });
+
+  // Notify admin about new replacement request
+  const originalUser = await prisma.user.findUnique({ where: { id: originalUserId }, select: { htpId: true, profile: { select: { fullName: true } } } });
+  notifyAdmin(
+    'Replacement Requested',
+    `${originalUser?.profile?.fullName || originalUser?.htpId || 'Participant'} — replacement requested`,
+    'replacement',
+    { replacementId: replacement.id, eventId, originalUserId }
+  );
+
   return created(res, { replacement });
 }
 
@@ -34,12 +45,23 @@ export async function listAll(req, res) {
   const replacements = await prisma.replacement.findMany({
     where,
     include: {
-      originalUser: { select: { htpId: true, profile: { select: { fullName: true } } } },
-      replacementUser: { select: { htpId: true, profile: { select: { fullName: true } } } },
+      originalUser: { select: { htpId: true, email: true, profile: { select: { fullName: true, collegeName: true, phone: true } } } },
+      replacementUser: { select: { htpId: true, email: true, profile: { select: { fullName: true, collegeName: true, phone: true } } } },
     },
     orderBy: { requestedAt: 'desc' },
   });
-  return ok(res, { replacements });
+
+  // Enrich with event name
+  const eventIds = [...new Set(replacements.map((r) => r.eventId))];
+  const events = await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true, name: true, day: true } });
+  const eventMap = Object.fromEntries(events.map((e) => [e.id, e]));
+
+  const enriched = replacements.map((r) => ({
+    ...r,
+    event: eventMap[r.eventId] || null,
+  }));
+
+  return ok(res, { replacements: enriched });
 }
 
 export async function approve(req, res) {
@@ -52,19 +74,74 @@ export async function approve(req, res) {
   let isTempId = false;
 
   if (req.body.replacementEmail) {
-    const user = await prisma.user.findUnique({ where: { email: req.body.replacementEmail } });
+    // Check if user already exists on platform
+    let user = await prisma.user.findUnique({ where: { email: req.body.replacementEmail } });
+
     if (user) {
+      // Existing user — link them directly
       replacementUserId = user.id;
     } else {
-      // Walk-in: generate secure randomized temp HTP-ID
+      // New walk-in: create a temp user account with generated HTP-TEMP-ID
       isTempId = true;
       tempHtpId = await generateTempHtpId();
+
+      // Create the user account
+      const { randomBytes } = await import('crypto');
+      const tempPassword = randomBytes(8).toString('hex'); // 16-char random password
+
+      user = await prisma.user.create({
+        data: {
+          email: req.body.replacementEmail,
+          htpId: tempHtpId,
+          role: 'PARTICIPANT',
+          emailVerified: false,
+          profileComplete: false,
+        },
+      });
+      replacementUserId = user.id;
+
+      // Create basic profile from replacement request metadata
+      const reason = replacement.reason || '';
+      const namePart = reason.match(/Replacement person:\s*([^|]+)/)?.[1]?.trim();
+      const phonePart = reason.match(/Phone:\s*([^|]+)/)?.[1]?.trim();
+      const collegePart = reason.match(/College:\s*([^|]+)/)?.[1]?.trim();
+
+      if (namePart) {
+        await prisma.profile.create({
+          data: {
+            userId: user.id,
+            fullName: namePart,
+            phone: phonePart || null,
+            collegeName: collegePart || null,
+            userType: 'STUDENT',
+          },
+        });
+        await prisma.user.update({ where: { id: user.id }, data: { profileComplete: true } });
+      }
+
+      // Email the replacement participant their credentials
+      try {
+        const { sendEmail } = await import('../services/email.js');
+        const event = await prisma.event.findUnique({ where: { id: replacement.eventId }, select: { name: true, day: true } });
+        await sendEmail({
+          to: req.body.replacementEmail,
+          subject: `Replacement Approved — ${event?.name || 'Event'} | HTP 2026`,
+          html: `<p>You have been approved as a replacement participant for <strong>${event?.name}</strong>.</p>
+                 <p>Your temporary HTP-ID: <strong>${tempHtpId}</strong></p>
+                 <p>Login with Google using this email to access the platform.</p>
+                 <p>Report to the registration desk on event day with a valid ID.</p>`,
+          type: 'replacement_approved',
+          userId: user.id,
+        });
+      } catch { /* email failure must not block approval */ }
     }
   } else {
+    // No email provided — generate temp ID without creating account
     isTempId = true;
     tempHtpId = await generateTempHtpId();
   }
 
+  // Update replacement record
   const updated = await prisma.replacement.update({
     where: { id: req.params.id },
     data: {
@@ -77,16 +154,49 @@ export async function approve(req, res) {
     },
   });
 
-  await audit({ actorId: req.user.id, action: 'REPLACEMENT_APPROVE', resource: 'replacement', resourceId: replacement.id, req });
+  // If replacement user exists, swap them into the team (remove original, add replacement)
+  if (replacementUserId) {
+    const originalReg = await prisma.registration.findFirst({
+      where: { userId: replacement.originalUserId, eventId: replacement.eventId },
+      select: { id: true, teamId: true },
+    });
+    if (originalReg?.teamId) {
+      // Remove original member from team
+      await prisma.teamMember.deleteMany({
+        where: { teamId: originalReg.teamId, userId: replacement.originalUserId },
+      }).catch(() => {});
 
-  // Audit log temp HTP-ID creation separately for traceability
+      // Cancel original member's registration
+      await prisma.registration.update({
+        where: { id: originalReg.id },
+        data: { status: 'CANCELLED', cancelledAt: new Date() },
+      }).catch(() => {});
+
+      // Add replacement user to the team in their place
+      await prisma.teamMember.upsert({
+        where: { teamId_userId: { teamId: originalReg.teamId, userId: replacementUserId } },
+        create: { teamId: originalReg.teamId, userId: replacementUserId },
+        update: {},
+      }).catch(() => {});
+
+      // Create a CONFIRMED registration for the replacement user
+      await prisma.registration.upsert({
+        where: { userId_eventId: { userId: replacementUserId, eventId: replacement.eventId } },
+        create: { userId: replacementUserId, eventId: replacement.eventId, teamId: originalReg.teamId, status: 'CONFIRMED', confirmedAt: new Date() },
+        update: { status: 'CONFIRMED', teamId: originalReg.teamId, confirmedAt: new Date() },
+      }).catch(() => {});
+    }
+  }
+
+  await audit({ actorId: req.user.id, action: 'REPLACEMENT_APPROVE', resource: 'replacement', resourceId: replacement.id, metadata: { replacementUserId, tempHtpId, isTempId }, req });
+
   if (isTempId && tempHtpId) {
     await audit({
       actorId: req.user.id,
       action: 'CREATE',
       resource: 'temp_htp_id',
       resourceId: replacement.id,
-      metadata: { tempHtpId, replacementId: replacement.id, eventId: replacement.eventId, note: 'randomized_temp_id_assigned' },
+      metadata: { tempHtpId, replacementId: replacement.id, eventId: replacement.eventId },
       req,
     });
   }
@@ -110,6 +220,8 @@ export async function approve(req, res) {
       // Walk-in — no email to send (no account yet)
     }
   } catch { /* ignore */ }
+
+  notifyOps('Replacement Approved', `Replacement approved — ${tempHtpId || 'existing user'}`, 'replacement', { replacementId: replacement.id, eventId: replacement.eventId });
 
   return ok(res, { replacement: updated });
 }

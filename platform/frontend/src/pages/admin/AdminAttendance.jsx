@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { eventsApi, attendanceApi } from '../../api/index.js';
 import OverrideModal from '../../components/admin/OverrideModal.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
@@ -37,6 +38,7 @@ export default function AdminAttendance() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       <h1 className="glow-title text-2xl">Attendance</h1>
       <CyberSelect
         value={eventId}

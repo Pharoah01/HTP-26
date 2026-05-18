@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { profileApi } from '../../api/index.js';
 import { useAuthStore } from '../../store/authStore.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
@@ -77,7 +77,8 @@ export default function ProfileEditPage() {
   }
 
   return (
-    <div className="max-w-md mx-auto flex flex-col gap-6">
+    <div className="max-w-md mx-auto px-3 sm:px-4 md:px-0 flex flex-col gap-6">
+      <Link to="/dashboard" className="text-xs text-purple-2 hover:text-muted">← Dashboard</Link>
       <div>
         <p className="kicker">Account</p>
         <h1 className="glow-title mt-1 text-2xl">Edit Profile</h1>
@@ -168,11 +169,11 @@ export default function ProfileEditPage() {
         {error   && <p className="text-red-400 text-xs">{error}</p>}
         {success && <p className="text-green-400 text-xs">✓ Saved! Redirecting...</p>}
 
-        <div className="flex gap-3">
-          <button type="submit" disabled={saving} className="btn-primary text-xs px-6 py-3">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button type="submit" disabled={saving} className="btn-primary text-xs px-6 py-3 w-full sm:w-auto">
             {saving ? '...' : 'Save Changes'}
           </button>
-          <button type="button" onClick={() => navigate('/dashboard')} className="btn-secondary text-xs px-4 py-3">
+          <button type="button" onClick={() => navigate('/dashboard')} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">
             Cancel
           </button>
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { teamsApi, eventsApi, registrationsApi } from '../../api/index.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useParticipantStore } from '../../store/participantStore.js';
@@ -109,14 +110,14 @@ function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
         {team.members?.map((m) => {
           const uid = m.user?.id || m.userId;
           return (
-            <div key={uid} className="flex items-center justify-between text-xs">
-              <span className="text-muted flex items-center gap-2">
-                {m.user?.profile?.fullName || m.user?.email || uid}
-                {m.user?.htpId && <span className="text-border-accent font-mono">{m.user.htpId}</span>}
-                {team.leaderId === uid && <span className="badge-purple text-xs">Leader</span>}
+            <div key={uid} className="flex items-center justify-between text-xs gap-2">
+              <span className="text-muted flex items-center gap-2 min-w-0 flex-1 flex-wrap">
+                <span className="truncate">{m.user?.profile?.fullName || m.user?.email || uid}</span>
+                {m.user?.htpId && <span className="text-border-accent font-mono truncate">{m.user.htpId}</span>}
+                {team.leaderId === uid && <span className="badge-purple text-xs shrink-0">Leader</span>}
               </span>
               {isLeader && uid !== userId && (
-                <button onClick={() => onRemove(team.id, uid)} className="text-red-400 text-xs hover:text-red-300">Remove</button>
+                <button onClick={() => onRemove(team.id, uid)} className="text-red-400 text-xs hover:text-red-300 shrink-0">Remove</button>
               )}
             </div>
           );
@@ -320,9 +321,8 @@ export default function TeamsPage() {
   const availableEvents = events.filter((e) => !teamEventIds.has(e.id));
 
   return (
-    <div className="flex flex-col gap-6 max-w-lg mx-auto">
-
-      {/* Disband confirmation */}
+    <div className="flex flex-col gap-4 sm:gap-6 max-w-lg mx-auto px-3 sm:px-4 md:px-0">
+      <Link to="/dashboard" className="text-xs text-purple-2 hover:text-muted">← Dashboard</Link>
       <ConfirmModal
         open={!!disbandTarget}
         onConfirm={handleDisband}
@@ -406,9 +406,9 @@ export default function TeamsPage() {
           )}
 
           {!createMode && !joinMode && (
-            <div className="flex gap-3 flex-wrap">
-              <button onClick={() => setCreateMode(true)} className="btn-primary text-xs px-4 py-3">+ Create Team</button>
-              <button onClick={() => setJoinMode(true)} className="btn-secondary text-xs px-4 py-3">Join with Invite Code</button>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button onClick={() => setCreateMode(true)} className="btn-primary text-xs px-4 py-3 w-full sm:w-auto">+ Create Team</button>
+              <button onClick={() => setJoinMode(true)} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">Join with Invite Code</button>
             </div>
           )}
 

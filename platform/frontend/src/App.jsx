@@ -1,45 +1,41 @@
 import { Routes, Route, useSearchParams, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { useAuthStore } from './store/authStore.js';
 import { authApi } from './api/index.js';
 import RootLayout from './components/layout/RootLayout.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 
-// Public pages
+// Public pages (eager — needed for first paint)
 import HomePage from './pages/public/HomePage.jsx';
 import EventsPage from './pages/public/EventsPage.jsx';
 import EventDetailPage from './pages/public/EventDetailPage.jsx';
-import SchedulePage from './pages/public/SchedulePage.jsx';
-import ContactPage from './pages/public/ContactPage.jsx';
-import SponsorsPage from './pages/public/SponsorsPage.jsx';
 import AuthCallbackPage from './pages/public/AuthCallbackPage.jsx';
 import AuthErrorPage from './pages/public/AuthErrorPage.jsx';
 
-// Participant pages
-import ProfileCompletePage from './pages/participant/ProfileCompletePage.jsx';
-import DashboardPage from './pages/participant/DashboardPage.jsx';
-import MyQrPage from './pages/participant/MyQrPage.jsx';
-import CertificatesPage from './pages/participant/CertificatesPage.jsx';
-import TeamsPage from './pages/participant/TeamsPage.jsx';
-import ProfileEditPage from './pages/participant/ProfileEditPage.jsx';
-import RulesRegulationsPage from './pages/participant/RulesRegulationsPage.jsx';
-
-// Admin pages
-import AdminDashboard from './pages/admin/AdminDashboard.jsx';
-import AdminUsers from './pages/admin/AdminUsers.jsx';
-import AdminEvents from './pages/admin/AdminEvents.jsx';
-import AdminAttendance from './pages/admin/AdminAttendance.jsx';
-import AdminReplacements from './pages/admin/AdminReplacements.jsx';
-import AdminAuditLogs from './pages/admin/AdminAuditLogs.jsx';
-import AdminIncidents from './pages/admin/AdminIncidents.jsx';
-import AdminEmailLogs from './pages/admin/AdminEmailLogs.jsx';
-import AdminMonitor from './pages/admin/AdminMonitor.jsx';
-import AdminReset from './pages/admin/AdminReset.jsx';
-
-// Ops pages
-import OpsDashboard from './pages/ops/OpsDashboard.jsx';
-import OpsQrScanner from './pages/ops/OpsQrScanner.jsx';
-import OpsLookup from './pages/ops/OpsLookup.jsx';
+// Lazy-loaded pages
+const SchedulePage = lazy(() => import('./pages/public/SchedulePage.jsx'));
+const ContactPage = lazy(() => import('./pages/public/ContactPage.jsx'));
+const SponsorsPage = lazy(() => import('./pages/public/SponsorsPage.jsx'));
+const ProfileCompletePage = lazy(() => import('./pages/participant/ProfileCompletePage.jsx'));
+const DashboardPage = lazy(() => import('./pages/participant/DashboardPage.jsx'));
+const MyQrPage = lazy(() => import('./pages/participant/MyQrPage.jsx'));
+const CertificatesPage = lazy(() => import('./pages/participant/CertificatesPage.jsx'));
+const TeamsPage = lazy(() => import('./pages/participant/TeamsPage.jsx'));
+const ProfileEditPage = lazy(() => import('./pages/participant/ProfileEditPage.jsx'));
+const RulesRegulationsPage = lazy(() => import('./pages/participant/RulesRegulationsPage.jsx'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers.jsx'));
+const AdminEvents = lazy(() => import('./pages/admin/AdminEvents.jsx'));
+const AdminAttendance = lazy(() => import('./pages/admin/AdminAttendance.jsx'));
+const AdminReplacements = lazy(() => import('./pages/admin/AdminReplacements.jsx'));
+const AdminAuditLogs = lazy(() => import('./pages/admin/AdminAuditLogs.jsx'));
+const AdminIncidents = lazy(() => import('./pages/admin/AdminIncidents.jsx'));
+const AdminEmailLogs = lazy(() => import('./pages/admin/AdminEmailLogs.jsx'));
+const AdminMonitor = lazy(() => import('./pages/admin/AdminMonitor.jsx'));
+const AdminReset = lazy(() => import('./pages/admin/AdminReset.jsx'));
+const OpsDashboard = lazy(() => import('./pages/ops/OpsDashboard.jsx'));
+const OpsQrScanner = lazy(() => import('./pages/ops/OpsQrScanner.jsx'));
+const OpsLookup = lazy(() => import('./pages/ops/OpsLookup.jsx'));
 
 export default function App() {
   const { login, setLoading, accessToken } = useAuthStore();
@@ -55,6 +51,7 @@ export default function App() {
 
   return (
     <RootLayout>
+      <Suspense fallback={<div className="skeleton h-64 mt-8" />}>
       <Routes>
         {/* Public */}
         <Route path="/" element={<HomePage />} />
@@ -138,6 +135,7 @@ export default function App() {
           </div>
         } />
       </Routes>
+      </Suspense>
     </RootLayout>
   );
 }

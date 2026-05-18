@@ -818,6 +818,7 @@ export default function AdminMonitor() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       {/* Header */}
       <section className="card relative overflow-hidden p-6 scanline">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />

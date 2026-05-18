@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { opsApi, attendanceApi, eventsApi, replacementsApi } from '../../api/index.js';
 import ParticipantCard from '../../components/operational/ParticipantCard.jsx';
 import { useToast } from '../../hooks/useToast.js';
@@ -284,7 +285,8 @@ export default function OpsLookup() {
   }
 
   return (
-    <div className="flex flex-col gap-5 max-w-lg mx-auto">
+    <div className="flex flex-col gap-4 sm:gap-5 max-w-lg mx-auto px-3 sm:px-4 md:px-0">
+      <Link to="/ops" className="text-xs text-purple-2 hover:text-muted">← OPS Dashboard</Link>
       <div>
         <p className="kicker">Moderations</p>
         <h1 className="glow-title mt-1 text-xl">Participant Lookup</h1>
@@ -312,12 +314,12 @@ export default function OpsLookup() {
             />
 
             {/* Action row — walk-in, replacement request, incident escalation */}
-            <div className="flex gap-2 flex-wrap">
+            <div className="flex flex-col sm:flex-row gap-2">
               {/* Walk-in — only when no confirmed registrations */}
               {p.registrations?.every((r) => r.status !== 'CONFIRMED') && (
                 <button
                   onClick={() => setWalkInTarget(p)}
-                  className="btn-secondary text-xs py-2 flex-1"
+                  className="btn-secondary text-xs py-2 w-full sm:w-auto sm:flex-1"
                 >
                   + Walk-In
                 </button>
@@ -330,7 +332,7 @@ export default function OpsLookup() {
                     const reg = p.registrations.find((r) => r.status === 'CONFIRMED' && !r.attendance);
                     setReplacementTarget({ participant: p, registration: reg });
                   }}
-                  className="border border-yellow-800 text-yellow-400 text-xs py-2 flex-1"
+                  className="border border-yellow-800 text-yellow-400 text-xs py-2 w-full sm:w-auto sm:flex-1"
                 >
                   Request Replacement
                 </button>
@@ -339,7 +341,7 @@ export default function OpsLookup() {
               {/* Incident escalation — always available */}
               <button
                 onClick={() => setIncidentTarget({ participant: p })}
-                className="border border-red-900 text-red-400 text-xs py-2 px-3"
+                className="border border-red-900 text-red-400 text-xs py-2 px-3 w-full sm:w-auto"
               >
                 Incident
               </button>

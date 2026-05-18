@@ -502,3 +502,26 @@ model EmailLog {
   @@index([userId])
   @@index([createdAt])
 }
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+
+model Notification {
+  id            String   @id @default(uuid())
+  scope         String   // 'OPS' | 'ADMIN' | 'SUPER_ADMIN' | 'GLOBAL'
+  category      String   // 'attendance' | 'qr' | 'replacement' | 'registration' | 'incident' | 'security' | 'infrastructure'
+  priority      String   @default("normal") // 'low' | 'normal' | 'high' | 'critical'
+  title         String
+  message       String
+  metadata      Json?
+  recipientRole String?  // if null, uses scope hierarchy
+  recipientId   String?  // if set, targeted to specific user
+  read          Boolean  @default(false)
+  pinned        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@index([scope])
+  @@index([recipientRole])
+  @@index([recipientId])
+  @@index([createdAt])
+  @@index([read])
+}

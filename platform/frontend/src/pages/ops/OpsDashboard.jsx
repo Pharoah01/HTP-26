@@ -78,10 +78,10 @@ function IncidentModal({ open, onClose, eventId }) {
 // ─── Stat card ────────────────────────────────────────────────────────────────
 function StatCard({ label, value, color, sub }) {
   return (
-    <div className="card p-4 flex flex-col gap-1">
-      <p className="text-xs text-muted uppercase tracking-widest">{label}</p>
-      <p className={`font-pixel text-2xl ${color}`}>{value ?? '—'}</p>
-      {sub && <p className="text-xs text-muted">{sub}</p>}
+    <div className="card p-3 sm:p-4 flex flex-col gap-1">
+      <p className="text-xs text-muted uppercase tracking-widest truncate">{label}</p>
+      <p className={`font-pixel text-xl sm:text-2xl ${color}`}>{value ?? '—'}</p>
+      {sub && <p className="text-xs text-muted truncate">{sub}</p>}
     </div>
   );
 }
@@ -92,10 +92,10 @@ function CheckInRow({ checkin }) {
     ? new Date(checkin.markedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
     : '—';
   return (
-    <div className="flex items-center justify-between py-2 border-b border-border last:border-0">
-      <div className="flex flex-col gap-0.5">
-        <p className="text-xs font-pixel">{checkin.user?.profile?.fullName || checkin.user?.htpId || '—'}</p>
-        <p className="text-xs text-purple-2">{checkin.user?.htpId}</p>
+    <div className="flex items-center justify-between py-2 border-b border-border last:border-0 gap-2">
+      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+        <p className="text-xs font-pixel truncate">{checkin.user?.profile?.fullName || checkin.user?.htpId || '—'}</p>
+        <p className="text-xs text-purple-2 truncate">{checkin.user?.htpId}</p>
       </div>
       <div className="flex flex-col items-end gap-0.5">
         <p className="text-xs text-green-400">{time}</p>
@@ -173,7 +173,7 @@ export default function OpsDashboard() {
   const selectedEvent = events.find((e) => e.id === eventId);
 
   return (
-    <div className="flex flex-col gap-5 max-w-lg mx-auto">
+    <div className="flex flex-col gap-4 sm:gap-5 max-w-lg mx-auto px-3 sm:px-4 md:px-0">
 
       {/* ── Header ── */}
       <section className="card relative overflow-hidden p-5 scanline">
@@ -278,14 +278,14 @@ export default function OpsDashboard() {
           </div>
 
           {Object.keys(ACTION_LABELS).some((k) => activity.todayCounts[k]) ? (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {Object.entries(ACTION_LABELS).map(([action, label]) => {
                 const count = activity.todayCounts[action] || 0;
                 if (!count) return null;
                 return (
-                  <div key={action} className="border border-border-accent p-3 flex flex-col gap-1">
-                    <p className="font-pixel text-purple text-lg">{count}</p>
-                    <p className="text-xs text-muted">{label}</p>
+                  <div key={action} className="border border-border-accent p-2 sm:p-3 flex flex-col gap-1">
+                    <p className="font-pixel text-purple text-base sm:text-lg">{count}</p>
+                    <p className="text-xs text-muted truncate">{label}</p>
                   </div>
                 );
               })}

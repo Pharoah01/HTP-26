@@ -17,15 +17,16 @@
   html { font-size: 18px; scroll-behavior: smooth; }
 
   body {
-    @apply bg-bg text-text font-mono overflow-x-hidden;
+    @apply bg-bg text-text font-mono overflow-x-hidden select-none;
     font-size: 15px;
     background-color: var(--bg);
     background-image:
       linear-gradient(to right, rgba(111,53,255,0.07) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(111,53,255,0.07) 1px, transparent 1px);
     background-size: 32px 32px;
-    /* Prevent horizontal scroll on mobile */
     max-width: 100vw;
+    -webkit-user-drag: none;
+    user-drag: none;
   }
 
   h1, h2, h3 { @apply font-pixel uppercase tracking-wide; }
@@ -43,12 +44,21 @@
   }
 
   img {
-    @apply max-w-full;
+    @apply max-w-full select-none;
     -webkit-user-drag: none;
     user-drag: none;
-    -webkit-user-select: none;
-    user-select: none;
     pointer-events: auto;
+  }
+
+  /* Prevent all dragging globally */
+  * {
+    -webkit-user-drag: none;
+    user-drag: none;
+  }
+
+  /* Allow text selection only in inputs and textareas */
+  input, textarea, [contenteditable] {
+    @apply select-text;
   }
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { certificatesApi } from '../../api/index.js';
 
 export default function CertificatesPage() {
@@ -11,6 +12,7 @@ export default function CertificatesPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link to="/dashboard" className="text-xs text-purple-2 hover:text-muted">← Dashboard</Link>
       <div>
         <p className="kicker">Achievements</p>
         <h1 className="glow-title mt-2 text-2xl">My Certificates</h1>

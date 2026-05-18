@@ -162,15 +162,15 @@ export default function EventDetailPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <Link to="/events" className="text-xs text-purple-2 hover:text-muted uppercase tracking-widest">← Back to Events</Link>
 
-      <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-6 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4 sm:gap-6 items-start">
         {/* Poster */}
-        <div className="border border-border-accent bg-surface">
+        <div className="border border-border-accent bg-surface overflow-hidden">
           {event.posterUrl
-            ? <img src={event.posterUrl} alt={event.name} className="w-full object-contain max-h-[500px]" />
-            : <div className="h-64 flex items-center justify-center"><span className="font-pixel text-xs text-muted">{event.day}</span></div>
+            ? <img src={event.posterUrl} alt={event.name} className="w-full object-contain max-h-[400px] sm:max-h-[500px]" />
+            : <div className="h-48 sm:h-64 flex items-center justify-center"><span className="font-pixel text-xs text-muted">{event.day}</span></div>
           }
         </div>
 
@@ -183,7 +183,7 @@ export default function EventDetailPage() {
           </div>
 
           {/* Info grid */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             {[
               ['Date', new Date(event.date).toLocaleDateString('en-IN')],
               ['Venue', event.venue],
@@ -191,9 +191,9 @@ export default function EventDetailPage() {
               ['Capacity', event.capacity],
               ...(event.teamMinSize ? [['Team Size', `${event.teamMinSize}–${event.teamMaxSize}`]] : []),
             ].map(([k, v]) => (
-              <div key={k} className="card p-3">
-                <p className="text-xs text-purple-2 uppercase tracking-widest">{k}</p>
-                <p className="font-pixel text-xs mt-1">{v}</p>
+              <div key={k} className="card p-2 sm:p-3">
+                <p className="text-xs text-purple-2 uppercase tracking-widest truncate">{k}</p>
+                <p className="font-pixel text-xs mt-1 truncate">{v}</p>
               </div>
             ))}
           </div>
@@ -247,11 +247,11 @@ export default function EventDetailPage() {
               ) : (
                 <>
                   {!teamMode && (
-                    <div className="flex gap-2 flex-wrap">
-                      <button onClick={() => { setTeamMode('create'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <button onClick={() => { setTeamMode('create'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2 w-full sm:w-auto">
                         + Create Team
                       </button>
-                      <button onClick={() => { setTeamMode('join'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2">
+                      <button onClick={() => { setTeamMode('join'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2 w-full sm:w-auto">
                         Join with Code
                       </button>
                     </div>
@@ -357,12 +357,12 @@ export default function EventDetailPage() {
                 capacity?.isFull ||
                 (event.rules?.length > 0 && !agreed)
               }
-              className={`text-xs w-fit ${registered ? 'btn-secondary opacity-75 cursor-default' : 'btn-primary'}`}
+              className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : 'btn-primary'}`}
             >
               {btnLabel()}
             </button>
           ) : (
-            <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs w-fit">
+            <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs w-full sm:w-auto text-center">
               Login to Register
             </a>
           )}

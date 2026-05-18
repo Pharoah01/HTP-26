@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 
@@ -35,6 +36,7 @@ export default function AdminIncidents() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       <h1 className="glow-title text-2xl">Incidents</h1>
 
       {loading ? <div className="skeleton h-64" /> : incidents.length === 0

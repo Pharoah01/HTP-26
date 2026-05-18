@@ -3,6 +3,7 @@ import { redis, KEYS, TTL } from '../config/redis.js';
 import { ok, notFound, locked, conflict } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { publish, CHANNELS } from '../services/eventBus.js';
+import { notifyOps } from '../services/notifications.js';
 
 // Publish updated stats after any attendance mutation
 async function publishStats(eventId) {
@@ -168,5 +169,6 @@ export async function lockEvent(req, res) {
     data: { isLocked: !event.isLocked },
   });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: event.id, metadata: { isLocked: updated.isLocked }, req });
+  notifyOps(updated.isLocked ? 'Attendance Locked' : 'Attendance Unlocked', `${event.name || 'Event'} attendance ${updated.isLocked ? 'locked' : 'unlocked'}`, 'attendance', { eventId: event.id, isLocked: updated.isLocked });
   return ok(res, { isLocked: updated.isLocked });
 }
