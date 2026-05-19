@@ -20,13 +20,12 @@ export default function EventRegistrations({ eventId, eventName }) {
   const [actionId, setActionId] = useState(null);
   const { success, error: toastError } = useToast();
 
-  // Only SUPER_ADMIN can see this
-  if (user?.role !== 'SUPER_ADMIN') return null;
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
   async function loadRegs() {
+    if (!isSuperAdmin) return;
     setLoading(true);
     try {
-      const r = await adminApi.users({ limit: 1 });
       const res = await fetch(`/api/v1/registrations/admin?eventId=${eventId}&status=${filter}&limit=50`, {
         headers: { Authorization: `Bearer ${useAuthStore.getState().accessToken}` },
       });
@@ -39,8 +38,11 @@ export default function EventRegistrations({ eventId, eventName }) {
   }
 
   useEffect(() => {
-    if (expanded) loadRegs();
+    if (expanded && isSuperAdmin) loadRegs();
   }, [expanded, filter]);
+
+  // Only SUPER_ADMIN can see this
+  if (!isSuperAdmin) return null;
 
   async function handleAction(regId, status) {
     setActionId(regId);

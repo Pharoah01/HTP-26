@@ -7,10 +7,10 @@ export default function NotificationBell() {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
 
-  // Only show for privileged roles
-  if (!user || user.role === 'PARTICIPANT') return null;
+  const isPrivileged = user && user.role !== 'PARTICIPANT';
 
   async function loadNotifications() {
+    if (!isPrivileged) return;
     try {
       const r = await api.get('/admin/notifications');
       setNotifications(r.data.data.notifications || []);
@@ -18,6 +18,7 @@ export default function NotificationBell() {
   }
 
   async function markAllRead() {
+    if (!isPrivileged) return;
     try {
       await api.post('/admin/notifications/read');
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -25,10 +26,14 @@ export default function NotificationBell() {
   }
 
   useEffect(() => {
+    if (!isPrivileged) return;
     loadNotifications();
     const interval = setInterval(loadNotifications, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isPrivileged]);
+
+  // Don't render for participants
+  if (!isPrivileged) return null;
 
   function handleOpen() {
     if (!open) {
