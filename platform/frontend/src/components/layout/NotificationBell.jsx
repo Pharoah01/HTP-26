@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useAuthStore } from '../../store/authStore.js';
 import api from '../../api/client.js';
 
@@ -6,34 +6,55 @@ export default function NotificationBell() {
   const { user } = useAuthStore();
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
+  const ref = useRef(null);
 
   const isPrivileged = user && user.role !== 'PARTICIPANT';
 
+  // Click outside to close
+  useEffect(() => {
+    if (!open) return;
+    function handler(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  // Escape to close
+  useEffect(() => {
+    if (!open) return;
+    function handler(e) { if (e.key === 'Escape') setOpen(false); }
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [open]);
+
   async function loadNotifications() {
-    if (!isPrivileged) return;
+    if (!user) return;
     try {
-      const r = await api.get('/admin/notifications');
+      // Participants get personal notifications from /profile/notifications
+      // Privileged roles get operational notifications from /admin/notifications
+      const endpoint = isPrivileged ? '/admin/notifications' : '/profile/notifications';
+      const r = await api.get(endpoint);
       setNotifications(r.data.data.notifications || []);
     } catch { /* ignore */ }
   }
 
   async function markAllRead() {
-    if (!isPrivileged) return;
+    if (!user) return;
     try {
-      await api.post('/admin/notifications/read');
+      const endpoint = isPrivileged ? '/admin/notifications/read' : '/profile/notifications/read';
+      await api.post(endpoint);
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     } catch { /* ignore */ }
   }
 
   useEffect(() => {
-    if (!isPrivileged) return;
+    if (!user) return;
     loadNotifications();
     const interval = setInterval(loadNotifications, 30000);
     return () => clearInterval(interval);
-  }, [isPrivileged]);
+  }, [user?.id]);
 
-  // Don't render for participants
-  if (!isPrivileged) return null;
+  // Show for all authenticated users
+  if (!user) return null;
 
   function handleOpen() {
     if (!open) {
@@ -47,7 +68,7 @@ export default function NotificationBell() {
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="relative">
+    <div className="relative" ref={ref}>
       <button
         onClick={handleOpen}
         className="relative text-muted hover:text-purple-2 transition-colors p-1"
@@ -65,9 +86,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="fixed inset-x-3 sm:inset-x-auto sm:absolute sm:right-0 top-14 sm:top-full sm:mt-2 z-40 sm:w-96 max-h-[70vh] sm:max-h-[28rem] overflow-y-auto border border-border-accent bg-[#0a0714] shadow-xl">
+          <div className="fixed inset-x-3 top-14 bottom-auto z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 max-h-[60vh] overflow-y-auto border border-border-accent bg-[#0a0714] shadow-xl rounded-sm">
             <div className="p-3 border-b border-[#2e2350] flex items-center justify-between sticky top-0 bg-[#0a0714] z-10">
               <p className="font-pixel text-xs text-purple-2">Notifications</p>
               <span className="text-xs text-muted">{notifications.length}</span>
@@ -87,10 +106,7 @@ export default function NotificationBell() {
                           <span className="text-muted" style={{ fontSize: '0.6rem' }}>
                             {new Date(n.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}
                           </span>
-                          <span className={`font-pixel ${n.scope === 'SUPER_ADMIN' ? 'text-red-400' : n.scope === 'ADMIN' ? 'text-purple-2' : 'text-green-400'}`} style={{ fontSize: '0.55rem' }}>
-                            {n.scope === 'SUPER_ADMIN' ? 'SYSTEM' : n.scope}
-                          </span>
-                          <span className="text-muted" style={{ fontSize: '0.55rem' }}>{n.category}</span>
+                          <span className="text-purple-2" style={{ fontSize: '0.55rem' }}>{n.category}</span>
                         </div>
                       </div>
                     </div>
@@ -99,7 +115,6 @@ export default function NotificationBell() {
               </div>
             )}
           </div>
-        </>
       )}
     </div>
   );

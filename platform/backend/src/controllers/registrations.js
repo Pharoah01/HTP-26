@@ -8,6 +8,7 @@ import {
   sendWaitlistPromoted,
 } from '../services/email.js';
 import { notifySuperAdmin } from '../services/notifications.js';
+import { notifyParticipant } from '../services/notifications.js';
 
 // Fixed capacities per event day (server-authoritative)
 const EVENT_CAPACITIES = {
@@ -110,7 +111,7 @@ export async function register(req, res) {
   // Email is NOT sent here — registration is PENDING until admin confirms
   // Confirmation email is sent when admin approves via updateStatus()
 
-  notifySuperAdmin('New Registration', `${req.user.htpId} registered for event`, 'registration', { registrationId: registration.id, eventId });
+  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for event`, 'registration', { registrationId: registration.id, eventId });
 
   return created(res, { registration });
 }
@@ -244,11 +245,15 @@ export async function updateStatus(req, res) {
 
   // Send confirmation email when admin approves (PENDING → CONFIRMED)
   if (req.body.status === 'CONFIRMED') {
+    let userName = null;
+    let userHtpId = null;
     try {
       const [user, eventFull] = await Promise.all([
         prisma.user.findUnique({ where: { id: reg.userId }, select: { email: true, htpId: true, profile: { select: { fullName: true } } } }),
         prisma.event.findUnique({ where: { id: reg.eventId }, select: { name: true, day: true, date: true, venue: true, format: true } }),
       ]);
+      userName = user.profile?.fullName;
+      userHtpId = user.htpId;
       let teamName = null;
       if (reg.teamId) {
         const t = await prisma.team.findUnique({ where: { id: reg.teamId }, select: { name: true } });
@@ -267,7 +272,10 @@ export async function updateStatus(req, res) {
       }, reg.userId);
     } catch { /* never block */ }
 
-    notifySuperAdmin('Registration Confirmed', `Registration confirmed for ${reg.userId.slice(0,8)}`, 'registration', { registrationId: reg.id, status: 'CONFIRMED' });
+    notifySuperAdmin('Registration Confirmed', `Registration confirmed for ${userName || userHtpId || reg.userId.slice(0, 8)}`, 'registration', { registrationId: reg.id, status: 'CONFIRMED' });
+
+    // Notify the participant
+    notifyParticipant(reg.userId, 'Registration Confirmed', 'Your registration has been confirmed. You can now access your QR ticket.', 'registration', { registrationId: reg.id });
   }
 
   return ok(res, { registration: updated });

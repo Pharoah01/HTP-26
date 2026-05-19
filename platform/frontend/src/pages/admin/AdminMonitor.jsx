@@ -558,7 +558,7 @@ function OpsActivityTab() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-accent">
-                  {['Actor HTP-ID', 'Name', 'Action Count'].map((h) => (
+                  {['Actor', 'Name', 'Action Count'].map((h) => (
                     <th key={h} className="text-left py-2 px-3 text-muted uppercase tracking-widest font-pixel" style={{ fontSize: '0.55rem' }}>{h}</th>
                   ))}
                 </tr>
@@ -594,11 +594,11 @@ function OpsActivityTab() {
                 {recentLogs.map((log, i) => (
                   <tr key={i} className="border-b border-border-accent hover:bg-surface">
                     <td className="py-2 px-3 text-muted whitespace-nowrap">{log.createdAt ? new Date(log.createdAt).toLocaleString() : '—'}</td>
-                    <td className="py-2 px-3 text-purple font-mono">{log.actorHtpId || log.actor?.htpId || '—'}</td>
+                    <td className="py-2 px-3 text-purple font-mono">{log.actorName || log.actor?.profile?.fullName || log.actorHtpId || log.actor?.htpId || '—'}</td>
                     <td className="py-2 px-3">
                       <span className={`font-pixel ${actionColors[log.action] || 'text-purple-2'}`} style={{ fontSize: '0.6rem' }}>{log.action}</span>
                     </td>
-                    <td className="py-2 px-3 text-muted font-mono">{log.targetHtpId || log.target?.htpId || '—'}</td>
+                    <td className="py-2 px-3 text-muted font-mono">{log.targetName || log.target?.profile?.fullName || log.targetHtpId || log.target?.htpId || '—'}</td>
                     <td className="py-2 px-3 text-muted truncate max-w-[120px]">{log.resource || log.resourceId || '—'}</td>
                   </tr>
                 ))}

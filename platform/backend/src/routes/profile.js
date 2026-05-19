@@ -44,4 +44,26 @@ router.post('/complete', authenticate, validate(profileSchema), profileControlle
 router.get('/', authenticate, profileController.get);
 router.patch('/', authenticate, validate(updateSchema), profileController.update);
 
+// Participant notifications (personal)
+router.get('/notifications', authenticate, async (req, res) => {
+  const { prisma } = await import('../config/db.js');
+  const { ok } = await import('../utils/response.js');
+  const notifications = await prisma.notification.findMany({
+    where: { recipientId: req.user.id, scope: 'PARTICIPANT' },
+    orderBy: { createdAt: 'desc' },
+    take: 30,
+  });
+  return ok(res, { notifications });
+});
+
+router.post('/notifications/read', authenticate, async (req, res) => {
+  const { prisma } = await import('../config/db.js');
+  const { ok } = await import('../utils/response.js');
+  await prisma.notification.updateMany({
+    where: { recipientId: req.user.id, scope: 'PARTICIPANT', read: false },
+    data: { read: true },
+  });
+  return ok(res, {}, 'Notifications marked as read');
+});
+
 export default router;

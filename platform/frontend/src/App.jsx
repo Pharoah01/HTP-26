@@ -13,7 +13,6 @@ import AuthCallbackPage from './pages/public/AuthCallbackPage.jsx';
 import AuthErrorPage from './pages/public/AuthErrorPage.jsx';
 
 // Lazy-loaded pages
-const SchedulePage = lazy(() => import('./pages/public/SchedulePage.jsx'));
 const ContactPage = lazy(() => import('./pages/public/ContactPage.jsx'));
 const SponsorsPage = lazy(() => import('./pages/public/SponsorsPage.jsx'));
 const ProfileCompletePage = lazy(() => import('./pages/participant/ProfileCompletePage.jsx'));
@@ -57,7 +56,6 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
-        <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />

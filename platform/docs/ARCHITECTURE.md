@@ -309,3 +309,74 @@ OWASPHTP26 scans → Backend validates:
 | dev | localhost:5173 | localhost:3000 | local postgres |
 | staging | netlify preview | EC2 staging | RDS staging |
 | prod | netlify prod (or Express static) | EC2 prod | RDS prod |
+
+## Platform Governance Model
+
+```
+SUPER_ADMIN (Ultimate Authority)
+├── Infrastructure: API health, Redis, PostgreSQL, Cloudflare
+├── Security: audit logs, session management, force logout
+├── Operations: full visibility into all notifications, all scopes
+├── Moderation: role assignment, user deactivation, platform reset
+├── Analytics: full forensic audit trail, entity lifecycle tracing
+└── Platform lifecycle: reset levels, cache purge, notification reset
+
+ADMIN (Operational Management)
+├── Participants: user management, registration approval
+├── Events: CRUD, open/close, lock/unlock
+├── Attendance: override, export
+├── Replacements: approve/reject
+└── Monitoring: dashboard, analytics, exports
+
+OWASPHTP26 / Mods (Event-Day Operations)
+├── QR scanning and verification
+├── Attendance marking
+├── Replacement check-in
+└── Incident creation
+
+PARTICIPANT (Self-Service)
+├── Registration, teams, QR tickets
+├── Own notifications
+└── Certificates
+```
+
+### Governance Principles
+
+- **Least privilege:** Each role sees only what it needs
+- **Immutable accountability:** SUPER_ADMIN actions are audit-logged like all others
+- **Hidden authority:** SUPER_ADMIN role never revealed in UI (displays as ADMIN)
+- **Hierarchical control:** SUPER_ADMIN > ADMIN > OWASPHTP26 > PARTICIPANT
+
+## Notification System
+
+Two isolated notification layers:
+
+### Operational Notifications (privileged roles)
+- Scope: `OPS`, `ADMIN`, `SUPER_ADMIN`, `GLOBAL`
+- Endpoint: `GET /admin/notifications`
+- Visibility: SUPER_ADMIN sees ALL, ADMIN sees OPS+ADMIN+GLOBAL, OPS sees OPS+GLOBAL
+- Triggers: new registration, confirmation, incidents, attendance lock, duplicate QR, replacement request/approval, platform reset
+
+### Participant Notifications
+- Scope: per-user (stored with `userId`)
+- Endpoint: `GET /profile/notifications`
+- Visibility: only the target participant
+- Triggers: registration confirmed, team invite, attendance confirmed, QR regenerated
+
+### Frontend
+- `NotificationBell` component in Navbar — bell icon with unread count badge
+- Dropdown shows recent notifications, mark-as-read on open
+- Click-outside closes dropdown
+- 30-second polling interval
+- Only visible to authenticated users with appropriate role
+
+## Audit Intelligence
+
+All audit log endpoints now include full user names:
+
+- `GET /admin/audit-logs` — includes `actor.profile.fullName` and `targetUser.profile.fullName`
+- `GET /super-admin/audit-logs` — full forensic logs with names
+- `GET /admin/users/:id` — user inspector audit tab shows actor/target names
+- `GET /monitor/ops-activity` — OPS activity logs include `actorName` and `targetName`
+
+Frontend displays names with HTP-ID fallback: `fullName || htpId || 'system'`

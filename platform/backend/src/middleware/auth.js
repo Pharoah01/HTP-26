@@ -17,7 +17,7 @@ export async function authenticate(req, res, next) {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, htpId: true, email: true, role: true, isActive: true, profileComplete: true },
+      select: { id: true, htpId: true, email: true, role: true, isActive: true, profileComplete: true, profile: { select: { fullName: true } } },
     });
 
     if (!user || !user.isActive) return unauthorized(res, 'Account not found or deactivated');

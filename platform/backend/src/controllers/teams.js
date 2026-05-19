@@ -7,6 +7,7 @@ import {
   sendTeamInvite,
   sendTeamMemberJoined,
 } from '../services/email.js';
+import { notifyParticipant } from '../services/notifications.js';
 
 export async function create(req, res) {
   const { name, eventId } = req.body;
@@ -168,6 +169,9 @@ export async function invite(req, res) {
       expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }),
     }, receiver.id);
   } catch { /* ignore */ }
+
+  // Notify the invited participant
+  notifyParticipant(receiver.id, 'Team Invite Received', `You have been invited to join "${team.name}" for ${team.event.name}`, 'team', { teamId: team.id, inviteId: inv.id });
 
   return created(res, { invite: inv });
 }

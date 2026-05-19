@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { eventsApi } from '../../api/index.js';
 import { useAuthStore } from '../../store/authStore.js';
+import EventTimeline from '../../components/events/EventTimeline.jsx';
 
 const FEST_START = '2026-06-22T09:30:00+05:30';
 
@@ -28,11 +28,9 @@ const istNow = () => new Intl.DateTimeFormat('en-IN', {
 export default function HomePage() {
   const cd = useCountdown(FEST_START);
   const { user } = useAuthStore();
-  const [events, setEvents] = useState([]);
   const [nowStr, setNowStr] = useState(istNow());
 
   useEffect(() => {
-    eventsApi.list().then((r) => setEvents(r.data.data.events.slice(0, 3))).catch(() => {});
     const id = setInterval(() => setNowStr(istNow()), 1000);
     return () => clearInterval(id);
   }, []);
@@ -55,21 +53,47 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* What is it */}
-      <section className="flex flex-col gap-4">
-        <div>
-          <p className="kicker">What is Hack The Planet?</p>
-          <h2 className="mt-1">Built for serious builders</h2>
-          <p className="text-muted text-sm mt-2 max-w-2xl leading-relaxed">
-            Compete in real-event environments with structured rounds, practical challenges, and clear progression across all tracks.
-          </p>
-        </div>
-        <div className="card border-border-accent flex flex-col gap-2 p-5 max-w-lg">
-          <p className="font-pixel text-purple text-sm">01 / 02</p>
-          <h3 className="text-sm">Track Engine</h3>
-          <p className="text-muted text-xs">Gaming, coding, frontend and cybersecurity tracks with dedicated scoring.</p>
+      {/* How It Works */}
+      <section className="card relative overflow-hidden p-4 sm:p-6 md:p-8">
+        <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
+        <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
+        <div className="flex flex-col gap-5">
+          <div className="text-center">
+            <p className="kicker">New Here?</p>
+            <h2 className="mt-1">How It Works</h2>
+            <p className="text-muted text-xs sm:text-sm mt-2">Your journey from sign-up to event day in 5 steps.</p>
+          </div>
+
+          {/* Steps */}
+          <div className="relative">
+            {/* Connector line — desktop/tablet */}
+            <div className="hidden md:block absolute top-8 left-[10%] right-[10%] h-px border-t border-dashed border-purple/40 pointer-events-none" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 md:gap-3">
+              {[
+                { step: '01', title: 'Sign In', desc: 'Login with your Google account to get started.' },
+                { step: '02', title: 'Complete Profile', desc: 'Fill in your details — name, college, phone, department.' },
+                { step: '03', title: 'Register', desc: 'Browse events, form a team (if needed), and register.' },
+                { step: '04', title: 'Get QR Ticket', desc: 'Once approved, your QR ticket is generated automatically.' },
+                { step: '05', title: 'Show Up', desc: 'Present your QR at the venue. Get scanned, collect stickers.' },
+              ].map((item, i) => (
+                <div key={i} className="flex flex-col items-center text-center gap-2 p-4 md:p-3 border border-border-accent bg-[rgba(14,10,30,0.6)] hover:border-purple-2 hover:bg-[rgba(111,53,255,0.04)] transition-all group relative">
+                  {/* Number circle */}
+                  <div className="w-10 h-10 md:w-9 md:h-9 rounded-full border-2 border-purple bg-bg flex items-center justify-center shrink-0 group-hover:border-purple-2 group-hover:bg-[rgba(111,53,255,0.12)] group-hover:scale-110 transition-all relative z-10">
+                    <span className="font-pixel text-purple text-xs group-hover:text-purple-2 transition-colors">{item.step}</span>
+                  </div>
+                  {/* Text */}
+                  <p className="font-pixel text-xs text-text uppercase tracking-wide mt-1">{item.title}</p>
+                  <p className="text-muted text-xs leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
+
+      {/* Event Timeline */}
+      <EventTimeline />
 
       {/* Countdown */}
       <section className="card relative overflow-hidden flex flex-col gap-4 p-4 sm:p-6">
@@ -89,29 +113,6 @@ export default function HomePage() {
           ))}
         </div>
       </section>
-
-      {/* Events preview */}
-      {events.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2>Events</h2>
-            <Link to="/events" className="text-xs text-purple-2 hover:text-muted uppercase tracking-widest">View All →</Link>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            {events.map((ev) => (
-              <Link key={ev.id} to={`/events/${ev.id}`} className="card tile flex flex-col gap-2 cursor-pointer overflow-hidden">
-                {ev.posterUrl
-                  ? <img src={ev.posterUrl} alt={ev.name} className="w-full h-32 sm:h-40 object-cover" />
-                  : <div className="w-full h-32 sm:h-40 bg-surface flex items-center justify-center"><span className="font-pixel text-xs text-muted">{ev.day}</span></div>
-                }
-                <span className="badge-purple text-xs w-fit">{ev.day}</span>
-                <h3 className="text-sm truncate">{ev.name}</h3>
-                <p className="text-muted text-xs truncate">{ev.venue}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* CTA — changes based on auth state */}
       <section className="card relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 p-4 sm:p-6 md:p-8">

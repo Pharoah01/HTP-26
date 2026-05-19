@@ -109,9 +109,9 @@ export default function AdminAuditLogs() {
                   </span>
                   <span className={`${ACTION_CLS[log.action] || 'badge'} text-xs shrink-0`}>{log.action}</span>
                   <span className="text-purple-2 shrink-0">{log.resource}</span>
-                  <span className="font-pixel text-xs text-text shrink-0">{log.actor?.htpId || 'system'}</span>
+                  <span className="font-pixel text-xs text-text shrink-0">{log.actor?.profile?.fullName || log.actor?.htpId || 'system'}</span>
                   {log.targetUser && log.targetUser.htpId !== log.actor?.htpId && (
-                    <span className="text-muted shrink-0">→ {log.targetUser.htpId}</span>
+                    <span className="text-muted shrink-0">→ {log.targetUser.profile?.fullName || log.targetUser.htpId}</span>
                   )}
                   {log.ipAddress && <span className="text-muted shrink-0 ml-auto">{log.ipAddress}</span>}
                   <span className="text-border-accent shrink-0">{expanded === log.id ? '▲' : '▼'}</span>
@@ -121,12 +121,14 @@ export default function AdminAuditLogs() {
                 {expanded === log.id && (
                   <div className="border-t border-border px-4 py-3 flex flex-col gap-2 bg-[rgba(14,10,30,0.8)]">
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1 text-xs">
+                      <Detail label="Actor Name"    value={log.actor?.profile?.fullName} />
                       <Detail label="Actor HTP-ID"  value={log.actor?.htpId} />
                       <Detail label="Actor Email"   value={log.actor?.email} />
                       <Detail label="Action"        value={log.action} />
                       <Detail label="Resource"      value={log.resource} />
                       <Detail label="Resource ID"   value={log.resourceId} mono />
                       {log.targetUser && <>
+                        <Detail label="Target Name"   value={log.targetUser.profile?.fullName} />
                         <Detail label="Target HTP-ID" value={log.targetUser.htpId} />
                         <Detail label="Target Email"  value={log.targetUser.email} />
                       </>}

@@ -1,8 +1,8 @@
 # HackThePlanet Platform — System Documentation
 
 **Stack:** Node.js/Express · Prisma/PostgreSQL · Redis · React/Vite · Zustand  
-**Roles:** `ADMIN` · `OWASPHTP26` (Mods) · `PARTICIPANT`  
-**Last updated:** 2026-05-17 (Session 4)
+**Roles:** `SUPER_ADMIN` · `ADMIN` · `OWASPHTP26` (Mods) · `PARTICIPANT`  
+**Last updated:** 2026-05-19 (Session 5)
 
 ---
 
@@ -84,8 +84,8 @@ Browser (React/Vite)
 
 ### User fields
 - `htpId` — cryptographically random unique ID in format `HTP-YYYY-XXXX` (e.g. `HTP-2026-X7K2`)
-- `role` — `ADMIN` | `OWASPHTP26` | `PARTICIPANT`
-- `isActive` — deactivation flag (admin-controlled)
+- `role` — `SUPER_ADMIN` | `ADMIN` | `OWASPHTP26` | `PARTICIPANT`
+- `isActive` — deactivation flag (SUPER_ADMIN-controlled)
 - `profileComplete` — gate for participant features
 
 ### HTP-ID system
@@ -144,7 +144,7 @@ Browser (React/Vite)
 2. For TEAM events: must create or join a team first
 3. Clicks "Register" → `POST /registrations` with `{ eventId, teamId? }`
 4. Backend checks: event open, capacity, no duplicate, team required for TEAM format
-5. Registration created with `status: CONFIRMED` immediately
+5. Registration created with `status: PENDING` — awaits SUPER_ADMIN approval
 
 ### Capacity enforcement
 - Counts `CONFIRMED + PENDING` registrations against `event.capacity`
@@ -152,6 +152,12 @@ Browser (React/Vite)
 
 ### Registration statuses
 `PENDING` → `CONFIRMED` → `CANCELLED` / `REJECTED` / `WAITLISTED`
+
+### Approval workflow
+- Only SUPER_ADMIN can approve registrations (PENDING → CONFIRMED)
+- Confirmation email sent only on approval (not on registration)
+- SUPER_ADMIN can change status at any time (re-confirm from waitlist, reject, etc.)
+- Per-event expandable approval panel on Admin Events page
 
 ### Waitlist auto-promotion
 When a registration is cancelled, the system automatically promotes the oldest `WAITLISTED` registration to `CONFIRMED`. A waitlist promotion email is sent to the promoted participant via the email notification service.
@@ -568,10 +574,9 @@ Every significant action is logged with:
 
 | Route | Access | Description |
 |-------|--------|-------------|
-| `/` | Public | Homepage: hero, countdown, events preview, CTA |
+| `/` | Public | Homepage: hero, countdown, DNA-style event timeline, CTA |
 | `/events` | Public | All events grid |
 | `/events/:slug` | Public | Event detail, team create/join, register |
-| `/schedule` | Public | 5-day schedule with live open/closed status |
 | `/rules` | Public | HTP 2026 Rules & Regulations |
 | `/contact` | Public | Contact info |
 | `/sponsors` | Public | Sponsors page |
@@ -587,12 +592,14 @@ Every significant action is logged with:
 | `/ops/lookup` | OWASPHTP26 | Participant search, manual check-in, walk-in registration |
 | `/admin` | ADMIN | Admin dashboard with metrics |
 | `/admin/users` | ADMIN | User management (paginated 30/page) |
-| `/admin/events` | ADMIN | Event CRUD form + open/lock controls |
+| `/admin/events` | ADMIN | Event CRUD form + open/lock controls + registration approval |
 | `/admin/attendance` | ADMIN | Attendance override |
 | `/admin/replacements` | ADMIN | Replacement approval (status filter tabs) |
-| `/admin/audit-logs` | ADMIN | Audit log viewer (paginated 50/page, filterable) |
+| `/admin/audit-logs` | ADMIN | Audit log viewer (paginated 50/page, filterable, shows full names) |
+| `/admin/monitor` | ADMIN | Monitoring dashboard (7 tabs: overview, participants, teams, QR, OPS activity, analytics, export) |
 | `/admin/incidents` | ADMIN | Incident management |
 | `/admin/email-logs` | ADMIN | Email log viewer (paginated 50/page, filterable) |
+| `/admin/reset` | SUPER_ADMIN | Platform reset (3 levels + notification reset) |
 
 ---
 
@@ -1361,3 +1368,137 @@ Every sensitive action logs: `actorId`, `targetUserId`, `action` (20 types), `re
 #### `EventDetailPage` Missing `useEffect`/`useState` Import (Fixed 2026-05-15)
 **Bug:** After refactor, `useEffect` and `useState` were missing from imports.
 **Fix:** Added `import { useEffect, useState } from 'react'` to `EventDetailPage.jsx`.
+
+---
+
+## Changelog — 2026-05-19 (Session 5)
+
+### SUPER_ADMIN Governance Architecture (Finalized)
+
+The platform governance model is now fully formalized with SUPER_ADMIN as the absolute platform authority:
+
+**Role Hierarchy (final):**
+| Role | Authority |
+|------|-----------|
+| `SUPER_ADMIN` | Ultimate platform governance — infrastructure, security, audit, moderation, analytics, platform lifecycle |
+| `ADMIN` | Operational management — participants, events, registrations, attendance, exports |
+| `OWASPHTP26` | Event-day operational staff — QR scanning, attendance marking, replacements, incidents |
+| `PARTICIPANT` | Self-service — register, teams, QR tickets, certificates |
+
+**SUPER_ADMIN visibility:**
+- ALL operational notifications (OPS, ADMIN, GLOBAL scopes)
+- ALL participant notification events
+- ALL infrastructure and security alerts
+- ALL audit logs (unfiltered forensic access via `/super-admin/audit-logs`)
+- Full entity lifecycle tracing
+
+**SUPER_ADMIN authority:**
+- Override any operational state (attendance, registrations, teams)
+- Revoke QR tokens, invalidate sessions, force logout all users
+- Modify any user data, assign/revoke roles
+- Platform reset (3 levels + notification reset)
+- Cache purge, infrastructure health monitoring
+
+**Security principles enforced:**
+- Least privilege hierarchy
+- Immutable audit logging (SUPER_ADMIN actions are logged like all others)
+- SUPER_ADMIN bypasses restrictions, NOT accountability
+- SUPER_ADMIN role never revealed in UI — always displays as "ADMIN"
+
+### Notification System (Enhanced)
+
+**SUPER_ADMIN notification visibility:**
+- Sees ALL notifications regardless of scope (OPS, ADMIN, SUPER_ADMIN, GLOBAL, PARTICIPANT)
+- Complete operational intelligence across the entire platform
+
+**Notification reset:**
+- Separate `NOTIFICATION_RESET` action available in SUPER_ADMIN panel
+- Endpoint: `POST /super-admin/reset-notifications` with confirmation phrase
+- Clears all notification records from database
+- Audit logged with count of cleared notifications
+
+**Notification triggers (comprehensive):**
+- New registration (notifies SUPER_ADMIN)
+- Registration confirmed (notifies SUPER_ADMIN + participant)
+- Replacement request/approval
+- Incident creation
+- Attendance lock changes
+- Duplicate QR detection
+- Platform reset actions
+
+### Audit Logs — Full Name Display
+
+**Backend changes:**
+- `GET /admin/audit-logs` — actor and targetUser now include `profile.fullName`
+- `GET /admin/users/:id` — user inspector audit logs include `profile.fullName` for actor/target
+- `GET /super-admin/audit-logs` — full forensic logs include `profile.fullName`
+- `GET /monitor/ops-activity` — recent logs response includes `actorName` and `targetName` fields
+- Auth middleware (`authenticate`) now includes `profile.fullName` in `req.user` for all routes
+
+**Frontend changes:**
+- `AdminAuditLogs.jsx` — summary row shows actor/target full name (fallback to HTP-ID)
+- `AdminAuditLogs.jsx` — expanded detail shows "Actor Name" and "Target Name" fields
+- `AdminMonitor.jsx` (OPS Activity tab) — recent logs table shows full names
+- `UserInspector.jsx` (Audit tab) — shows actor/target names with arrow notation
+
+**Notification messages:**
+- Registration notifications now include participant's full name instead of UUID slice
+- Format: "Registration confirmed for Elavarasan Thandapani" instead of "Registration confirmed for 6c502223"
+
+### Registration Approval Workflow (Clarified)
+
+- Registrations create as `PENDING` — only SUPER_ADMIN confirms
+- SUPER_ADMIN can re-confirm status at any time (WAITLISTED → CONFIRMED, etc.)
+- Status changes are fully reversible by SUPER_ADMIN
+- `SUPER_ADMIN` text never shown in any approval UI
+
+### Navbar & UI Fixes
+
+**Desktop navbar:** Unchanged — public links + auth links + bell + avatar dropdown
+
+**Mobile navbar:**
+- Hamburger opens ONLY public links (Events, Sponsors, Rules, Contact)
+- Avatar opens account menu separately
+- Clicking profile/dashboard from public nav closes the hamburger menu
+- Notification bell click-outside closes dropdown (like any standard website)
+- All dropdowns close on click-outside
+
+**Schedule page:** Removed — replaced by DNA-style zigzag timeline on homepage
+
+**Homepage timeline:**
+- Zigzag/DNA-style layout with alternating left/right cards
+- Hover effects: fade, scale, subtle glow
+- Responsive: stacks vertically on mobile
+- Replaces the separate `/schedule` route entirely
+
+### Responsiveness Improvements
+
+- Mobile-first fixes across 15+ files
+- `select-none` on body, all dragging disabled
+- Lazy loading via `React.lazy()` + `Suspense` on all non-critical pages
+- Copy HTP-ID function on participant dashboard
+- CSV export fixed (flat columns with personal details)
+- BigInt serialization fix in monitor analytics
+
+### npm Audit Fixes
+
+**Updated dependencies (backend):**
+- `express` → 4.22.2
+- `cookie-parser` → 1.4.7
+- `compression` → 1.8.1
+- `morgan` → 1.10.1
+- `nodemailer` → 8.0.7
+- `express-validator` → 7.3.2
+
+**Remaining (non-actionable):**
+- 3 moderate vulnerabilities in Prisma CLI dev tooling (`@hono/node-server`) — not in production runtime. Fixing requires downgrading Prisma to 6.x (breaking change). Safe to ignore.
+
+### Platform Reset (Enhanced)
+
+- Three reset levels: `PARTICIPANT_RESET`, `OPERATIONAL_RESET`, `FULL_EVENT_RESET`
+- Separate `NOTIFICATION_RESET` — clears all notifications independently
+- All require confirmation phrase "RESET HTP PLATFORM"
+- SUPER_ADMIN only — not accessible to ADMIN
+- Clears Redis caches, notifications, and relevant DB tables transactionally
+- Every reset action is audit logged with metadata
+

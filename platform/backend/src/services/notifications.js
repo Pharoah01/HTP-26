@@ -47,3 +47,9 @@ export function notifySuperAdmin(title, message, category = 'security', metadata
 export function notifyGlobal(title, message, category = 'incident', priority = 'high', metadata = null) {
   return notify({ scope: 'GLOBAL', category, priority, title, message, metadata });
 }
+
+// ─── Participant notifications (targeted to specific user) ────────────────────
+
+export function notifyParticipant(userId, title, message, category = 'registration', metadata = null) {
+  return notify({ scope: 'PARTICIPANT', category, title, message, metadata, recipientId: userId });
+}

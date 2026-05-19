@@ -271,7 +271,9 @@ export async function opsActivity(req, res) {
     recentLogs: logs.map((l) => ({
       ...l,
       actorHtpId: l.actor?.htpId,
+      actorName: l.actor?.profile?.fullName,
       targetHtpId: l.targetUser?.htpId,
+      targetName: l.targetUser?.profile?.fullName,
     })),
   });
 }

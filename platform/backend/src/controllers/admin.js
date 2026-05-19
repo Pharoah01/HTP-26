@@ -76,7 +76,10 @@ export async function getUser(req, res) {
   // Fetch recent audit logs for this user (as actor or target)
   const auditLogs = await prisma.auditLog.findMany({
     where: { OR: [{ actorId: user.id }, { targetUserId: user.id }] },
-    include: { actor: { select: { htpId: true } }, targetUser: { select: { htpId: true } } },
+    include: {
+      actor: { select: { htpId: true, profile: { select: { fullName: true } } } },
+      targetUser: { select: { htpId: true, profile: { select: { fullName: true } } } },
+    },
     orderBy: { createdAt: 'desc' },
     take: 20,
   });
@@ -138,8 +141,8 @@ export async function auditLogs(req, res) {
     prisma.auditLog.findMany({
       where,
       include: {
-        actor: { select: { htpId: true, email: true } },
-        targetUser: { select: { htpId: true, email: true } },
+        actor: { select: { htpId: true, email: true, profile: { select: { fullName: true } } } },
+        targetUser: { select: { htpId: true, email: true, profile: { select: { fullName: true } } } },
       },
       skip: (page - 1) * limit,
       take: Number(limit),
@@ -304,18 +307,31 @@ export async function emailLogs(req, res) {
 export async function notifications(req, res) {
   const role = req.user.role;
 
-  // Hierarchical visibility
-  let scopes = [];
-  if (role === 'SUPER_ADMIN') scopes = ['OPS', 'ADMIN', 'SUPER_ADMIN', 'GLOBAL'];
-  else if (role === 'ADMIN') scopes = ['OPS', 'ADMIN', 'GLOBAL'];
-  else if (role === 'OWASPHTP26') scopes = ['OPS', 'GLOBAL'];
+  // SUPER_ADMIN sees EVERYTHING — all scopes, all participant notifications
+  if (role === 'SUPER_ADMIN') {
+    const notifications = await prisma.notification.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return ok(res, { notifications });
+  }
 
+  // ADMIN sees OPS + ADMIN + GLOBAL (not participant, not super_admin)
+  if (role === 'ADMIN') {
+    const notifications = await prisma.notification.findMany({
+      where: { scope: { in: ['OPS', 'ADMIN', 'GLOBAL'] } },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return ok(res, { notifications });
+  }
+
+  // OPS sees only OPS + GLOBAL
   const notifications = await prisma.notification.findMany({
-    where: { scope: { in: scopes } },
+    where: { scope: { in: ['OPS', 'GLOBAL'] } },
     orderBy: { createdAt: 'desc' },
     take: 50,
   });
-
   return ok(res, { notifications });
 }
 

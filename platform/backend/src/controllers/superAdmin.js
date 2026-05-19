@@ -132,8 +132,8 @@ export async function fullAuditLogs(req, res) {
   const [logs, total] = await Promise.all([
     prisma.auditLog.findMany({
       include: {
-        actor: { select: { htpId: true, email: true, role: true } },
-        targetUser: { select: { htpId: true, email: true } },
+        actor: { select: { htpId: true, email: true, role: true, profile: { select: { fullName: true } } } },
+        targetUser: { select: { htpId: true, email: true, profile: { select: { fullName: true } } } },
       },
       orderBy: { createdAt: 'desc' },
       skip: (Number(page) - 1) * Number(limit),
@@ -143,4 +143,27 @@ export async function fullAuditLogs(req, res) {
   ]);
 
   return ok(res, { logs }, null, { page: Number(page), limit: Number(limit), total });
+}
+
+// ─── Notification Reset ───────────────────────────────────────────────────────
+export async function resetNotifications(req, res) {
+  if (req.body.confirmPhrase !== 'RESET HTP PLATFORM') {
+    return fail(res, 400, 'INVALID_CONFIRM', 'Confirmation phrase does not match');
+  }
+
+  logger.warn('Notification reset initiated', { adminId: req.user.id, ip: req.ip });
+
+  const { count } = await prisma.notification.deleteMany({});
+
+  await audit({
+    actorId: req.user.id,
+    action: 'DELETE',
+    resource: 'notifications',
+    metadata: { type: 'notification_reset', count },
+    req,
+  });
+
+  logger.warn('Notification reset completed', { count, adminId: req.user.id });
+
+  return ok(res, { cleared: count });
 }

@@ -405,6 +405,12 @@ function AuditTab({ user }) {
             <span className="text-xs text-muted">{new Date(log.createdAt).toLocaleString()}</span>
             <span className="font-pixel text-xs text-purple-2">{log.action}</span>
           </div>
+          <div className="flex items-center gap-2 flex-wrap text-xs">
+            <span className="text-purple">{log.actor?.profile?.fullName || log.actor?.htpId || 'system'}</span>
+            {log.targetUser && log.targetUser.htpId !== log.actor?.htpId && (
+              <span className="text-muted">→ {log.targetUser.profile?.fullName || log.targetUser.htpId}</span>
+            )}
+          </div>
           <span className="text-xs text-muted">{log.resource}{log.resourceId ? ` · ${log.resourceId.slice(0, 8)}` : ''}</span>
           {log.metadata && (
             <span className="text-xs text-muted truncate">{JSON.stringify(log.metadata).slice(0, 80)}</span>

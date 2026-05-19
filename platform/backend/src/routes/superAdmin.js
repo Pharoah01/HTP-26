@@ -37,6 +37,12 @@ router.post('/cache-purge',
 // ─── RBAC Management ─────────────────────────────────────────────────────────
 router.get('/roles', superCtrl.listRoles);
 
+// ─── Notification Reset (separate from platform reset) ───────────────────────
+router.post('/notifications/reset',
+  validate(z.object({ confirmPhrase: z.string() })),
+  superCtrl.resetNotifications
+);
+
 // ─── System Audit Logs (all, unfiltered) ─────────────────────────────────────
 router.get('/audit-logs', superCtrl.fullAuditLogs);
 

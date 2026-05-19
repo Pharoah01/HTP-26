@@ -301,6 +301,17 @@ pm2 reload cyberweek-api --update-env
 
 > **Note on `.env` changes:** nodemon (dev) and PM2 (prod) do not automatically reload when `.env` is modified. Always use `pm2 reload ... --update-env` in production, or kill and restart nodemon in development, after any `.env` change.
 
+### Post-deploy: Promote Super Admin
+
+After first deployment, promote your account to SUPER_ADMIN:
+
+```bash
+cd /app/backend
+node src/utils/promoteSuperAdmin.js your-email@gmail.com
+```
+
+This is required for: role management, platform reset, registration approval, user deactivation, and all `/super-admin/*` routes.
+
 ---
 
 ## 11. Monitoring

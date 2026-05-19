@@ -28,6 +28,13 @@ const RESET_TYPES = [
     preserves: 'ADMIN users, OWASPHTP26 users, Event definitions, Uploaded assets',
     deletes: 'ALL participant users, Profiles, Sessions, Registrations, Teams, Team members, Team invites, Attendance, QR tokens, Replacements, Certificates, Email logs, Incidents, Related audit logs, All Redis cache',
   },
+  {
+    id: 'NOTIFICATION_RESET',
+    title: 'Notification Reset',
+    description: 'Clear all notifications (operational + participant). Does not affect any other data.',
+    preserves: 'All users, Registrations, Teams, Attendance, Events, Everything else',
+    deletes: 'All notifications (operational alerts, participant notifications, system events)',
+  },
 ];
 
 export default function AdminReset() {
@@ -45,12 +52,14 @@ export default function AdminReset() {
 
     setLoading(true);
     try {
-      const res = await superAdminApi.reset({
-        type: selectedType.id,
-        confirmPhrase: confirmInput,
-      });
+      let res;
+      if (selectedType.id === 'NOTIFICATION_RESET') {
+        res = await superAdminApi.resetNotifications({ confirmPhrase: confirmInput });
+      } else {
+        res = await superAdminApi.reset({ type: selectedType.id, confirmPhrase: confirmInput });
+      }
       setResult(res.data.data);
-      addToast('Platform reset executed successfully', 'success');
+      addToast('Reset executed successfully', 'success');
     } catch (err) {
       const msg = err.response?.data?.error?.message || 'Reset failed';
       addToast(msg, 'error');

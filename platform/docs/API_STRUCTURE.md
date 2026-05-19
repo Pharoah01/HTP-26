@@ -131,11 +131,11 @@ htpqr://<qrId>
 | Method | Endpoint | Role | Description |
 |--------|----------|------|-------------|
 | GET | `/admin/users` | ADMIN | All users (search, filter, paginated 30/page) |
-| GET | `/admin/users/:id` | ADMIN | User detail |
-| PATCH | `/admin/users/:id/role` | ADMIN | Assign role |
-| PATCH | `/admin/users/:id/deactivate` | ADMIN | Deactivate user |
-| PATCH | `/admin/users/:id/reactivate` | ADMIN | Reactivate deactivated user |
-| GET | `/admin/audit-logs` | ADMIN | Audit logs (filterable by action + resource, paginated 50/page) |
+| GET | `/admin/users/:id` | ADMIN | User detail (includes audit logs with actor/target names) |
+| PATCH | `/admin/users/:id/role` | SUPER_ADMIN | Assign role (SUPER_ADMIN only) |
+| PATCH | `/admin/users/:id/deactivate` | SUPER_ADMIN | Deactivate user (SUPER_ADMIN only) |
+| PATCH | `/admin/users/:id/reactivate` | SUPER_ADMIN | Reactivate deactivated user (SUPER_ADMIN only) |
+| GET | `/admin/audit-logs` | ADMIN | Audit logs (filterable, includes actor/target fullName) |
 | GET | `/admin/metrics` | ADMIN | Dashboard metrics |
 | GET | `/admin/incidents` | ADMIN | All incidents |
 | PATCH | `/admin/incidents/:id/resolve` | ADMIN | Resolve incident |
@@ -143,6 +143,20 @@ htpqr://<qrId>
 | PATCH | `/admin/certificates/:id/revoke` | ADMIN | Revoke certificate |
 | GET | `/admin/certificates` | ADMIN | List certificates |
 | GET | `/admin/email-logs` | ADMIN | Email log viewer (filter by type/status/search, paginated 50/page) |
+| GET | `/admin/notifications` | ADMIN | Notifications (role-scoped: SUPER_ADMIN sees all, ADMIN sees OPS+ADMIN+GLOBAL, OPS sees OPS+GLOBAL) |
+| PATCH | `/admin/notifications/read` | ADMIN | Mark notifications as read |
+
+## Super Admin (SUPER_ADMIN only)
+
+| Method | Endpoint | Role | Description |
+|--------|----------|------|-------------|
+| GET | `/super-admin/health` | SUPER_ADMIN | Platform health (DB stats, Redis status, role distribution, uptime) |
+| POST | `/super-admin/force-logout` | SUPER_ADMIN | Revoke all sessions + clear Redis session keys |
+| POST | `/super-admin/cache-purge` | SUPER_ADMIN | Clear all `htp:*` Redis keys |
+| GET | `/super-admin/roles` | SUPER_ADMIN | RBAC overview (counts + user lists per role) |
+| GET | `/super-admin/audit-logs` | SUPER_ADMIN | Full unfiltered forensic audit logs (includes fullName) |
+| POST | `/super-admin/reset` | SUPER_ADMIN | Platform reset (3 levels: PARTICIPANT, OPERATIONAL, FULL_EVENT) |
+| POST | `/super-admin/reset-notifications` | SUPER_ADMIN | Clear all notifications |
 
 ## Operational (OWASPHTP26 — displayed as "Mods")
 

@@ -83,6 +83,7 @@ export const superAdminApi = {
   health: () => api.get('/super-admin/health'),
   forceLogout: (data) => api.post('/super-admin/force-logout', data),
   cachePurge: (data) => api.post('/super-admin/cache-purge', data),
+  resetNotifications: (data) => api.post('/super-admin/notifications/reset', data),
   roles: () => api.get('/super-admin/roles'),
   auditLogs: (params) => api.get('/super-admin/audit-logs', { params }),
 };
