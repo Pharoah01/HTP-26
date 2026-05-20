@@ -69,7 +69,7 @@ export default function SponsorsPage() {
         </div>
 
         <div
-          className="card scanline relative flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-8 p-5 sm:p-8 md:p-10 border-purple"
+          className="card scanline relative flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-8 p-5 sm:p-8 md:p-10 border-purple group"
           style={{ boxShadow: '0 0 60px rgba(111,53,255,0.2), inset 0 0 0 1px rgba(111,53,255,0.15)' }}
         >
           <span className="frame-corner frame-tl" aria-hidden="true" />
@@ -83,7 +83,7 @@ export default function SponsorsPage() {
               src={TITLE_SPONSOR.logoUrl}
               alt={TITLE_SPONSOR.name}
               draggable="false"
-              className="max-h-16 sm:max-h-20 max-w-[200px] object-contain"
+              className="max-h-16 sm:max-h-20 max-w-[200px] object-contain brightness-0 invert transition-all duration-300 group-hover:brightness-100 group-hover:invert-0"
             />
           </div>
 

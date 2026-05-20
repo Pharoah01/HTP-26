@@ -122,8 +122,8 @@ pm2 save
 ## 5. Nginx Setup
 
 ```bash
-sudo cp infra/nginx/api.conf /etc/nginx/sites-available/cyberweek-api
-sudo ln -s /etc/nginx/sites-available/cyberweek-api /etc/nginx/sites-enabled/
+sudo cp infra/nginx/api.conf /etc/nginx/sites-available/hacktheplanet-api
+sudo ln -s /etc/nginx/sites-available/hacktheplanet-api /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
 ```
@@ -172,7 +172,7 @@ SERVE_FRONTEND=true
 # Kill the running process, then:
 npm run dev   # development
 # or
-pm2 reload cyberweek-api --update-env   # production
+pm2 reload htp-api --update-env   # production
 ```
 
 Confirm it worked — the startup log must show:
@@ -239,8 +239,8 @@ All sent emails are logged to the `EmailLog` database table and viewable at `/ad
 ## 6. SSL (Cloudflare Origin Certificate)
 
 1. In Cloudflare dashboard → SSL/TLS → Origin Server → Create Certificate
-2. Save cert to `/etc/ssl/cyberweek/origin.pem`
-3. Save key to `/etc/ssl/cyberweek/origin.key`
+2. Save cert to `/etc/ssl/cloudflare/origin.pem`
+3. Save key to `/etc/ssl/cloudflare/origin.key`
 4. Set SSL mode to **Full (Strict)** in Cloudflare
 
 ---
@@ -279,7 +279,7 @@ Or connect GitHub repo in Netlify dashboard with:
 ## 9. Cloudflare Setup
 
 1. Add domain → point nameservers to Cloudflare
-2. DNS: `api.cyberweek.example.com` → EC2 Elastic IP (Proxied)
+2. DNS: `hacktheplanet.in.net` → EC2 Elastic IP (Proxied)
 3. WAF: Enable managed rules
 4. Rate limiting: 100 req/min per IP on `/api/*`
 5. Turnstile: Create widget → copy site key + secret key to env vars
@@ -296,7 +296,7 @@ npm ci --omit=dev
 npx prisma migrate deploy
 # If any users have sequential HTP-IDs from before the 2026-05-17 migration:
 # node src/utils/migrateHtpIds.js
-pm2 reload cyberweek-api --update-env
+pm2 reload htp-api --update-env
 ```
 
 > **Note on `.env` changes:** nodemon (dev) and PM2 (prod) do not automatically reload when `.env` is modified. Always use `pm2 reload ... --update-env` in production, or kill and restart nodemon in development, after any `.env` change.
@@ -318,7 +318,7 @@ This is required for: role management, platform reset, registration approval, us
 
 ```bash
 pm2 monit              # real-time process monitor
-pm2 logs cyberweek-api # tail logs
+pm2 logs htp-api # tail logs
 sudo tail -f /var/log/nginx/error.log
 ```
 
@@ -328,7 +328,7 @@ sudo tail -f /var/log/nginx/error.log
 
 ```bash
 # PostgreSQL daily backup (add to cron)
-pg_dump -U cyberweek cyberweek_prod | gzip > /backups/db_$(date +%Y%m%d).sql.gz
+pg_dump -U htp_user hacktheplanet_prod | gzip > /backups/db_$(date +%Y%m%d).sql.gz
 
 # Cron: 0 2 * * * /usr/bin/pg_dump ...
 ```

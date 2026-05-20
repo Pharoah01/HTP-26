@@ -1,4 +1,4 @@
-# RBAC Matrix — Cyber Week Platform
+# RBAC Matrix — Hack The Planet Platform
 
 ## Roles
 

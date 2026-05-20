@@ -2,11 +2,8 @@ import { prisma } from '../config/db.js';
 import { ok, created, notFound, conflict, forbidden } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { validateTeamName, normalizeTeamName } from '../utils/teamName.js';
-import {
-  sendTeamCreated,
-  sendTeamInvite,
-  sendTeamMemberJoined,
-} from '../services/email.js';
+// Email imports kept for future use if needed
+// import { sendTeamCreated, sendTeamInvite, sendTeamMemberJoined } from '../services/email.js';
 import { notifyParticipant } from '../services/notifications.js';
 
 export async function create(req, res) {
@@ -39,20 +36,7 @@ export async function create(req, res) {
   await audit({ actorId: req.user.id, action: 'CREATE', resource: 'team', resourceId: team.id, req });
 
   // Send team created email
-  try {
-    const [user, eventFull] = await Promise.all([
-      prisma.user.findUnique({ where: { id: req.user.id }, select: { email: true, profile: { select: { fullName: true } } } }),
-      prisma.event.findUnique({ where: { id: eventId }, select: { name: true } }),
-    ]);
-    sendTeamCreated(user.email, {
-      leaderName: user.profile?.fullName || user.email,
-      teamName: team.name,
-      eventName: eventFull.name,
-      inviteCode: team.inviteCode,
-      frontendUrl: process.env.FRONTEND_URL,
-    }, req.user.id);
-  } catch { /* ignore */ }
-
+  // Team created — notification only, no email
   return created(res, { team });
 }
 
@@ -156,21 +140,7 @@ export async function invite(req, res) {
     },
   });
 
-  // Send invite email
-  try {
-    const sender = await prisma.user.findUnique({ where: { id: req.user.id }, select: { profile: { select: { fullName: true } } } });
-    sendTeamInvite(receiver.email, {
-      receiverName: receiver.profile?.fullName || receiver.htpId,
-      senderName: sender.profile?.fullName || 'Team Leader',
-      teamName: team.name,
-      eventName: team.event.name,
-      inviteCode: team.inviteCode,
-      frontendUrl: process.env.FRONTEND_URL,
-      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }),
-    }, receiver.id);
-  } catch { /* ignore */ }
-
-  // Notify the invited participant
+  // Notify the invited participant (no email — notification only)
   notifyParticipant(receiver.id, 'Team Invite Received', `You have been invited to join "${team.name}" for ${team.event.name}`, 'team', { teamId: team.id, inviteId: inv.id });
 
   return created(res, { invite: inv });

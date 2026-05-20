@@ -1,4 +1,4 @@
-# Cyber Week Platform — System Architecture
+# Hack The Planet Platform — System Architecture
 
 ## Overview
 
@@ -380,3 +380,83 @@ All audit log endpoints now include full user names:
 - `GET /monitor/ops-activity` — OPS activity logs include `actorName` and `targetName`
 
 Frontend displays names with HTP-ID fallback: `fullName || htpId || 'system'`
+
+## Session Management Architecture
+
+Production-grade session lifecycle with role-based policies and backend enforcement.
+
+### Token Model
+
+```
+Access Token (JWT, 15 min)
+  + Refresh Token (JWT, 24 hr, rotating)
+  + Redis Session State (triple-key validation)
+```
+
+### Redis Triple-Key Session State
+
+```
+htp:session:<id>       → userId (deleted on revocation)
+htp:session:idle:<id>  → "1" (sliding TTL — refreshed on activity)
+htp:session:abs:<id>   → "1" (fixed TTL — never refreshed)
+```
+
+Every authenticated request validates all 3 keys. Missing any → 401.
+
+### Role-Based Session Policy
+
+```
+SUPER_ADMIN:  5 min idle  / 6 hr absolute
+ADMIN:       15 min idle  / 12 hr absolute
+OWASPHTP26:  20 min idle  / 12 hr absolute
+PARTICIPANT: 45 min idle  / 24 hr absolute
+```
+
+### Refresh Token Rotation
+
+```
+Client → POST /auth/refresh (old refresh token in cookie)
+  ↓
+Backend validates:
+  1. JWT signature + expiry
+  2. Redis session state (idle + absolute + exists)
+  3. DB: token matches stored value (not reused)
+  ↓
+If valid:
+  - Invalidate old refresh token in DB
+  - Issue new refresh token + new access token
+  - Refresh idle timer in Redis
+  - Set new cookie
+  ↓
+If old token reused (theft detection):
+  - Revoke entire session immediately
+  - Audit log: refresh_token_reuse_detected
+  - Return 401
+```
+
+### Session Warning Flow
+
+```
+Idle timer approaching expiry (60s before)
+  ↓
+Frontend shows warning modal with countdown
+  ↓
+User clicks "Stay Logged In"
+  → POST /auth/refresh → resets idle timer
+  ↓
+User ignores / countdown reaches 0
+  → Auto-logout → clear tokens → redirect to /
+```
+
+### Activity Detection
+
+Backend: idle timer refreshed on every authenticated API call (`touchSession()`)
+Frontend: `mousedown`, `keydown`, `touchstart`, `scroll` events reset the UI timer
+
+### Session Endpoints
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /auth/session` | Remaining TTLs for frontend timer |
+| `GET /auth/sessions` | Active device list |
+| `POST /auth/sessions/logout-others` | Revoke all except current |

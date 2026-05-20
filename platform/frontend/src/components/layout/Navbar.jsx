@@ -25,8 +25,30 @@ function getAccountLinks(role) {
   return links;
 }
 
+// Desktop nav buttons (shown in the top bar)
+function getDesktopNavLinks(role) {
+  const links = [
+    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/teams', label: 'Teams' },
+  ];
+  if (role === 'SUPER_ADMIN') links.push({ to: '/admin', label: 'Admin' }, { to: '/ops', label: 'Mods' });
+  else if (role === 'ADMIN') links.push({ to: '/admin', label: 'Admin' }, { to: '/ops', label: 'Mods' });
+  else if (role === 'OWASPHTP26') links.push({ to: '/ops', label: 'Mods' });
+  return links;
+}
+
+// Desktop dropdown only shows Edit Profile (nav links are already buttons)
+function getDesktopDropdownLinks() {
+  return [{ to: '/profile/edit', label: 'Edit Profile' }];
+}
+
+// Mobile dropdown shows everything (no nav buttons visible)
+function getMobileDropdownLinks(role) {
+  return getAccountLinks(role);
+}
+
 // ── Avatar dropdown ───────────────────────────────────────────────────────────
-function AvatarMenu({ user, onLogout, mobile = false, onOpen }) {
+function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const location = useLocation();
@@ -55,7 +77,7 @@ function AvatarMenu({ user, onLogout, mobile = false, onOpen }) {
 
   const name = user.profile?.fullName || user.email;
   const initial = name?.[0]?.toUpperCase();
-  const accountLinks = getAccountLinks(user.role);
+  const accountLinks = links || getAccountLinks(user.role);
 
   return (
     <div ref={ref} className="relative">
@@ -169,11 +191,11 @@ export default function Navbar() {
             <div className="hidden md:flex items-center gap-2">
               {user ? (
                 <>
-                  {getAccountLinks(user.role).filter(l => l.to !== '/profile/edit').map(({ to, label }) => (
+                  {getDesktopNavLinks(user.role).map(({ to, label }) => (
                     <Link key={to} to={to} className="btn-secondary text-xs px-3 py-1.5">{label}</Link>
                   ))}
                   <NotificationBell />
-                  <AvatarMenu user={user} onLogout={handleLogout} />
+                  <AvatarMenu user={user} onLogout={handleLogout} links={getDesktopDropdownLinks()} />
                 </>
               ) : (
                 <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs px-4 py-2">
@@ -194,7 +216,7 @@ export default function Navbar() {
               </button>
               {user && <NotificationBell />}
               {user ? (
-                <AvatarMenu user={user} onLogout={handleLogout} mobile={true} onOpen={() => setMobileNavOpen(false)} />
+                <AvatarMenu user={user} onLogout={handleLogout} mobile={true} onOpen={() => setMobileNavOpen(false)} links={getMobileDropdownLinks(user.role)} />
               ) : (
                 <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs px-3 py-1.5">
                   Login

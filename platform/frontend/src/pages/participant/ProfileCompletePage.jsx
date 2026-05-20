@@ -60,13 +60,13 @@ export default function ProfileCompletePage() {
 
       <form onSubmit={handleSubmit} className="card flex flex-col gap-4">
         <Field label="Full Name" required>
-          <input className="input" value={form.fullName} onChange={(e) => set('fullName', e.target.value)} required />
+          <input className="input" value={form.fullName} onChange={(e) => set('fullName', e.target.value)} maxLength={100} required />
         </Field>
         <Field label="Phone" required>
-          <input className="input" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+91..." />
+          <input className="input" value={form.phone} onChange={(e) => set('phone', e.target.value.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="10-digit mobile" maxLength={10} inputMode="numeric" />
         </Field>
         <Field label="City">
-          <input className="input" value={form.city} onChange={(e) => set('city', e.target.value)} />
+          <input className="input" value={form.city} onChange={(e) => set('city', e.target.value)} maxLength={100} />
         </Field>
         <Field label="I am a">
           <CyberSelect
@@ -87,19 +87,19 @@ export default function ProfileCompletePage() {
               />
             </Field>
             <Field label="Department" required>
-              <input className="input" value={form.department} onChange={(e) => set('department', e.target.value)} required />
+              <input className="input" value={form.department} onChange={(e) => set('department', e.target.value)} maxLength={100} required />
             </Field>
             <Field label="College Name" required>
-              <input className="input" value={form.collegeName} onChange={(e) => set('collegeName', e.target.value)} required />
+              <input className="input" value={form.collegeName} onChange={(e) => set('collegeName', e.target.value)} maxLength={150} required />
             </Field>
           </>
         ) : (
           <>
             <Field label="Designation" required>
-              <input className="input" value={form.designation} onChange={(e) => set('designation', e.target.value)} required />
+              <input className="input" value={form.designation} onChange={(e) => set('designation', e.target.value)} maxLength={100} required />
             </Field>
             <Field label="Organization" required>
-              <input className="input" value={form.organization} onChange={(e) => set('organization', e.target.value)} required />
+              <input className="input" value={form.organization} onChange={(e) => set('organization', e.target.value)} maxLength={150} required />
             </Field>
           </>
         )}

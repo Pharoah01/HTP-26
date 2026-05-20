@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 
 const ACCESS_TTL = '15m';
-const REFRESH_TTL = '7d';
+const REFRESH_TTL = '24h';
 
 export function signAccessToken(payload) {
   return jwt.sign(payload, process.env.JWT_SECRET, {
@@ -33,12 +33,10 @@ export function verifyRefreshToken(token) {
   });
 }
 
-// Signed QR token (short-lived, event-specific)
-// Payload: sub (userId UUID), htpId, eventId, qrId, regId, qrType, ver
-// Does NOT expose: email, phone, internal metadata
+// Signed QR token (event-specific)
 export function signQrToken(payload) {
   return jwt.sign(payload, process.env.QR_SECRET, {
-    expiresIn: '30d', // valid for event duration
+    expiresIn: '30d',
     issuer: 'hacktheplanet-qr',
     audience: 'ops',
   });

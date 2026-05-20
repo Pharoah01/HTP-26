@@ -1,19 +1,30 @@
 import { verifyAccessToken } from '../utils/jwt.js';
 import { prisma } from '../config/db.js';
 import { unauthorized, forbidden } from '../utils/response.js';
+import { validateSession, touchSession } from '../controllers/auth.js';
 
 // Attach user to req if valid JWT present
 // Also accepts token via ?token= query param for SSE connections
-// (EventSource API cannot set custom headers)
 export async function authenticate(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
-    // SSE fallback: read from query param (only for /stream/* routes)
     const queryToken = req.path.startsWith('/') && req.query.token;
     const raw = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : queryToken;
     if (!raw) return unauthorized(res);
 
     const payload = verifyAccessToken(raw);
+
+    // Backend-enforced session validation via Redis
+    if (payload.sid) {
+      const sessionState = await validateSession(payload.sid);
+      if (!sessionState.valid) {
+        return unauthorized(res, `Session expired (${sessionState.reason})`);
+      }
+
+      // Touch idle timer — this API call counts as activity
+      await touchSession(payload.sid, payload.role);
+      req.sessionId = payload.sid;
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },

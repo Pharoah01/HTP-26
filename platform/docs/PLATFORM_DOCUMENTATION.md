@@ -64,15 +64,51 @@ Browser (React/Vite)
 ### Flow
 1. User clicks "Login with Google" → `GET /api/v1/auth/google`
 2. Google OAuth callback → `GET /api/v1/auth/google/callback`
-3. Backend creates/updates `User` + `Session`, issues JWT access token + HttpOnly refresh cookie
+3. Backend creates `Session` with role-based TTLs, issues JWT access token + HttpOnly refresh cookie
 4. Frontend stores access token in Zustand (persisted to localStorage)
 5. Every API request sends `Authorization: Bearer <token>`
-6. On 401, axios interceptor auto-calls `POST /auth/refresh` → rotates token
+6. On 401, axios interceptor auto-calls `POST /auth/refresh` → rotates both tokens
+7. Backend validates session state (idle + absolute + revocation) on every request via Redis
 
-### Session model
-- `Session` table stores refresh tokens with IP, user-agent, expiry
-- Logout revokes session in DB and clears cookie
-- Redis caches session state for fast validation
+### Token Model
+- **Access token:** JWT, 15-minute TTL, stateless, contains `sub`, `role`, `sid`
+- **Refresh token:** JWT, 24-hour TTL, rotating (old token invalidated on each refresh)
+- **Storage:** Refresh token in HttpOnly Secure cookie (path-restricted to `/api/v1/auth`)
+
+### Session State (Redis Triple-Key)
+- `htp:session:<id>` — session exists (userId stored). Deleted on revocation.
+- `htp:session:idle:<id>` — sliding idle timer. Refreshed on every authenticated API call.
+- `htp:session:abs:<id>` — absolute expiry. Never refreshed. Forces re-auth.
+
+### Role-Based Session Policy
+
+| Role | Idle Timeout | Absolute Max |
+|------|-------------|--------------|
+| SUPER_ADMIN | 5 minutes | 6 hours |
+| ADMIN | 15 minutes | 12 hours |
+| OWASPHTP26 | 20 minutes | 12 hours |
+| PARTICIPANT | 45 minutes | 24 hours |
+
+### Refresh Token Rotation
+- Every refresh invalidates the old token in DB and issues a new pair
+- Reuse of an old (already-rotated) token triggers immediate session revocation
+- This detects token theft — if an attacker replays a stolen refresh token after the legitimate user has already refreshed, the entire session is killed
+
+### Session Warning Modal
+- 60 seconds before idle expiry → warning modal with countdown
+- "Stay Logged In" → calls `/auth/refresh`, resets idle timer
+- Countdown reaches 0 → auto-logout, redirect to homepage
+- Activity during warning does NOT reset timer (must explicitly click button)
+
+### Session Revocation
+- Manual logout → revokes current session
+- Logout other devices → `POST /auth/sessions/logout-others`
+- Force logout all → SUPER_ADMIN via `/super-admin/force-logout`
+- User deactivation → next API call returns 401
+- Token reuse → automatic revocation + audit log
+
+### Device Tracking
+Each session stores: IP address, User-Agent, creation timestamp. Users can view active sessions via `GET /auth/sessions` and terminate others.
 
 ### Profile gate
 - New users are redirected to `/profile/complete` before accessing any participant features
@@ -793,9 +829,13 @@ Runs on server startup and every 1 hour via `setInterval`.
 
 | Token | Algorithm | Expiry | Revocation |
 |-------|-----------|--------|------------|
-| Access token | JWT (HS256), issuer + audience validated | 15 minutes | Implicit (short TTL) |
-| Refresh token | JWT (HS256), separate secret | 7 days | DB session record + Redis |
+| Access token | JWT (HS256), issuer + audience validated | 15 minutes | Implicit (short TTL) + backend session validation |
+| Refresh token | JWT (HS256), separate secret, rotating | 24 hours | DB invalidation on rotation + Redis session deletion |
 | QR token | JWT (HS256), `QR_SECRET`, issuer `hacktheplanet-qr`, audience `ops` | 30 days | Redis revocation cache (O(1)) + DB status |
+
+**Refresh token rotation:** Every refresh invalidates the old token. Reuse of a stale token → immediate session revocation (theft detection).
+
+**Backend-enforced session validation:** Every authenticated request checks 3 Redis keys (session exists + idle not expired + absolute not expired). Frontend timers are UX only — not security.
 
 **QR content (new format):** `htpqr://<qrId>` — 43 characters, opaque URI. No JWT, no UUIDs, no metadata in the QR image itself. All validation done server-side by DB lookup.
 
@@ -1501,4 +1541,172 @@ The platform governance model is now fully formalized with SUPER_ADMIN as the ab
 - SUPER_ADMIN only — not accessible to ADMIN
 - Clears Redis caches, notifications, and relevant DB tables transactionally
 - Every reset action is audit logged with metadata
+
+
+---
+
+## Changelog — 2026-05-20 (Session 6)
+
+### Production-Grade Session Management Architecture
+
+Complete rewrite of the authentication lifecycle with enterprise-grade security practices.
+
+#### Role-Based Session Policy
+
+| Role | Idle Timeout | Absolute Max Lifetime |
+|------|-------------|----------------------|
+| SUPER_ADMIN | 5 minutes | 6 hours |
+| ADMIN | 15 minutes | 12 hours |
+| OWASPHTP26 (OPS) | 20 minutes | 12 hours |
+| PARTICIPANT | 45 minutes | 24 hours |
+
+#### Backend-Enforced Session Validation (Redis Triple-Key)
+
+Every session is tracked with 3 independent Redis keys:
+
+| Key | Purpose | Behavior |
+|-----|---------|----------|
+| `htp:session:<id>` | Session exists (stores userId) | Deleted on revocation |
+| `htp:session:idle:<id>` | Sliding idle timer | Refreshed on every authenticated API call |
+| `htp:session:abs:<id>` | Absolute expiry | Never refreshed — forces re-auth |
+
+Every authenticated request validates all 3 keys. If any is missing → 401 Unauthorized.
+
+#### Rotating Refresh Tokens
+
+- Every `/auth/refresh` call invalidates the old refresh token and issues a new one
+- Old token stored in DB is overwritten — reuse of a stale token is detected
+- Token reuse triggers immediate session revocation (theft detection)
+- New access token + new refresh token issued atomically
+
+#### Session Warning Modal (Frontend)
+
+- 60 seconds before idle expiry → cyberpunk-styled warning modal appears
+- Animated countdown timer
+- "Stay Logged In" button → refreshes token, resets idle timer
+- "Logout" button or countdown reaches 0 → auto-logout, redirect to homepage
+- During warning state, background activity does NOT reset the timer
+
+#### Activity Detection
+
+Meaningful events only (not mousemove spam):
+- `mousedown` — actual clicks
+- `keydown` — actual typing
+- `touchstart` — mobile taps
+- `scroll` — page scrolling
+
+Each of these resets the idle timer both frontend (UX) and backend (via API call → `touchSession()`).
+
+#### New Auth Endpoints
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/auth/session` | AUTH | Remaining idle/absolute TTLs for frontend timer |
+| GET | `/auth/sessions` | AUTH | Active device list (IP, user-agent, timestamp) |
+| POST | `/auth/sessions/logout-others` | AUTH | Revoke all sessions except current |
+
+#### Session Revocation Support
+
+- Manual logout → revokes current session
+- Logout other devices → revokes all except current
+- Force logout all (SUPER_ADMIN) → revokes all sessions platform-wide
+- User deactivation → session rejected on next API call
+- Token reuse detection → immediate revocation
+
+#### Device Session Tracking
+
+Each session stores:
+- IP address
+- User-Agent string
+- Creation timestamp
+- Last activity (via Redis idle key TTL)
+
+Users can view active sessions via `GET /auth/sessions` and terminate others.
+
+#### Security Controls
+
+| Control | Implementation |
+|---------|---------------|
+| Token rotation | Every refresh rotates both tokens |
+| Replay prevention | Old refresh token invalidated in DB |
+| Theft detection | Reuse of old token → revoke entire session |
+| Backend enforcement | Redis validates idle + absolute on every request |
+| Sliding timeout | Idle timer refreshed on meaningful API activity |
+| Absolute cap | Forces re-auth regardless of activity |
+| Secure cookies | HttpOnly, Secure, SameSite, path-restricted |
+| Session isolation | Each device gets independent session |
+
+### Replacement Flow Fixes
+
+- Removed dead password generation (platform uses Google OAuth only)
+- Email to replacement participants now says "Login with Google" instead of sending credentials
+- Temp HTP-ID (`HTP-TEMP-XXXX`) auto-upgrades to permanent `HTP-2026-XXXX` on first Google login
+- Upgrade is audit-logged with old and new IDs
+
+### Email System Cleanup
+
+**Emails that ARE sent (essential only):**
+- Welcome (profile completion)
+- Registration Confirmed (admin approval)
+- Certificate Issued (post-event)
+- Replacement Approved (temp user instructions)
+
+**Emails REMOVED (notification-only now):**
+- Registration Cancelled → in-app notification
+- Waitlist Promoted → in-app `notifyParticipant()`
+- Team Created → nothing (user is on the page)
+- Team Invite → in-app `notifyParticipant()`
+- Team Member Joined → never called
+- Attendance Confirmed → never called
+
+### Email Template Redesign
+
+- Switched from CSS classes to inline styles (Gmail/Outlook compatible)
+- Table-based layout for cross-client rendering
+- Reusable helper functions: `card()`, `row()`, `btn()`, `note()`, `htpIdBlock()`, `badge()`
+- System font stack (Segoe UI, Roboto) for body, monospace for IDs
+- Gradient dividers, proper label/value alignment
+- No emojis in subject lines
+- Consistent dark theme matching the website
+
+### Phone Number Uniqueness
+
+- `Profile.phone` now has a `@unique` constraint in Prisma schema
+- Migration normalizes existing phones (strips `+91` prefix) and deduplicates
+- Backend validates uniqueness before save (both complete and update)
+- Returns `409 CONFLICT: "This phone number is already registered with another account"`
+
+### Input Validation (Frontend)
+
+All input fields now have proper constraints:
+- HTP-ID invite: `maxLength={15}`, auto-uppercase, `.slice(0, 15)`
+- Phone: digits only, `maxLength={10}`, `inputMode="numeric"`, strips non-numeric
+- Full Name: `maxLength={100}`
+- City: `maxLength={100}`
+- College Name: `maxLength={150}`
+- Department: `maxLength={100}`
+- Designation: `maxLength={100}`
+- Organization: `maxLength={150}`
+- Email: `maxLength={100}`, `type="email"`
+
+### Sponsors Page
+
+- Title Sponsor: CloudSEK (logo from CDN, white by default, original colors on hover)
+- Platinum Sponsor: "Coming Soon" placeholder with dashed border
+- Voucher Sponsor: TryHackMe (logo from CDN)
+- Removed all "partners" references — only 3 sponsor tiers
+- Marquee strip shows all sponsors with white→color hover effect
+
+### Homepage "How It Works" Section
+
+- 5-step visual guide placed after hero, before timeline
+- Responsive: 5 columns on desktop, 2 columns on tablet, 1 column on mobile
+- Numbered circles with dashed connector line on desktop
+- Hover effects on each step card
+
+### Navbar Fixes
+
+- Desktop avatar dropdown: only shows "Edit Profile" + "Logout" (no duplicate nav links)
+- Mobile avatar dropdown: shows full menu (Dashboard, Teams, Admin, Mods, Edit Profile, Logout)
+- Eliminates overlap between nav buttons and dropdown on large screens
 

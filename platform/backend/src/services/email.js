@@ -3,12 +3,6 @@ import { google } from 'googleapis';
 import { logger } from '../utils/logger.js';
 import { prisma } from '../config/db.js';
 
-// ── Transport ─────────────────────────────────────────────────────────────────
-// Priority order:
-//   1. Gmail API (OAuth2) — no rate limits, best deliverability, no password
-//   2. Generic SMTP       — any provider (SendGrid, Mailgun, etc.)
-//   3. Dev mode           — no transport, emails logged to DB only
-
 let _smtpTransport = null;
 
 async function buildTransport() {
@@ -74,43 +68,99 @@ function baseTemplate(content) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hack The Planet 2026</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #0a0714; color: #f4f0ff; font-family: 'Courier New', Courier, monospace; font-size: 14px; }
-    .wrapper { max-width: 600px; margin: 0 auto; padding: 32px 16px; }
-    .header { border-bottom: 2px solid #5f3ac7; padding-bottom: 20px; margin-bottom: 28px; text-align: center; }
-    .header h1 { font-size: 22px; letter-spacing: 0.1em; text-transform: uppercase; color: #9b7dff; }
-    .header p { font-size: 11px; color: #c6b8e8; margin-top: 6px; letter-spacing: 0.08em; text-transform: uppercase; }
-    .card { background: rgba(28,18,52,0.9); border: 1px solid #5f3ac7; padding: 24px; margin-bottom: 20px; }
-    .card h2 { font-size: 14px; color: #9b7dff; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
-    .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2e2350; font-size: 13px; }
-    .row:last-child { border-bottom: none; }
-    .label { color: #c6b8e8; }
-    .value { color: #f4f0ff; font-weight: bold; }
-    .badge { display: inline-block; padding: 3px 10px; border: 1px solid #6f35ff; color: #9b7dff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-    .badge-green { border-color: #22c55e; color: #22c55e; }
-    .badge-red { border-color: #ef4444; color: #ef4444; }
-    .btn { display: inline-block; padding: 12px 28px; background: #6f35ff; color: #fff; text-decoration: none; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: bold; margin-top: 16px; }
-    .note { font-size: 11px; color: #c6b8e8; border-left: 3px solid #5f3ac7; padding-left: 12px; margin-top: 16px; line-height: 1.6; }
-    .footer { text-align: center; font-size: 11px; color: #5f3ac7; margin-top: 32px; padding-top: 20px; border-top: 1px solid #2e2350; line-height: 1.8; }
-    .htpid { font-size: 18px; color: #6f35ff; letter-spacing: 0.12em; font-weight: bold; text-align: center; padding: 16px; border: 1px solid #6f35ff; margin: 16px 0; }
-  </style>
 </head>
-<body>
-  <div class="wrapper">
-    <div class="header">
-      <h1>⚡ Hack The Planet</h1>
-      <p>OWASP Student Chapter · Sathyabama Institute of Science and Technology</p>
-    </div>
-    ${content}
-    <div class="footer">
-      <p>OWASP Student Chapter · SIST</p>
-      <p>This is an automated message. Do not reply to this email.</p>
-      <p style="margin-top:8px;color:#2e2350;">© 2026 Hack The Planet. All rights reserved.</p>
-    </div>
-  </div>
+<body style="margin:0;padding:0;background:#0a0714;color:#f4f0ff;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.6;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0714;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;">
+
+          <!-- Header -->
+          <tr>
+            <td style="text-align:center;padding-bottom:32px;">
+              <h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#9b7dff;font-family:'Courier New',monospace;">HACK THE PLANET</h1>
+              <p style="margin:8px 0 0;font-size:11px;color:#7c6aad;letter-spacing:0.1em;text-transform:uppercase;">OWASP Student Chapter &middot; Sathyabama Institute</p>
+              <div style="margin-top:20px;height:1px;background:linear-gradient(to right,transparent,#5f3ac7,transparent);"></div>
+            </td>
+          </tr>
+
+          <!-- Content -->
+          <tr>
+            <td>
+              ${content}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding-top:40px;text-align:center;">
+              <div style="height:1px;background:linear-gradient(to right,transparent,#2e2350,transparent);margin-bottom:24px;"></div>
+              <p style="margin:0;font-size:11px;color:#5f3ac7;letter-spacing:0.05em;">OWASP Student Chapter &middot; SIST &middot; Chennai</p>
+              <p style="margin:6px 0 0;font-size:10px;color:#3d2a6e;">This is an automated message. Do not reply.</p>
+              <p style="margin:12px 0 0;font-size:10px;color:#2e2350;">&copy; 2026 Hack The Planet. All rights reserved.</p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`;
+}
+
+// Reusable card block
+function card(title, body) {
+  return `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;border:1px solid #2e2350;border-radius:4px;background:rgba(18,12,40,0.95);">
+    ${title ? `<tr><td style="padding:16px 20px 12px;border-bottom:1px solid #2e2350;">
+      <h2 style="margin:0;font-size:13px;font-weight:700;color:#9b7dff;text-transform:uppercase;letter-spacing:0.1em;">${title}</h2>
+    </td></tr>` : ''}
+    <tr><td style="padding:16px 20px 20px;">
+      ${body}
+    </td></tr>
+  </table>`;
+}
+
+// Reusable detail row
+function row(label, value, valueColor = '#f4f0ff') {
+  return `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
+    <tr>
+      <td style="width:120px;font-size:12px;color:#8b7ab8;vertical-align:top;padding:4px 0;">${label}</td>
+      <td style="font-size:13px;color:${valueColor};font-weight:600;vertical-align:top;padding:4px 0;">${value}</td>
+    </tr>
+  </table>`;
+}
+
+// Reusable CTA button
+function btn(text, url) {
+  return `
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:20px;">
+    <tr>
+      <td style="background:#6f35ff;border-radius:3px;">
+        <a href="${url}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:12px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;letter-spacing:0.1em;">${text}</a>
+      </td>
+    </tr>
+  </table>`;
+}
+
+// Reusable note block
+function note(text) {
+  return `<p style="margin:16px 0 0;font-size:11px;color:#8b7ab8;border-left:3px solid #5f3ac7;padding-left:12px;line-height:1.7;">${text}</p>`;
+}
+
+// Highlighted ID display
+function htpIdBlock(id) {
+  return `
+  <div style="text-align:center;padding:16px;margin:12px 0;border:1px solid #6f35ff;border-radius:3px;background:rgba(111,53,255,0.06);">
+    <span style="font-size:20px;font-weight:700;color:#6f35ff;letter-spacing:0.15em;font-family:'Courier New',monospace;">${id}</span>
+  </div>`;
+}
+
+// Status badge
+function badge(text, color = '#22c55e') {
+  return `<span style="display:inline-block;padding:4px 12px;font-size:11px;font-weight:700;color:${color};border:1px solid ${color};border-radius:2px;text-transform:uppercase;letter-spacing:0.06em;">${text}</span>`;
 }
 
 // --- Email templates ---
@@ -119,30 +169,28 @@ export const templates = {
 
   // 1. Registration confirmation + QR ticket
   registrationConfirmed({ name, htpId, eventName, eventDate, eventVenue, eventDay, format, teamName, frontendUrl }) {
-    const subject = `✓ Registration Confirmed - ${eventName} | HTP 2026`;
+    const subject = `Registration Confirmed - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Registration Confirmed</h2>
-        <p style="color:#22c55e;margin-bottom:16px;">✓ You are registered for <strong>${eventName}</strong></p>
-        <div class="row"><span class="label">Participant</span><span class="value">${name}</span></div>
-        <div class="row"><span class="label">HTP-ID</span><span class="value">${htpId}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Day</span><span class="value">${eventDay}</span></div>
-        <div class="row"><span class="label">Date</span><span class="value">${eventDate}</span></div>
-        <div class="row"><span class="label">Venue</span><span class="value">${eventVenue}</span></div>
-        <div class="row"><span class="label">Format</span><span class="value">${format}</span></div>
-        ${teamName ? `<div class="row"><span class="label">Team</span><span class="value">${teamName}</span></div>` : ''}
-      </div>
-      <div class="card">
-        <h2>Your QR Ticket</h2>
-        <p style="color:#c6b8e8;margin-bottom:12px;">Access your QR ticket from the dashboard. Present it at the event entrance for check-in.</p>
-        <a href="${frontendUrl}/dashboard" class="btn">Open Dashboard →</a>
-        <p class="note">Keep your QR ticket ready on event day. Do not share it with others. Each QR is unique to your registration.</p>
-      </div>
-      <div class="card">
-        <h2>Important</h2>
-        <p class="note">Carry your College/Institution ID card along with your QR ticket. Walk-in participation is not permitted without prior registration.</p>
-      </div>
+      ${card('Registration Confirmed', `
+        <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">Your registration for ${eventName} has been confirmed.</p>
+        ${row('Participant', name)}
+        ${row('HTP-ID', htpId, '#6f35ff')}
+        ${row('Event', eventName)}
+        ${row('Day', eventDay)}
+        ${row('Date', eventDate)}
+        ${row('Venue', eventVenue)}
+        ${row('Format', format)}
+        ${teamName ? row('Team', teamName, '#9b7dff') : ''}
+        <div style="margin-top:16px;">${badge('CONFIRMED')}</div>
+      `)}
+      ${card('Your QR Ticket', `
+        <p style="margin:0 0 4px;font-size:13px;color:#c6b8e8;">Access your QR ticket from the dashboard. Present it at the event entrance for check-in.</p>
+        ${btn('Open Dashboard', `${frontendUrl}/dashboard`)}
+        ${note('Keep your QR ticket ready on event day. Do not share it with others. Each QR is unique to your registration.')}
+      `)}
+      ${card('Important', `
+        <p style="margin:0;font-size:12px;color:#c6b8e8;line-height:1.7;">Carry your College/Institution ID card along with your QR ticket. Walk-in participation is not permitted without prior registration.</p>
+      `)}
     `);
     return { subject, html };
   },
@@ -151,35 +199,33 @@ export const templates = {
   registrationCancelled({ name, htpId, eventName, eventDay }) {
     const subject = `Registration Cancelled - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Registration Cancelled</h2>
-        <p style="color:#ef4444;margin-bottom:16px;">✗ Your registration for <strong>${eventName}</strong> has been cancelled.</p>
-        <div class="row"><span class="label">Participant</span><span class="value">${name}</span></div>
-        <div class="row"><span class="label">HTP-ID</span><span class="value">${htpId}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Day</span><span class="value">${eventDay}</span></div>
-        <div class="row"><span class="label">Status</span><span class="value" style="color:#ef4444;">CANCELLED</span></div>
-      </div>
-      <p class="note">If you did not request this cancellation, please contact the organizing team immediately at owasp@sist.sathyabama.ac.in</p>
+      ${card('Registration Cancelled', `
+        <p style="margin:0 0 16px;color:#ef4444;font-size:14px;font-weight:600;">Your registration for ${eventName} has been cancelled.</p>
+        ${row('Participant', name)}
+        ${row('HTP-ID', htpId, '#6f35ff')}
+        ${row('Event', eventName)}
+        ${row('Day', eventDay)}
+        <div style="margin-top:16px;">${badge('CANCELLED', '#ef4444')}</div>
+      `)}
+      ${note('If you did not request this cancellation, please contact the organizing team at owasp@sist.sathyabama.ac.in')}
     `);
     return { subject, html };
   },
 
   // 3. Waitlist promoted
   waitlistPromoted({ name, htpId, eventName, eventDate, eventVenue, frontendUrl }) {
-    const subject = `⚡ You're In! Waitlist Promoted - ${eventName} | HTP 2026`;
+    const subject = `You're In! Waitlist Promoted - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Waitlist Promoted - You're Confirmed!</h2>
-        <p style="color:#22c55e;margin-bottom:16px;">A slot opened up and you have been promoted from the waitlist.</p>
-        <div class="row"><span class="label">Participant</span><span class="value">${name}</span></div>
-        <div class="row"><span class="label">HTP-ID</span><span class="value">${htpId}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Date</span><span class="value">${eventDate}</span></div>
-        <div class="row"><span class="label">Venue</span><span class="value">${eventVenue}</span></div>
-        <div class="row"><span class="label">Status</span><span class="value" style="color:#22c55e;">CONFIRMED</span></div>
-      </div>
-      <a href="${frontendUrl}/dashboard" class="btn">Get Your QR Ticket →</a>
+      ${card('Waitlist Promoted', `
+        <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">A slot opened up and you have been promoted from the waitlist.</p>
+        ${row('Participant', name)}
+        ${row('HTP-ID', htpId, '#6f35ff')}
+        ${row('Event', eventName)}
+        ${row('Date', eventDate)}
+        ${row('Venue', eventVenue)}
+        <div style="margin-top:16px;">${badge('CONFIRMED')}</div>
+        ${btn('Get Your QR Ticket', `${frontendUrl}/dashboard`)}
+      `)}
     `);
     return { subject, html };
   },
@@ -188,21 +234,19 @@ export const templates = {
   teamInvite({ receiverName, senderName, teamName, eventName, inviteCode, frontendUrl, expiresAt }) {
     const subject = `Team Invite: Join "${teamName}" for ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Team Invitation</h2>
-        <p style="margin-bottom:16px;color:#c6b8e8;"><strong style="color:#9b7dff;">${senderName}</strong> has invited you to join their team.</p>
-        <div class="row"><span class="label">Team</span><span class="value">${teamName}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Invited By</span><span class="value">${senderName}</span></div>
-        <div class="row"><span class="label">Expires</span><span class="value">${expiresAt}</span></div>
-      </div>
-      <div class="card">
-        <h2>Invite Code</h2>
-        <div class="htpid">${inviteCode}</div>
-        <p style="color:#c6b8e8;font-size:12px;">Use this code on the Teams page, or click the button below to respond.</p>
-        <a href="${frontendUrl}/teams" class="btn">Respond to Invite →</a>
-      </div>
-      <p class="note">This invite expires on ${expiresAt}. If you did not expect this invite, you can safely ignore this email.</p>
+      ${card('Team Invitation', `
+        <p style="margin:0 0 16px;font-size:13px;color:#c6b8e8;"><strong style="color:#9b7dff;">${senderName}</strong> has invited you to join their team.</p>
+        ${row('Team', teamName, '#9b7dff')}
+        ${row('Event', eventName)}
+        ${row('Invited By', senderName)}
+        ${row('Expires', expiresAt)}
+      `)}
+      ${card('Invite Code', `
+        ${htpIdBlock(inviteCode)}
+        <p style="margin:0;font-size:12px;color:#c6b8e8;text-align:center;">Use this code on the Teams page, or click below to respond.</p>
+        ${btn('Respond to Invite', `${frontendUrl}/teams`)}
+      `)}
+      ${note(`This invite expires on ${expiresAt}. If you did not expect this, you can safely ignore this email.`)}
     `);
     return { subject, html };
   },
@@ -211,19 +255,18 @@ export const templates = {
   teamCreated({ leaderName, teamName, eventName, inviteCode, frontendUrl }) {
     const subject = `Team Created: "${teamName}" | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Team Created Successfully</h2>
-        <div class="row"><span class="label">Team Name</span><span class="value">${teamName}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Leader</span><span class="value">${leaderName}</span></div>
-      </div>
-      <div class="card">
-        <h2>Invite Code — Share with Teammates</h2>
-        <div class="htpid">${inviteCode}</div>
-        <p style="color:#c6b8e8;font-size:12px;">Share this code with your teammates so they can join your team.</p>
-        <a href="${frontendUrl}/teams" class="btn">Manage Team →</a>
-      </div>
-      <p class="note">Remember to register your team for the event after all members have joined.</p>
+      ${card('Team Created', `
+        <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">Your team has been created successfully.</p>
+        ${row('Team Name', teamName, '#9b7dff')}
+        ${row('Event', eventName)}
+        ${row('Leader', leaderName)}
+      `)}
+      ${card('Invite Code — Share with Teammates', `
+        ${htpIdBlock(inviteCode)}
+        <p style="margin:0;font-size:12px;color:#c6b8e8;text-align:center;">Share this code with your teammates so they can join.</p>
+        ${btn('Manage Team', `${frontendUrl}/teams`)}
+      `)}
+      ${note('Remember to register your team for the event after all members have joined.')}
     `);
     return { subject, html };
   },
@@ -232,50 +275,47 @@ export const templates = {
   teamMemberJoined({ leaderName, memberName, teamName, eventName, currentSize, maxSize }) {
     const subject = `New Member Joined "${teamName}" | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Team Update</h2>
-        <p style="color:#22c55e;margin-bottom:16px;">✓ <strong>${memberName}</strong> has joined your team.</p>
-        <div class="row"><span class="label">Team</span><span class="value">${teamName}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Members</span><span class="value">${currentSize} / ${maxSize}</span></div>
-      </div>
+      ${card('Team Update', `
+        <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">${memberName} has joined your team.</p>
+        ${row('Team', teamName, '#9b7dff')}
+        ${row('Event', eventName)}
+        ${row('Members', `${currentSize} / ${maxSize}`)}
+      `)}
     `);
     return { subject, html };
   },
 
   // 7. Attendance confirmed (check-in)
   attendanceConfirmed({ name, htpId, eventName, eventDay, checkedInAt }) {
-    const subject = `✓ Checked In - ${eventName} | HTP 2026`;
+    const subject = `Checked In - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Attendance Confirmed</h2>
-        <p style="color:#22c55e;margin-bottom:16px;">✓ Your attendance has been marked for <strong>${eventName}</strong>.</p>
-        <div class="row"><span class="label">Participant</span><span class="value">${name}</span></div>
-        <div class="row"><span class="label">HTP-ID</span><span class="value">${htpId}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Day</span><span class="value">${eventDay}</span></div>
-        <div class="row"><span class="label">Checked In At</span><span class="value">${checkedInAt}</span></div>
-        <div class="row"><span class="label">Status</span><span class="value" style="color:#22c55e;">PRESENT</span></div>
-      </div>
-      <p class="note">Thank you for participating in Hack The Planet 2026. Your attendance has been recorded.</p>
+      ${card('Attendance Confirmed', `
+        <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">Your attendance has been marked for ${eventName}.</p>
+        ${row('Participant', name)}
+        ${row('HTP-ID', htpId, '#6f35ff')}
+        ${row('Event', eventName)}
+        ${row('Day', eventDay)}
+        ${row('Checked In', checkedInAt)}
+        <div style="margin-top:16px;">${badge('PRESENT')}</div>
+      `)}
+      ${note('Thank you for participating in Hack The Planet 2026.')}
     `);
     return { subject, html };
   },
 
   // 8. Certificate issued
   certificateIssued({ name, htpId, eventName, certNumber, issuedAt }) {
-    const subject = `🏆 Certificate Issued - ${eventName} | HTP 2026`;
+    const subject = `Certificate Issued - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Certificate of Participation</h2>
-        <p style="color:#9b7dff;margin-bottom:16px;">Congratulations on completing <strong>${eventName}</strong>!</p>
-        <div class="row"><span class="label">Participant</span><span class="value">${name}</span></div>
-        <div class="row"><span class="label">HTP-ID</span><span class="value">${htpId}</span></div>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Certificate No.</span><span class="value">${certNumber}</span></div>
-        <div class="row"><span class="label">Issued On</span><span class="value">${issuedAt}</span></div>
-      </div>
-      <p class="note">Your certificate will be delivered within 5 days of event completion. Certificate number: <strong>${certNumber}</strong></p>
+      ${card('Certificate of Participation', `
+        <p style="margin:0 0 16px;color:#9b7dff;font-size:14px;font-weight:600;">Congratulations on completing ${eventName}!</p>
+        ${row('Participant', name)}
+        ${row('HTP-ID', htpId, '#6f35ff')}
+        ${row('Event', eventName)}
+        ${row('Certificate No.', certNumber, '#9b7dff')}
+        ${row('Issued On', issuedAt)}
+      `)}
+      ${note('Your certificate will be delivered within 5 days of event completion. Keep your certificate number safe for verification.')}
     `);
     return { subject, html };
   },
@@ -284,37 +324,38 @@ export const templates = {
   replacementApproved({ name, htpId, eventName, eventDay, tempHtpId }) {
     const subject = `Replacement Approved - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Replacement Request Approved</h2>
-        <p style="color:#22c55e;margin-bottom:16px;">Your replacement request has been approved.</p>
-        <div class="row"><span class="label">Event</span><span class="value">${eventName}</span></div>
-        <div class="row"><span class="label">Day</span><span class="value">${eventDay}</span></div>
-        ${tempHtpId ? `<div class="row"><span class="label">Temp HTP-ID</span><span class="value" style="color:#6f35ff;">${tempHtpId}</span></div>` : ''}
-        <div class="row"><span class="label">Status</span><span class="value" style="color:#22c55e;">APPROVED</span></div>
-      </div>
-      <p class="note">Please report to the registration desk on event day with this approval and a valid ID.</p>
+      ${card('Replacement Approved', `
+        <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">You have been approved as a replacement participant.</p>
+        ${row('Event', eventName)}
+        ${row('Day', eventDay)}
+        ${tempHtpId ? row('Temp HTP-ID', tempHtpId, '#6f35ff') : ''}
+        <div style="margin-top:16px;">${badge('APPROVED')}</div>
+      `)}
+      ${card('Next Steps', `
+        <p style="margin:0;font-size:12px;color:#c6b8e8;line-height:1.7;">Login with Google using your email address. Your temporary ID will be upgraded to a permanent one automatically on first login.</p>
+        <p style="margin:12px 0 0;font-size:12px;color:#c6b8e8;line-height:1.7;">Report to the registration desk on event day with a valid ID.</p>
+      `)}
     `);
     return { subject, html };
   },
 
   // 10. Welcome / profile complete
   welcome({ name, htpId, frontendUrl }) {
-    const subject = `Welcome to Hack The Planet 2026 - ${htpId}`;
+    const subject = `Welcome to Hack The Planet 2026`;
     const html = baseTemplate(`
-      <div class="card">
-        <h2>Welcome to Hack The Planet 2026</h2>
-        <p style="color:#c6b8e8;margin-bottom:16px;">Your profile is complete. You can now register for events.</p>
-        <div class="htpid">${htpId}</div>
-        <p style="color:#c6b8e8;font-size:12px;text-align:center;">This is your unique participant ID. Keep it safe.</p>
-      </div>
-      <div class="card">
-        <h2>Next Steps</h2>
-        <div class="row"><span class="label">1.</span><span class="value">Browse events and register</span></div>
-        <div class="row"><span class="label">2.</span><span class="value">Create or join a team (for team events)</span></div>
-        <div class="row"><span class="label">3.</span><span class="value">Get your QR ticket from the dashboard</span></div>
-        <div class="row"><span class="label">4.</span><span class="value">Present QR at event entrance</span></div>
-      </div>
-      <a href="${frontendUrl}/events" class="btn">Browse Events →</a>
+      ${card('Welcome to Hack The Planet', `
+        <p style="margin:0 0 16px;font-size:14px;color:#c6b8e8;">Hi <strong style="color:#f4f0ff;">${name}</strong>, your profile is complete. You can now register for events.</p>
+        <p style="margin:0 0 8px;font-size:11px;color:#8b7ab8;text-transform:uppercase;letter-spacing:0.08em;text-align:center;">Your Participant ID</p>
+        ${htpIdBlock(htpId)}
+        <p style="margin:0;font-size:11px;color:#8b7ab8;text-align:center;">Keep this ID safe. You will need it at the event.</p>
+      `)}
+      ${card('Next Steps', `
+        ${row('1', 'Browse events and register')}
+        ${row('2', 'Create or join a team (for team events)')}
+        ${row('3', 'Get your QR ticket from the dashboard')}
+        ${row('4', 'Present QR at event entrance')}
+        ${btn('Browse Events', `${frontendUrl}/events`)}
+      `)}
     `);
     return { subject, html };
   },

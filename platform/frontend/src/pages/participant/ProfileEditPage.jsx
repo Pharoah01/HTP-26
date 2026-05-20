@@ -98,8 +98,10 @@ export default function ProfileEditPage() {
           <input
             className="input text-sm"
             value={form.phone}
-            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            placeholder="+91 9XXXXXXXXX"
+            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/[^0-9]/g, '').slice(0, 10) }))}
+            placeholder="10-digit mobile"
+            maxLength={10}
+            inputMode="numeric"
             required
           />
         </Field>
@@ -110,6 +112,7 @@ export default function ProfileEditPage() {
             value={form.city}
             onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
             placeholder="Chennai"
+            maxLength={100}
             required
           />
         </Field>
@@ -122,6 +125,7 @@ export default function ProfileEditPage() {
                 value={form.collegeName}
                 onChange={(e) => setForm((f) => ({ ...f, collegeName: e.target.value }))}
                 placeholder="Sathyabama Institute of Science and Technology"
+                maxLength={150}
                 required
               />
             </Field>
@@ -131,6 +135,7 @@ export default function ProfileEditPage() {
                 value={form.department}
                 onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
                 placeholder="B.E CSE"
+                maxLength={100}
                 required
               />
             </Field>
@@ -151,6 +156,7 @@ export default function ProfileEditPage() {
                 value={form.designation}
                 onChange={(e) => setForm((f) => ({ ...f, designation: e.target.value }))}
                 placeholder="Software Engineer"
+                maxLength={100}
                 required
               />
             </Field>
@@ -160,6 +166,7 @@ export default function ProfileEditPage() {
                 value={form.organization}
                 onChange={(e) => setForm((f) => ({ ...f, organization: e.target.value }))}
                 placeholder="Company / Institution"
+                maxLength={150}
                 required
               />
             </Field>

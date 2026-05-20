@@ -8,9 +8,30 @@ Base URL: `https://api.hacktheplanet.in.net/api/v1`
 |--------|----------|------|-------------|
 | GET | `/auth/google` | PUBLIC | Initiate Google OAuth |
 | GET | `/auth/google/callback` | PUBLIC | OAuth callback |
-| POST | `/auth/refresh` | AUTH | Refresh access token |
-| POST | `/auth/logout` | AUTH | Revoke session |
-| GET | `/auth/me` | AUTH | Current user info |
+| POST | `/auth/refresh` | AUTH | Refresh access token (rotating — invalidates old refresh token, issues new pair) |
+| POST | `/auth/logout` | AUTH | Revoke current session |
+| GET | `/auth/me` | AUTH | Current user info + session policy |
+| GET | `/auth/session` | AUTH | Remaining idle/absolute TTLs for frontend timer |
+| GET | `/auth/sessions` | AUTH | Active device list (IP, user-agent, timestamp, current flag) |
+| POST | `/auth/sessions/logout-others` | AUTH | Revoke all sessions except current device |
+
+### Session Policy (returned by /auth/me and /auth/refresh)
+
+```json
+{
+  "sessionPolicy": {
+    "idleTimeout": 300,
+    "absoluteExpiry": 21600,
+    "warningBefore": 60
+  }
+}
+```
+
+Values are in seconds. Role-based:
+- SUPER_ADMIN: 5 min idle / 6 hr absolute
+- ADMIN: 15 min idle / 12 hr absolute
+- OWASPHTP26: 20 min idle / 12 hr absolute
+- PARTICIPANT: 45 min idle / 24 hr absolute
 
 ## Profile
 

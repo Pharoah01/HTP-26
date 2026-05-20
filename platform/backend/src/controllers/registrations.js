@@ -4,8 +4,6 @@ import { audit } from '../services/audit.js';
 import { publish, CHANNELS } from '../services/eventBus.js';
 import {
   sendRegistrationConfirmed,
-  sendRegistrationCancelled,
-  sendWaitlistPromoted,
 } from '../services/email.js';
 import { notifySuperAdmin } from '../services/notifications.js';
 import { notifyParticipant } from '../services/notifications.js';
@@ -142,21 +140,6 @@ export async function cancel(req, res) {
   });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { status: 'CANCELLED' }, req });
 
-  // Send cancellation email
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: { email: true, htpId: true, profile: { select: { fullName: true } } },
-    });
-    const event = await prisma.event.findUnique({ where: { id: reg.eventId }, select: { name: true, day: true } });
-    sendRegistrationCancelled(user.email, {
-      name: user.profile?.fullName || user.email,
-      htpId: user.htpId,
-      eventName: event.name,
-      eventDay: event.day,
-    }, req.user.id);
-  } catch { /* ignore */ }
-
   // ── Waitlist auto-promotion ───────────────────────────────────────────────
   // After a cancellation, promote the oldest WAITLISTED registration to CONFIRMED
   // if capacity allows (team events: promote by team, individual: promote one slot)
@@ -182,25 +165,8 @@ export async function cancel(req, res) {
           });
           await audit({ actorId: null, action: 'UPDATE', resource: 'registration', resourceId: next.id, metadata: { status: 'CONFIRMED', promotedFromWaitlist: true }, req });
 
-          // Notify promoted user
-          try {
-            const promotedUser = await prisma.user.findUnique({
-              where: { id: next.userId },
-              select: { email: true, htpId: true, profile: { select: { fullName: true } } },
-            });
-            const ev = await prisma.event.findUnique({
-              where: { id: next.eventId },
-              select: { name: true, date: true, venue: true },
-            });
-            sendWaitlistPromoted(promotedUser.email, {
-              name: promotedUser.profile?.fullName || promotedUser.email,
-              htpId: promotedUser.htpId,
-              eventName: ev.name,
-              eventDate: new Date(ev.date).toLocaleDateString('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }),
-              eventVenue: ev.venue,
-              frontendUrl: process.env.FRONTEND_URL,
-            }, next.userId);
-          } catch { /* ignore */ }
+          // Waitlist promotion — notification only, no email
+          notifyParticipant(next.userId, 'Waitlist Promoted', 'A slot opened up and your registration has been confirmed.', 'registration', { registrationId: next.id });
         }
       }
     }

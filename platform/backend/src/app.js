@@ -28,6 +28,7 @@ import opsRoutes from './routes/ops.js';
 import assetRoutes from './routes/assets.js';
 import streamRoutes from './routes/stream.js';
 import monitorRoutes from './routes/monitor.js';
+import healthRoutes from './routes/health.js';
 
 const app = express();
 
@@ -136,8 +137,8 @@ app.use(passport.initialize());
 // --- Rate Limiting ---
 app.use('/api/', globalRateLimiter);
 
-// --- Health ---
-app.get('/health', (_, res) => res.json({ status: 'ok', ts: Date.now() }));
+// --- Health (no auth, no rate limit — for load balancer / monitoring) ---
+app.use('/', healthRoutes);
 
 // --- Routes ---
 app.use('/api/v1/auth', authRoutes);

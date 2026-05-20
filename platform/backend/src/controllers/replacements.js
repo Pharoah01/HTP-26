@@ -86,9 +86,6 @@ export async function approve(req, res) {
       tempHtpId = await generateTempHtpId();
 
       // Create the user account
-      const { randomBytes } = await import('crypto');
-      const tempPassword = randomBytes(8).toString('hex'); // 16-char random password
-
       user = await prisma.user.create({
         data: {
           email: req.body.replacementEmail,
@@ -119,16 +116,16 @@ export async function approve(req, res) {
         await prisma.user.update({ where: { id: user.id }, data: { profileComplete: true } });
       }
 
-      // Email the replacement participant their credentials
+      // Email the replacement participant — login via Google OAuth
       try {
         const { sendEmail } = await import('../services/email.js');
         const event = await prisma.event.findUnique({ where: { id: replacement.eventId }, select: { name: true, day: true } });
         await sendEmail({
           to: req.body.replacementEmail,
           subject: `Replacement Approved — ${event?.name || 'Event'} | HTP 2026`,
-          html: `<p>You have been approved as a replacement participant for <strong>${event?.name}</strong>.</p>
+          html: `<p>You have been approved as a replacement participant for <strong>${event?.name}</strong> (${event?.day}).</p>
                  <p>Your temporary HTP-ID: <strong>${tempHtpId}</strong></p>
-                 <p>Login with Google using this email to access the platform.</p>
+                 <p>To access the platform, login with Google using this email address (<strong>${req.body.replacementEmail}</strong>). Your temporary ID will be upgraded to a permanent one automatically on first login.</p>
                  <p>Report to the registration desk on event day with a valid ID.</p>`,
           type: 'replacement_approved',
           userId: user.id,

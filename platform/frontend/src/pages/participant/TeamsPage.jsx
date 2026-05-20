@@ -133,8 +133,9 @@ function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
               className="input text-sm flex-1 font-mono uppercase"
               placeholder="HTP-2026-XXXX"
               value={inviteHtpId}
-              onChange={(e) => setInviteHtpId(e.target.value)}
+              onChange={(e) => setInviteHtpId(e.target.value.toUpperCase().slice(0, 15))}
               onKeyDown={(e) => e.key === 'Enter' && handleInvite()}
+              maxLength={15}
             />
             <button onClick={handleInvite} disabled={inviteLoading || !inviteHtpId.trim()} className="btn-primary text-xs px-3 py-2">
               {inviteLoading ? '...' : 'Invite'}

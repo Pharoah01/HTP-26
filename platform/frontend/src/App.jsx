@@ -2,6 +2,8 @@ import { Routes, Route, useSearchParams, useNavigate } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { useAuthStore } from './store/authStore.js';
 import { authApi } from './api/index.js';
+import { useInactivityTimeout } from './hooks/useInactivityTimeout.js';
+import SessionWarningModal from './components/auth/SessionWarningModal.jsx';
 import RootLayout from './components/layout/RootLayout.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 
@@ -39,17 +41,31 @@ const OpsLookup = lazy(() => import('./pages/ops/OpsLookup.jsx'));
 export default function App() {
   const { login, setLoading, accessToken } = useAuthStore();
 
+  // Role-based session timeout with warning modal
+  const { showWarning, countdown, handleStayLoggedIn, handleLogout, setPolicy } = useInactivityTimeout();
+
   // Restore session on mount
   useEffect(() => {
     if (!accessToken) { setLoading(false); return; }
     authApi.me()
-      .then((r) => login(r.data.data.user, accessToken))
+      .then((r) => {
+        login(r.data.data.user, accessToken);
+        // Apply backend session policy to frontend timer
+        if (r.data.data.sessionPolicy) setPolicy(r.data.data.sessionPolicy);
+      })
       .catch(() => setLoading(false))
       .finally(() => setLoading(false));
   }, []); // eslint-disable-line
 
   return (
     <RootLayout>
+      {showWarning && (
+        <SessionWarningModal
+          countdown={countdown}
+          onStay={handleStayLoggedIn}
+          onLogout={handleLogout}
+        />
+      )}
       <Suspense fallback={<div className="skeleton h-64 mt-8" />}>
       <Routes>
         {/* Public */}

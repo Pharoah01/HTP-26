@@ -1,4 +1,4 @@
-// Prisma Schema — Cyber Week Event Management Platform
+// Prisma Schema — Hack The Planet Event Management Platform
 // PostgreSQL 15+
 
 generator client {
@@ -167,7 +167,7 @@ model Profile {
 
   // Common fields
   fullName     String
-  phone        String?
+  phone        String?   @unique
   city         String?
   avatarUrl    String?   // Google profile picture or uploaded
   userType     UserType

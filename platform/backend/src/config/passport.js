@@ -21,9 +21,27 @@ export function configurePassport(passport) {
         user = await prisma.user.findUnique({ where: { email } });
 
         if (user) {
+          // Existing user — link Google account
+          // If user has a temp HTP-ID (from replacement flow), upgrade to permanent ID
+          const updateData = { googleId: profile.id, emailVerified: true };
+          if (user.htpId && user.htpId.startsWith('HTP-TEMP-')) {
+            const permanentId = await generateHtpId();
+            updateData.htpId = permanentId;
+            logger.info('HTP-ID upgraded from temp', { oldId: user.htpId, newId: permanentId, userId: user.id });
+            await prisma.auditLog.create({
+              data: {
+                actorId: null,
+                targetUserId: user.id,
+                action: 'UPDATE',
+                resource: 'user',
+                resourceId: user.id,
+                metadata: { oldHtpId: user.htpId, newHtpId: permanentId, source: 'google_oauth_upgrade', note: 'temp_id_upgraded_to_permanent' },
+              },
+            }).catch(() => {});
+          }
           user = await prisma.user.update({
             where: { id: user.id },
-            data: { googleId: profile.id, emailVerified: true },
+            data: updateData,
           });
         } else {
           const htpId = await generateHtpId();

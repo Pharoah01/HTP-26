@@ -217,10 +217,10 @@ export function WalkInForm({ onSubmit, onCancel, loading }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="font-pixel text-xs text-purple-2 uppercase tracking-widest">Add Replacement Participant</p>
-      <input className="input text-xs py-3" placeholder="Name" value={form.name} onChange={set('name')} />
-      <input className="input text-xs py-3" placeholder="Email" value={form.email} onChange={set('email')} />
-      <input className="input text-xs py-3" placeholder="Phone Number" value={form.phone} onChange={set('phone')} />
-      <input className="input text-xs py-3" placeholder="College" value={form.college} onChange={set('college')} />
+      <input className="input text-xs py-3" placeholder="Name" value={form.name} onChange={set('name')} maxLength={100} />
+      <input className="input text-xs py-3" placeholder="Email" value={form.email} onChange={set('email')} maxLength={100} type="email" />
+      <input className="input text-xs py-3" placeholder="Phone (10 digits)" value={form.phone} onChange={(e) => setForm(f => ({ ...f, phone: e.target.value.replace(/[^0-9]/g, '').slice(0, 10) }))} maxLength={10} inputMode="numeric" />
+      <input className="input text-xs py-3" placeholder="College" value={form.college} onChange={set('college')} maxLength={150} />
       <div className="flex gap-2">
         <button onClick={() => onSubmit(form)} disabled={loading || !form.name || !form.email}
           className="btn-primary text-xs py-3 flex-1">
