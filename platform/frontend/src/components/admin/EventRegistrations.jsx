@@ -98,12 +98,25 @@ export default function EventRegistrations({ eventId, eventName }) {
                 <div key={reg.id} className="border border-border-accent rounded-sm p-3 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <p className="text-xs font-pixel truncate">{reg.user?.htpId || 'Unknown'}</p>
-                      <p className="text-xs text-muted truncate">{reg.user?.email}</p>
+                      <p className="text-xs font-pixel truncate">{reg.user?.profile?.fullName || reg.user?.htpId || 'Unknown'}</p>
+                      <p className="text-xs text-muted truncate">{reg.user?.htpId} · {reg.user?.email}</p>
                     </div>
                     <span className={`badge text-xs ${STATUS_BADGE[reg.status] || 'badge'}`}>{reg.status}</span>
                   </div>
-                  {reg.team?.name && <p className="text-xs text-purple-2">Team: {reg.team.name}</p>}
+                  {reg.team?.name && (
+                    <div className="flex flex-col gap-1">
+                      <p className="text-xs text-purple-2">Team: {reg.team.name}</p>
+                      {reg.team.members?.length > 0 && (
+                        <div className="flex flex-wrap gap-1 ml-2">
+                          {reg.team.members.map((m, i) => (
+                            <span key={i} className="text-xs text-muted bg-[#1a1230] px-2 py-0.5 rounded-sm">
+                              {m.user?.profile?.fullName || m.user?.htpId}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <p className="text-xs text-muted">{new Date(reg.registeredAt).toLocaleString()}</p>
 
                   {/* Quick actions — available for all statuses to allow re-confirmation */}

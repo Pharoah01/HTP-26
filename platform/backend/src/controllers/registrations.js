@@ -22,7 +22,7 @@ export async function register(req, res) {
 
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, isOpen: true, format: true, day: true, capacity: true, teamMinSize: true, teamMaxSize: true },
+    select: { id: true, name: true, isOpen: true, format: true, day: true, capacity: true, teamMinSize: true, teamMaxSize: true },
   });
   if (!event) return notFound(res, 'Event not found');
   if (!event.isOpen) return locked(res, 'Registration closed');
@@ -109,7 +109,7 @@ export async function register(req, res) {
   // Email is NOT sent here — registration is PENDING until admin confirms
   // Confirmation email is sent when admin approves via updateStatus()
 
-  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for event`, 'registration', { registrationId: registration.id, eventId });
+  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for ${event.name}`, 'registration', { registrationId: registration.id, eventId });
 
   return created(res, { registration });
 }
@@ -185,9 +185,9 @@ export async function listAll(req, res) {
     prisma.registration.findMany({
       where,
       include: {
-        user: { select: { htpId: true, email: true } },
+        user: { select: { htpId: true, email: true, profile: { select: { fullName: true } } } },
         event: { select: { name: true, day: true } },
-        team: { select: { name: true } },
+        team: { select: { name: true, members: { select: { user: { select: { htpId: true, profile: { select: { fullName: true } } } } } } } },
       },
       skip: (page - 1) * limit,
       take: Number(limit),

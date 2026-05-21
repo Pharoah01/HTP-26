@@ -45,11 +45,11 @@ export default function HomePage() {
         <p className="kicker">OWASP Student Chapter Presents</p>
         <h1 className="glow-title text-xl sm:text-2xl md:text-3xl">Hack The Planet</h1>
         <p className="text-muted max-w-xl text-xs sm:text-sm leading-relaxed">
-          OWASP SIST presents - HACKTHEPLANET, 5-day cyber events: Expert Talk, Masterclass, CSS Battle, CTF, and 24-Hour Hackathon.
+          5-day cybersecurity event series by OWASP SIST: Expert Talk, Masterclass, CSS Battle, Wargames CTF, and ZeroX Hackathon.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 mt-2">
-          <Link to="/events" className="btn-primary text-xs w-full sm:w-auto text-center">Open Event Directory</Link>
-          <Link to="/contact" className="btn-secondary text-xs w-full sm:w-auto text-center">Contact Team</Link>
+          <Link to="/events" className="btn-primary text-xs w-full sm:w-auto text-center">View Events</Link>
+          <Link to="/contact" className="btn-secondary text-xs w-full sm:w-auto text-center">Contact</Link>
         </div>
       </section>
 
@@ -61,7 +61,7 @@ export default function HomePage() {
           <div className="text-center">
             <p className="kicker">New Here?</p>
             <h2 className="mt-1">How It Works</h2>
-            <p className="text-muted text-xs sm:text-sm mt-2">Your journey from sign-up to event day in 5 steps.</p>
+            <p className="text-muted text-xs sm:text-sm mt-2">Sign up to event day in 5 steps.</p>
           </div>
 
           {/* Steps */}
@@ -71,11 +71,11 @@ export default function HomePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 md:gap-3">
               {[
-                { step: '01', title: 'Sign In', desc: 'Login with your Google account to get started.' },
-                { step: '02', title: 'Complete Profile', desc: 'Fill in your details — name, college, phone, department.' },
-                { step: '03', title: 'Register', desc: 'Browse events, form a team (if needed), and register.' },
-                { step: '04', title: 'Get QR Ticket', desc: 'Once approved, your QR ticket is generated automatically.' },
-                { step: '05', title: 'Show Up', desc: 'Present your QR at the venue. Get scanned, collect stickers.' },
+                { step: '01', title: 'Sign In', desc: 'Login with Google.' },
+                { step: '02', title: 'Profile', desc: 'Name, college, phone.' },
+                { step: '03', title: 'Register', desc: 'Pick events, form a team.' },
+                { step: '04', title: 'QR Ticket', desc: 'Generated after approval.' },
+                { step: '05', title: 'Show Up', desc: 'QR scan at venue.' },
               ].map((item, i) => (
                 <div key={i} className="flex flex-col items-center text-center gap-2 p-4 md:p-3 border border-border-accent bg-[rgba(14,10,30,0.6)] hover:border-purple-2 hover:bg-[rgba(111,53,255,0.04)] transition-all group relative">
                   {/* Number circle */}
@@ -123,7 +123,7 @@ export default function HomePage() {
             <div>
               <p className="kicker">Welcome back, {user.profile?.fullName?.split(' ')[0] || user.htpId}</p>
               <h2 className="mt-1">Register for Events</h2>
-              <p className="text-muted text-sm mt-1">Browse open events and secure your spot.</p>
+              <p className="text-muted text-sm mt-1">Browse events and secure your spot.</p>
             </div>
             <Link to="/events" className="btn-primary text-xs whitespace-nowrap w-full sm:w-auto text-center">
               Browse Events →
@@ -133,8 +133,8 @@ export default function HomePage() {
           <>
             <div>
               <p className="kicker">Get Early Access</p>
-              <h2 className="mt-1">Register your team now</h2>
-              <p className="text-muted text-sm mt-1">Login with Google to register for events and get schedule updates.</p>
+              <h2 className="mt-1">Join HTP 2026</h2>
+              <p className="text-muted text-sm mt-1">Login with Google to register for events and get your QR ticket.</p>
             </div>
             <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs whitespace-nowrap w-full sm:w-auto text-center">
               Login with Google

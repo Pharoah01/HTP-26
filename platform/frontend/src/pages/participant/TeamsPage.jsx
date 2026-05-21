@@ -350,7 +350,7 @@ export default function TeamsPage() {
       />
 
       <div>
-        <p className="kicker">Participant</p>
+        <p className="kicker">Teams</p>
         <h1 className="glow-title mt-1 text-2xl">My Teams</h1>
       </div>
 

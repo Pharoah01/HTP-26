@@ -84,7 +84,7 @@ export default function DashboardPage() {
               : <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-border-accent bg-surface flex items-center justify-center font-pixel text-purple shrink-0" style={{ fontSize: '0.8rem' }}>{name?.[0]?.toUpperCase() || '?'}</div>
             }
             <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-              <p className="kicker">Participant Dashboard</p>
+              <p className="kicker">Dashboard</p>
               <p className="font-pixel text-text leading-tight truncate" style={{ fontSize: '0.65rem' }}>{name}</p>
             </div>
           </div>

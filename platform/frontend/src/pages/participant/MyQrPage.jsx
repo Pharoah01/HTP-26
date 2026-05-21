@@ -131,12 +131,12 @@ export default function MyQrPage() {
             <div className="w-full card flex flex-col items-center gap-2 py-4 px-5">
               <p className="text-xs text-muted text-center">Present this QR at the event entrance</p>
               <p className="font-pixel text-purple-2 text-center" style={{ fontSize: '0.65rem' }}>{teamMeta.teamName}</p>
-              <p className="text-xs text-muted text-center">{teamMeta.memberCount} members · OPS marks each individually</p>
+              <p className="text-xs text-muted text-center">{teamMeta.memberCount} members · Each verified individually</p>
             </div>
           )}
 
           <div className="w-full border border-border-accent bg-surface p-3">
-            <p className="text-xs text-muted">Team QR — OPS scans this to load the full roster and confirm attendance for each member individually.</p>
+            <p className="text-xs text-muted">Show this at the registration desk. Each member's attendance is confirmed individually.</p>
           </div>
         </div>
       ) : (
@@ -158,6 +158,32 @@ export default function MyQrPage() {
           )}
         </div>
       )}
+
+      {/* Event Day Verification — formal clause */}
+      <div className="w-full border border-border-accent mt-2 p-4 flex flex-col gap-3">
+        <p className="font-pixel text-xs text-purple-2 uppercase tracking-widest">Event Day Verification</p>
+        <div className="flex flex-col gap-2 text-xs text-muted leading-relaxed">
+          {isTeamEvent && eventTeam ? (
+            <>
+              <p>1. Present this Team QR at the registration desk on the day of the event.</p>
+              <p>2. The registration desk will verify your team and confirm attendance for each member individually.</p>
+              <p>3. Members not physically present at the time of verification will not be marked as attended.</p>
+              <p>4. Late-arriving members may present their individual QR or be verified at the desk upon arrival.</p>
+              <p>5. If a registered member is unable to attend, a replacement may be requested at the registration desk subject to approval by the organizing committee.</p>
+              <p>6. Replacement participants must carry a valid institution ID and will be issued a temporary event credential upon approval.</p>
+              <p>7. Attendance confirmation is required for participation eligibility and certificate issuance.</p>
+            </>
+          ) : (
+            <>
+              <p>1. Present this QR at the registration desk on the day of the event.</p>
+              <p>2. Your identity and registration will be verified at the desk.</p>
+              <p>3. Attendance is confirmed only upon physical verification at the venue.</p>
+              <p>4. This QR is unique to your registration. Do not share or duplicate it.</p>
+              <p>5. Attendance confirmation is required for participation eligibility and certificate issuance.</p>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

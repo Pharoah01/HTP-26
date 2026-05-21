@@ -249,10 +249,14 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
   );
   const [saving, setSaving] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [actionLoading, setActionLoading] = useState(null);
   const [replacementTarget, setReplacementTarget] = useState(null);
   const { ops, warn, error: toastError } = useToast();
 
+  const allAlreadyPresent = d.team.members.every((m) => m.present);
+
   function toggle(userId) {
+    if (allAlreadyPresent) return; // read-only if all already present
     setMembers((prev) => prev.map((m) => m.userId === userId ? { ...m, markedPresent: !m.markedPresent } : m));
   }
 
@@ -266,6 +270,26 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
     } catch (e) {
       onError(e.response?.data?.error?.message || 'Failed to confirm attendance');
     } finally { setSaving(false); }
+  }
+
+  async function handleWristband(attendanceId, userId) {
+    setActionLoading(`wristband-${userId}`);
+    try {
+      await attendanceApi.markWristband(attendanceId);
+      setMembers((prev) => prev.map((m) => m.userId === userId ? { ...m, wristbandIssued: true } : m));
+      ops('Wristband issued');
+    } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+    finally { setActionLoading(null); }
+  }
+
+  async function handleBadge(attendanceId, userId) {
+    setActionLoading(`badge-${userId}`);
+    try {
+      await attendanceApi.markBadge(attendanceId);
+      setMembers((prev) => prev.map((m) => m.userId === userId ? { ...m, badgeIssued: true } : m));
+      ops('Stickers issued');
+    } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+    finally { setActionLoading(null); }
   }
 
   const presentCount = members.filter((m) => m.markedPresent).length;
@@ -284,42 +308,66 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
     );
   }
 
-  // ── Post-confirmation screen ────────────────────────────────────────────────
-  if (confirmed) {
+  // ── Post-confirmation screen (or all-already-present re-scan) ─────────────────
+  if (confirmed || allAlreadyPresent) {
+    const presentMembers = members.filter((m) => m.markedPresent || m.present);
+    const absentMembersPost = members.filter((m) => !m.markedPresent && !m.present);
+
     return (
       <div className="flex flex-col gap-5">
         {/* Header */}
         <div className="border-l-4 border-green-500 pl-4">
-          <p className="font-pixel text-green-400 text-sm">ATTENDANCE CONFIRMED</p>
-          <p className="text-xs text-muted mt-1">Team: {d.team.name}</p>
+          <p className="font-pixel text-green-400 text-sm">{allAlreadyPresent && !confirmed ? 'ALL PRESENT' : 'ATTENDANCE CONFIRMED'}</p>
+          <p className="text-xs text-muted mt-1">Team: {d.team.name} · {presentMembers.length}/{members.length} present</p>
         </div>
 
-        {/* Summary */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="border border-green-700 bg-green-900/10 rounded-sm p-3 text-center">
-            <p className="font-pixel text-green-400 text-lg">{presentCount}</p>
-            <p className="text-xs text-muted">Present</p>
-          </div>
-          <div className="border border-red-800/60 bg-red-900/10 rounded-sm p-3 text-center">
-            <p className="font-pixel text-red-400 text-lg">{absentCount}</p>
-            <p className="text-xs text-muted">Absent</p>
-          </div>
+        {/* Present members with wristband/stickers per member */}
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-green-400 font-pixel uppercase tracking-widest">Present</p>
+          {presentMembers.map((m) => (
+            <div key={m.userId} className="border border-green-800/40 rounded-sm p-3 bg-green-900/5 flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-xs font-pixel">{m.fullName || m.htpId}</p>
+                  <p className="text-xs text-muted">{m.htpId}</p>
+                </div>
+                {m.isLeader && <span className="badge-purple text-xs shrink-0">Leader</span>}
+              </div>
+              {m.markedBy && (
+                <p className="text-xs text-muted">Marked by: <span className="text-purple-2">{m.markedBy}</span></p>
+              )}
+              {m.markedAt && (
+                <p className="text-xs text-muted">At: {new Date(m.markedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+              )}
+              {m.attendanceId && (
+                <div className="flex gap-2 mt-1">
+                  {!m.wristbandIssued ? (
+                    <button onClick={() => handleWristband(m.attendanceId, m.userId)} disabled={actionLoading === `wristband-${m.userId}`} className="btn-primary text-xs px-3 py-1.5 flex-1">
+                      {actionLoading === `wristband-${m.userId}` ? '...' : 'Wristband'}
+                    </button>
+                  ) : <span className="text-xs text-green-400">Wristband issued</span>}
+                  {!m.badgeIssued ? (
+                    <button onClick={() => handleBadge(m.attendanceId, m.userId)} disabled={actionLoading === `badge-${m.userId}`} className="btn-secondary text-xs px-3 py-1.5 flex-1">
+                      {actionLoading === `badge-${m.userId}` ? '...' : 'Stickers'}
+                    </button>
+                  ) : <span className="text-xs text-green-400">Stickers issued</span>}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
 
         {/* Absent members — offer replacement */}
-        {absentMembers.length > 0 && (
+        {absentMembersPost.length > 0 && (
           <div className="flex flex-col gap-2">
-            <p className="text-xs text-red-400 font-pixel uppercase tracking-widest">Absent Members</p>
-            {absentMembers.map((m) => (
+            <p className="text-xs text-red-400 font-pixel uppercase tracking-widest">Absent</p>
+            {absentMembersPost.map((m) => (
               <div key={m.userId} className="flex items-center justify-between border border-red-800/40 rounded-sm p-3 bg-red-900/5">
                 <div className="flex flex-col gap-0.5">
                   <p className="text-xs font-pixel">{m.fullName || m.htpId}</p>
                   <p className="text-xs text-muted">{m.htpId}</p>
                 </div>
-                <button
-                  onClick={() => setReplacementTarget(m)}
-                  className="text-xs text-yellow-400 border border-yellow-800 px-3 py-2 rounded-sm hover:bg-yellow-900/20 transition-colors font-pixel uppercase tracking-wider"
-                >
+                <button onClick={() => setReplacementTarget(m)} className="text-xs text-yellow-400 border border-yellow-800 px-3 py-2 rounded-sm hover:bg-yellow-900/20 transition-colors font-pixel uppercase tracking-wider">
                   Replace
                 </button>
               </div>
@@ -327,7 +375,6 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
           </div>
         )}
 
-        {/* Next action */}
         <ActionBtn onClick={onNext} label="Scan Next" variant="primary" />
       </div>
     );

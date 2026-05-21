@@ -1710,3 +1710,123 @@ All input fields now have proper constraints:
 - Mobile avatar dropdown: shows full menu (Dashboard, Teams, Admin, Mods, Edit Profile, Logout)
 - Eliminates overlap between nav buttons and dropdown on large screens
 
+
+---
+
+## Changelog — 2026-05-21 (Session 7)
+
+### Event Brochure Posters
+
+- All 5 events now have poster images stored in `frontend/public/brochures/`
+- Poster URLs seeded into DB via `seed.js` (field: `event.posterUrl`)
+- Event cards on `/events` page show full poster images
+- Event detail page shows poster with `object-cover` (fills container on all screens)
+- Redis cache (`htp:events:list`) must be cleared after seeding for changes to reflect
+
+**Poster mapping:**
+| Event | File |
+|-------|------|
+| Expert Talk | `/brochures/Expert-tak.jpeg` |
+| Masterclass | `/brochures/masterclass.jpeg` |
+| CSS Battle | `/brochures/css-battle.jpeg` |
+| Wargames CTF | `/brochures/Wargames-CTF.jpeg` |
+| ZeroX Hackathon | `/brochures/Zero-X-Hackathon.jpeg` |
+
+### Event Names Updated
+
+- "24-Hour Hackathon" → **ZeroX Hackathon**
+- "CTF (Capture The Flag)" → **Wargames CTF**
+- Updated in: seed.js, EventTimeline.jsx, database
+
+### EventCard Redesign (Poster-First)
+
+- Cards now show poster only (3:4 aspect ratio, `object-cover`)
+- Category badge always visible (top-left)
+- Status badge always visible (top-right: Open/Full/Closed)
+- On hover (desktop): bottom overlay slides up with event name, date, venue, capacity, "Open Details" button
+- On mobile: overlay always visible (no hover on touch devices)
+- Poster zooms slightly on hover (`scale-105`)
+- Text shadow on event title for readability over poster
+- Keyboard accessible via `:focus-within`
+- Removed: full info panel below poster, capacity bar, RegStatusPill component
+
+### QR Token Unique Constraint Fix
+
+- `getTeamQr()` now catches P2002 (unique constraint) gracefully
+- If a QR token already exists for the registration, fetches it instead of crashing
+- No logic change — same behavior for the user, server no longer crashes
+
+### Notification Message Fix
+
+- "registered for event" → "registered for Expert Talk" (includes actual event name)
+- Added `name: true` to event select in registration controller
+
+### UI Text Professionalism Pass
+
+**Removed AI-sounding patterns:**
+- "OWASP SIST presents - HACKTHEPLANET" → "5-day cybersecurity event series by OWASP SIST"
+- "These organisations power the next generation..." → "The organisations behind Hack The Planet 2026"
+- "Your journey from sign-up to event day in 5 steps" → "Sign up to event day in 5 steps"
+- "Open Event Directory" → "View Events"
+- "Contact Team" → "Contact"
+- "Register your team now" → "Join HTP 2026"
+- Step descriptions shortened (removed verbose explanations)
+
+**Removed internal terminology from UI:**
+- "Participant Dashboard" → "Dashboard"
+- "Participant" kicker → "Teams"
+- "One-time setup" → "Account"
+- "Achievements" → "Certificates"
+- "Event Directory" → "HTP 2026"
+
+**Error messages professionalized:**
+- All participant-facing errors shortened to 2-4 words
+- No internal system details exposed
+- Examples: "Phone number already in use", "Team name taken", "Already registered", "Not authorized"
+
+### Sponsors Page
+
+- CloudSEK logo: white by default, original colors on hover (CSS `brightness-0 invert`)
+- TryHackMe logo: same treatment in marquee
+- Removed verbose marketing copy
+- Shortened benefit bullets: "Brand Exposure, Talent Access, Community Reach"
+
+### Input Validation (Frontend)
+
+- HTP-ID invite: `maxLength={15}`, auto-uppercase
+- Phone: digits only, `maxLength={10}`, `inputMode="numeric"`
+- All text fields: appropriate `maxLength` values
+- Phone uniqueness enforced (backend + DB constraint)
+
+### Navbar
+
+- Desktop dropdown: only "Edit Profile" + "Logout" (no duplicate nav links)
+- Mobile dropdown: full menu
+
+
+### Team Roster — Per-Member Wristband/Stickers + "Marked By" Attribution
+
+**Backend (`loadTeamRoster`):**
+- Each team member now includes `markedBy` (full name of OPS who marked them) and `markedAt` (timestamp)
+- Resolved by looking up `attendance.markedById` → user profile
+
+**Frontend (TeamRosterScreen):**
+
+After confirming attendance (or re-scanning when all present):
+- Per-member cards show: name, HTP-ID, "Marked by: [OPS name]", time
+- Per-member "Wristband" and "Stickers" buttons (disappear once issued)
+- Read-only when all members already present (no override, no toggle)
+- Absent members still show "Replace" button
+
+**Re-scan behavior (all present):**
+- Header shows "ALL PRESENT" instead of "ATTENDANCE CONFIRMED"
+- Toggle buttons disabled — attendance cannot be edited
+- Shows who marked each member and when
+- Wristband/stickers still issuable if not yet done
+
+**Partial team check-in:**
+- Attendance is always per-individual, never per-team
+- Present members get checked in immediately
+- Late members check in when they arrive (individual QR or lookup)
+- No team-wide blocking — present members go in, late members follow
+

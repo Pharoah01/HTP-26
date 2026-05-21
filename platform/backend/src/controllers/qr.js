@@ -66,6 +66,17 @@ async function loadTeamRoster(team, eventId) {
         prisma.attendance.findUnique({ where: { userId_eventId: { userId: m.userId, eventId } } }),
         prisma.registration.findUnique({ where: { userId_eventId: { userId: m.userId, eventId } } }),
       ]);
+
+      // Resolve who marked this member present
+      let markedByName = null;
+      if (att?.markedById) {
+        const marker = await prisma.user.findUnique({
+          where: { id: att.markedById },
+          select: { profile: { select: { fullName: true } }, htpId: true },
+        });
+        markedByName = marker?.profile?.fullName ?? marker?.htpId ?? null;
+      }
+
       return {
         userId: m.userId,
         htpId: m.user.htpId,
@@ -73,6 +84,8 @@ async function loadTeamRoster(team, eventId) {
         registrationId: reg?.id ?? null,
         attendanceId: att?.id ?? null,
         present: att?.status === 'PRESENT',
+        markedAt: att?.markedAt ?? null,
+        markedBy: markedByName,
         wristbandIssued: att?.wristbandIssued ?? false,
         badgeIssued: att?.badgeIssued ?? false,
         isLeader: m.userId === team.leaderId,
@@ -198,16 +211,24 @@ export async function getTeamQr(req, res) {
 
   // Only issue a new team QR if none exists or it's expired/revoked
   if (!qrRecord || qrRecord.status === 'EXPIRED') {
-    qrRecord = await prisma.qrToken.create({
-      data: {
-        userId: team.leaderId,
-        eventId,
-        registrationId: anyConfirmed.id,
-        token: generateTokenHash(),
-        status: 'ACTIVE',
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      },
-    });
+    try {
+      qrRecord = await prisma.qrToken.create({
+        data: {
+          userId: team.leaderId,
+          eventId,
+          registrationId: anyConfirmed.id,
+          token: generateTokenHash(),
+          status: 'ACTIVE',
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+      });
+    } catch (e) {
+      if (e.code === 'P2002') {
+        qrRecord = await prisma.qrToken.findUnique({ where: { registrationId: anyConfirmed.id } });
+      } else {
+        throw e;
+      }
+    }
   }
 
   if (qrRecord.status === 'REVOKED') {

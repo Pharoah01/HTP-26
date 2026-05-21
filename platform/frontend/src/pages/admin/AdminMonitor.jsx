@@ -777,7 +777,7 @@ function ExportTab({ events }) {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted uppercase tracking-widest font-pixel" style={{ fontSize: '0.6rem' }}>Format</label>
+          <label className="text-xs text-muted uppercase tracking-widest font-pixel" style={{ fontSize: '0.6rem' }}>Participation</label>
           <CyberSelect value={format} onChange={setFormat} options={FORMAT_OPTIONS} />
         </div>
 

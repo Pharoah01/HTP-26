@@ -1,6 +1,4 @@
-// QR Verification Sub-Screens — all 14 operational flows
-
-// ── Screen 1: Standard Verified ───────────────────────────────────────────────
+// Screen 1: Standard Verified ---
 export function VerifiedScreen({ d, onWristband, onBadge, onNext, wristbanded, badged }) {
   const time = d.markedAt
     ? new Date(d.markedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
@@ -63,7 +61,7 @@ export function VerifiedScreen({ d, onWristband, onBadge, onNext, wristbanded, b
   );
 }
 
-// ── Screen 2: Already Checked In ──────────────────────────────────────────────
+// ── Screen 2: Already Checked In 
 export function AlreadyCheckedInScreen({ d, onNext }) {
   const time = d.checkedInAt
     ? new Date(d.checkedInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
@@ -99,7 +97,7 @@ export function AlreadyCheckedInScreen({ d, onNext }) {
   );
 }
 
-// ── Screen 3: Full Team Verified ──────────────────────────────────────────────
+// Screen 3: Full Team Verified 
 export function TeamVerifiedScreen({ d, onConfirm, onWristbands, onNext, confirmed }) {
   const t = d.team;
   return (
@@ -141,7 +139,7 @@ export function TeamVerifiedScreen({ d, onConfirm, onWristbands, onNext, confirm
   );
 }
 
-// ── Screen 4: Partial Team ────────────────────────────────────────────────────
+// Screen 4: Partial Team 
 export function PartialTeamScreen({ d, onProceed, onReplacement, onEscalate, onNext }) {
   const t = d.team;
   const absent = t.members.filter(m => !m.present);
@@ -232,7 +230,7 @@ export function WalkInForm({ onSubmit, onCancel, loading }) {
   );
 }
 
-// ── Screen 8: Access Denied / Revoked ─────────────────────────────────────────
+// Screen 8: Access Denied / Revoked 
 export function DeniedScreen({ reason, onNext }) {
   const isLocked = reason?.toLowerCase().includes('locked');
   return (
@@ -251,7 +249,7 @@ export function DeniedScreen({ reason, onNext }) {
   );
 }
 
-// ── Screen 10: Team Leader Absent ─────────────────────────────────────────────
+//  Screen 10: Team Leader Absent 
 export function TeamLeaderAbsentScreen({ d, onProceed, onAssignContact, onEscalate, onNext }) {
   const t = d.team;
   const present = t.members.filter(m => m.present && !m.isLeader);
@@ -286,7 +284,7 @@ export function TeamLeaderAbsentScreen({ d, onProceed, onAssignContact, onEscala
   );
 }
 
-// ── Screen 12: Offline Mode ───────────────────────────────────────────────────
+// Screen 12: Offline Mode 
 export function OfflineScreen({ htpId, onCheckin, onQueue, onNext }) {
   return (
     <div className="flex flex-col gap-4">
@@ -310,7 +308,7 @@ export function OfflineScreen({ htpId, onCheckin, onQueue, onNext }) {
   );
 }
 
-// ── Screen 13: Duplicate Simultaneous Scan ────────────────────────────────────
+// Screen 13: Duplicate Simultaneous Scan 
 export function DuplicateScanScreen({ d, onLock, onEscalate, onIgnore }) {
   return (
     <div className="flex flex-col gap-4">
@@ -335,7 +333,7 @@ export function DuplicateScanScreen({ d, onLock, onEscalate, onIgnore }) {
   );
 }
 
-// ── Screen 14: Certificate Eligibility ───────────────────────────────────────
+// Screen 14: Certificate Eligibility 
 export function CertEligibilityScreen({ d, onGenerate, onRevoke, onNext }) {
   return (
     <div className="flex flex-col gap-4">

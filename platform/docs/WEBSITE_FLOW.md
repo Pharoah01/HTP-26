@@ -766,3 +766,28 @@ SUPER_ADMIN:
   + Platform reset + Force logout + Cache purge + Health monitoring
   + Full forensic audit + RBAC overview + Notification reset
 ```
+
+---
+
+## Addendum: Partial Team Check-In (Event Day FAQ)
+
+**Scenario:** Team of 4 arrives, only 2-3 members present. Remaining member is on the way.
+
+**Solution:** Check in whoever is here. The late member checks in when they arrive.
+
+**Flow:**
+1. Mods scan team QR → roster shows all 4 members
+2. Mods toggle present for the 2-3 who are here
+3. Confirm attendance → present members get wristbands/stickers
+4. Late member arrives later → shows individual QR or found via lookup
+5. Mods mark them present → they get their wristband/stickers
+6. Each member's attendance shows who marked them and when
+
+**Key principle:** Attendance is always individual. The team QR is a convenience for loading the roster — it never requires all members to be present simultaneously.
+
+**Re-scan after all present:**
+- Shows read-only roster with "Marked by: [OPS name]" per member
+- No override allowed from OPS scanner
+- Wristband/stickers still issuable if not yet done
+- Only admin can override attendance via `/admin/attendance`
+

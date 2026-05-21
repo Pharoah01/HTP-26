@@ -14,7 +14,7 @@ export default function CertificatesPage() {
     <div className="flex flex-col gap-6">
       <Link to="/dashboard" className="text-xs text-purple-2 hover:text-muted">← Dashboard</Link>
       <div>
-        <p className="kicker">Achievements</p>
+        <p className="kicker">Certificates</p>
         <h1 className="glow-title mt-2 text-2xl">My Certificates</h1>
       </div>
 

@@ -53,7 +53,7 @@ export default function ProfileCompletePage() {
   return (
     <div className="max-w-lg mx-auto px-3 sm:px-4 md:px-0 flex flex-col gap-6">
       <div>
-        <p className="kicker">One-time setup</p>
+        <p className="kicker">Account</p>
         <h1 className="glow-title mt-2 text-2xl">Complete Profile</h1>
         <p className="text-muted text-sm mt-1">Required before event registration.</p>
       </div>

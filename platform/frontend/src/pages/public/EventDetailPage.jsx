@@ -115,12 +115,28 @@ export default function EventDetailPage() {
     }
   }
 
+  const [showTeamConfirm, setShowTeamConfirm] = useState(false);
+  const [showIndividualConfirm, setShowIndividualConfirm] = useState(false);
+
   async function handleRegister() {
+    // For team events, show team confirmation modal first
+    if (event?.format === 'TEAM' && myTeam && !showTeamConfirm) {
+      setShowTeamConfirm(true);
+      return;
+    }
+    // For individual events, show individual confirmation modal first
+    if (event?.format === 'INDIVIDUAL' && !showIndividualConfirm && !showTeamConfirm) {
+      setShowIndividualConfirm(true);
+      return;
+    }
+
     // Hard guard — prevent any duplicate calls
     if (registeringRef.current || registering || registered) return;
     registeringRef.current = true;
     setRegistering(true);
     setError('');
+    setShowTeamConfirm(false);
+    setShowIndividualConfirm(false);
 
     try {
       const payload = { eventId: event.id };
@@ -135,7 +151,6 @@ export default function EventDetailPage() {
     } catch (e) {
       const msg = e.response?.data?.error?.message || 'Registration failed';
       setError(msg);
-      // Only show toast for non-spam errors — don't toast if already registered
       if (!msg.toLowerCase().includes('already registered')) {
         toastError(msg);
       }
@@ -169,7 +184,7 @@ export default function EventDetailPage() {
         {/* Poster */}
         <div className="border border-border-accent bg-surface overflow-hidden">
           {event.posterUrl
-            ? <img src={event.posterUrl} alt={event.name} className="w-full object-contain max-h-[400px] sm:max-h-[500px]" />
+            ? <img src={event.posterUrl} alt={event.name} className="w-full h-full object-cover" />
             : <div className="h-48 sm:h-64 flex items-center justify-center"><span className="font-pixel text-xs text-muted">{event.day}</span></div>
           }
         </div>
@@ -187,7 +202,7 @@ export default function EventDetailPage() {
             {[
               ['Date', new Date(event.date).toLocaleDateString('en-IN')],
               ['Venue', event.venue],
-              ['Format', event.format],
+              ['Participation', event.format],
               ['Capacity', event.capacity],
               ...(event.teamMinSize ? [['Team Size', `${event.teamMinSize}–${event.teamMaxSize}`]] : []),
             ].map(([k, v]) => (
@@ -325,6 +340,147 @@ export default function EventDetailPage() {
               </div>
             );
           })()}
+
+          {/* Individual Registration Confirmation Modal */}
+          {showIndividualConfirm && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={() => setShowIndividualConfirm(false)}>
+              <div
+                className="w-full max-w-sm border border-purple bg-[#0a0714] p-5 flex flex-col gap-4 max-h-[85vh] overflow-y-auto"
+                style={{ boxShadow: '0 0 40px rgba(111,53,255,0.2)' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2 className="font-pixel text-purple-2 text-xs uppercase tracking-widest text-center">Confirm Registration</h2>
+
+                {/* Event info */}
+                <div className="border border-border-accent p-3 flex flex-col gap-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Event</span>
+                    <span className="text-text">{event.name}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Date</span>
+                    <span className="text-text">{new Date(event.date).toLocaleDateString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Venue</span>
+                    <span className="text-text">{event.venue}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Participation</span>
+                    <span className="text-text">{event.format}</span>
+                  </div>
+                </div>
+
+                {/* Participant */}
+                <div className="border border-border-accent p-2 flex items-center gap-2 text-xs">
+                  <span className="text-green-400">+</span>
+                  <span className="text-text flex-1">{user?.profile?.fullName || user?.email}</span>
+                  <span className="text-muted font-mono">{user?.htpId}</span>
+                </div>
+
+                {/* Notice */}
+                <div className="border-l-2 border-purple/60 pl-3">
+                  <p className="text-xs text-muted leading-relaxed">
+                    Present your QR at the registration desk on the day of the event. Attendance is confirmed upon physical verification.
+                  </p>
+                </div>
+
+                <p className="text-xs text-purple-2 text-center">Registration will be PENDING until approved.</p>
+
+                {/* Actions */}
+                <div className="flex gap-3">
+                  <button onClick={() => setShowIndividualConfirm(false)} className="btn-secondary text-xs py-3 flex-1">
+                    Cancel
+                  </button>
+                  <button onClick={handleRegister} disabled={registering} className="btn-primary text-xs py-3 flex-1">
+                    {registering ? 'Verifying...' : 'Confirm'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Team Registration Confirmation Modal */}
+          {showTeamConfirm && myTeam && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={() => setShowTeamConfirm(false)}>
+              <div
+                className="w-full max-w-sm border border-purple bg-[#0a0714] p-5 flex flex-col gap-4 max-h-[85vh] overflow-y-auto"
+                style={{ boxShadow: '0 0 40px rgba(111,53,255,0.2)' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2 className="font-pixel text-purple-2 text-xs uppercase tracking-widest text-center">Confirm Team Registration</h2>
+
+                {/* Event + Team info */}
+                <div className="border border-border-accent p-3 flex flex-col gap-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Event</span>
+                    <span className="text-text">{event.name}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Team</span>
+                    <span className="text-purple-2">{myTeam.name}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Size</span>
+                    <span className="text-text">{myTeam.members?.length} / {event.teamMaxSize || '?'}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted">Participation</span>
+                    <span className="text-text">{event.format}</span>
+                  </div>
+                </div>
+
+                {/* Team members */}
+                <div className="flex flex-col gap-1.5">
+                  <p className="text-xs text-muted uppercase tracking-widest">Team Members</p>
+                  {myTeam.members?.map((m) => {
+                    const uid = m.user?.id || m.userId;
+                    return (
+                      <div key={uid} className="flex items-center gap-2 text-xs border border-border-accent p-2">
+                        <span className="text-green-400">+</span>
+                        <span className="text-text flex-1 truncate">{m.user?.profile?.fullName || m.user?.htpId || m.user?.email}</span>
+                        {myTeam.leaderId === uid && <span className="badge-purple text-xs shrink-0">Leader</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Validation warnings */}
+                {myTeam.members?.length < (event.teamMinSize || 1) && (
+                  <p className="text-xs text-yellow-400 border border-yellow-800/40 p-2 bg-yellow-900/10">
+                    Team below minimum size ({event.teamMinSize} required)
+                  </p>
+                )}
+
+                {/* Operational notice */}
+                <div className="border-l-2 border-purple/60 pl-3">
+                  <p className="text-xs text-muted leading-relaxed">
+                    Show this QR at the registration desk on the day of the event. Each member's attendance is confirmed individually.
+                  </p>
+                </div>
+
+                {/* Status notice */}
+                <p className="text-xs text-purple-2 text-center">Registration will be PENDING until approved.</p>
+
+                {/* Actions */}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowTeamConfirm(false)}
+                    className="btn-secondary text-xs py-3 flex-1"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleRegister}
+                    disabled={registering || myTeam.members?.length < (event.teamMinSize || 1)}
+                    className="btn-primary text-xs py-3 flex-1"
+                  >
+                    {registering ? 'Verifying...' : 'Confirm'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Register button */}
           {error && !registered && <p className="text-red-400 text-xs">{error}</p>}

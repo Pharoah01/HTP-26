@@ -78,6 +78,13 @@ export const adminApi = {
   emailLogs: (params) => api.get('/admin/email-logs', { params }),
 };
 
+export const sponsorsApi = {
+  list: () => api.get('/sponsors/admin'),
+  create: (data) => api.post('/sponsors/admin', data),
+  update: (id, data) => api.patch(`/sponsors/admin/${id}`, data),
+  remove: (id) => api.delete(`/sponsors/admin/${id}`),
+};
+
 export const superAdminApi = {
   reset: (data) => api.post('/super-admin/reset', data),
   health: () => api.get('/super-admin/health'),

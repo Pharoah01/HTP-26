@@ -18,7 +18,7 @@ const EMPTY_FORM = {
   slug:'', name:'', description:'', day:'DAY1',
   date:'', startDate:'', startTimeVal:'', endDate:'', endTimeVal:'',
   venue:'', format:'INDIVIDUAL', capacity:160, teamMinSize:'', teamMaxSize:'',
-  tags:'', rules:'',
+  tags:'', posterUrl:'', rules:'',
 };
 
 // Combine a date string (YYYY-MM-DD) and time string (HH:MM) into an ISO string
@@ -66,6 +66,7 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
         teamMinSize: initial.teamMinSize ?? '',
         teamMaxSize: initial.teamMaxSize ?? '',
         tags: (initial.tags || []).join(', '),
+        posterUrl: initial.posterUrl || '',
         rules: initial.rules ? JSON.stringify(initial.rules, null, 2) : '',
       });
     } else {
@@ -90,6 +91,7 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
       format: form.format,
       capacity: Number(form.capacity),
       tags: form.tags ? form.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
+      posterUrl: form.posterUrl.trim() || null,
     };
     if (form.format === 'TEAM') {
       payload.teamMinSize = Number(form.teamMinSize) || undefined;
@@ -154,7 +156,7 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
           <Field label="Day">
             <CyberSelect value={form.day} onChange={(v) => set('day', v)} options={DAY_OPTIONS} />
           </Field>
-          <Field label="Format">
+          <Field label="Participation">
             <CyberSelect value={form.format} onChange={(v) => set('format', v)} options={FORMAT_OPTIONS} />
           </Field>
         </div>
@@ -194,6 +196,9 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
         </div>
         <Field label="Tags (comma-separated)">
           <input className="input text-sm" value={form.tags} onChange={(e) => set('tags', e.target.value)} placeholder="ctf, security, hacking" />
+        </Field>
+        <Field label="Poster URL">
+          <input className="input text-sm" value={form.posterUrl || ''} onChange={(e) => set('posterUrl', e.target.value)} placeholder="/brochures/event-name.jpeg or https://..." />
         </Field>
         <Field label="Rules (JSON array, optional)">
           <textarea className="input text-sm font-mono resize-none" rows={3} value={form.rules}
