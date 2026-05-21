@@ -66,7 +66,7 @@ export default function DashboardPage() {
         onConfirm={confirmCancel}
         onCancel={() => setCancelTarget(null)}
         title="Cancel Registration"
-        message="Are you sure you want to cancel this registration? For team events, this cancels the entire team's registration. You can re-register later if slots are available."
+        message="Cancel this registration? For team events, this cancels the whole team. You can re-register if slots remain."
         confirmLabel="Yes, Cancel"
         cancelLabel="Keep Registration"
         variant="warning"
@@ -138,7 +138,7 @@ export default function DashboardPage() {
                   </Link>
                   {!r.attendance && isLeaderForReg(r) && (
                     <button onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
-                      Cancel Registration
+                      Cancel
                     </button>
                   )}
                 </div>
@@ -188,7 +188,7 @@ export default function DashboardPage() {
         </div>
         <div className="card flex items-start gap-3 border-purple p-4">
           <p className="text-sm text-muted">
-            Certificates are emailed <span className="text-text">5 days after each event</span>. Check your inbox.
+            Emailed <span className="text-text">5 days after each event</span>. Check your inbox.
           </p>
         </div>
       </section>

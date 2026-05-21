@@ -29,12 +29,12 @@ function CapacityBlock({ confirmed, capacity, isOpen }) {
   const barColor  = s.isFull ? 'bg-red-500'    : s.isLimited ? 'bg-yellow-400' : 'bg-green-500';
   const textColor = s.isFull ? 'text-red-400'  : s.isLimited ? 'text-yellow-400' : 'text-green-400';
   const statusLabel = s.isFull
-    ? '✗ Full'
+    ? 'Full'
     : s.isLimited
-    ? 'Few Slots Left'
+    ? 'Few Left'
     : isOpen
-    ? '✓ Open'
-    : '— Closed';
+    ? 'Open'
+    : 'Closed';
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -52,11 +52,8 @@ function CapacityBlock({ confirmed, capacity, isOpen }) {
       {/* Remaining label */}
       {!s.isFull && (
         <p className={`text-xs ${textColor}`}>
-          {s.remaining === 0 ? 'No slots remaining' : `${s.remaining} slot${s.remaining !== 1 ? 's' : ''} remaining`}
+          {s.remaining} slot{s.remaining !== 1 ? 's' : ''} left
         </p>
-      )}
-      {s.isFull && (
-        <p className="text-xs text-red-400 font-pixel">REGISTRATION CLOSED</p>
       )}
     </div>
   );
@@ -66,12 +63,12 @@ function CapacityBlock({ confirmed, capacity, isOpen }) {
 function RegStatusPill({ confirmed, capacity, isOpen }) {
   const s = getCapacityState(confirmed, capacity);
   if (!isOpen && !s?.isFull) {
-    return <span className="reg-pill reg-pill-closed">— Closed</span>;
+    return <span className="reg-pill reg-pill-closed">Closed</span>;
   }
   if (!s) return null;
-  if (s.isFull)    return <span className="reg-pill reg-pill-full">✗ Full</span>;
-  if (s.isLimited) return <span className="reg-pill reg-pill-limited">Few Slots Left</span>;
-  return <span className="reg-pill reg-pill-open">✓ Registrations Open</span>;
+  if (s.isFull)    return <span className="reg-pill reg-pill-full">Full</span>;
+  if (s.isLimited) return <span className="reg-pill reg-pill-limited">Few Slots</span>;
+  return <span className="reg-pill reg-pill-open">Open</span>;
 }
 
 // ── Main card ─────────────────────────────────────────────────────────────────

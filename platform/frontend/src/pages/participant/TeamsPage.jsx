@@ -329,7 +329,7 @@ export default function TeamsPage() {
         onConfirm={handleDisband}
         onCancel={() => setDisbandTarget(null)}
         title="Disband Team"
-        message={disbandTarget ? `Are you sure you want to disband "${disbandTarget.name}"? This will remove all members, cancel registrations, and revoke QR tokens. This cannot be undone.` : ''}
+        message={disbandTarget ? `Disband "${disbandTarget.name}"? All members removed, registrations cancelled, QR tokens revoked. Cannot be undone.` : ''}
         confirmLabel="Yes, Disband"
         cancelLabel="Keep Team"
         variant="danger"
@@ -409,7 +409,7 @@ export default function TeamsPage() {
           {!createMode && !joinMode && (
             <div className="flex flex-col sm:flex-row gap-3">
               <button onClick={() => setCreateMode(true)} className="btn-primary text-xs px-4 py-3 w-full sm:w-auto">+ Create Team</button>
-              <button onClick={() => setJoinMode(true)} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">Join with Invite Code</button>
+              <button onClick={() => setJoinMode(true)} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">Join with Code</button>
             </div>
           )}
 
@@ -435,7 +435,7 @@ export default function TeamsPage() {
               />
               {selectedEvent && capacities[selectedEvent] && (
                 <div className={`border p-2 text-xs ${capacities[selectedEvent].isFull ? 'border-red-700 text-red-400' : 'border-border-accent text-muted'}`}>
-                  {capacities[selectedEvent].isFull ? 'REGISTRATION CLOSED — Event is at capacity' : `${capacities[selectedEvent].remaining} slots remaining`}
+                  {capacities[selectedEvent].isFull ? 'Full — no slots available' : `${capacities[selectedEvent].remaining} slots remaining`}
                 </div>
               )}
               <div className="flex flex-col gap-1">

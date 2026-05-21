@@ -2,7 +2,7 @@ const SECTIONS = [
   {
     title: '1. Participation Regulations',
     items: [
-      'HACK THE PLANET 2026 (HTP), officially conducted by the OWASP Student Chapter, Sathyabama Institute of Science and Technology, is open to eligible participants from recognized institutions through prior registration only.',
+      'HTP 2026 is conducted by the OWASP Student Chapter, SIST. Open to eligible participants from recognized institutions via prior registration only.',
       'Participation is strictly limited to registered participants possessing valid institutional identification credentials and official event registration confirmation.',
       'School students and unregistered individuals shall not be permitted to participate in any event conducted under HTP.',
       'All participants must possess and present a valid College/Institution ID Card and Official Event Registration QR/Pass upon request by organizers, coordinators, volunteers, faculty members, or event authorities.',
@@ -32,10 +32,10 @@ const SECTIONS = [
   {
     title: '3. Technical & Device Regulations',
     items: [
-      'Participants are solely responsible for safeguarding their personal computing devices, peripherals, storage media, chargers, extension cords, network accessories and technical accessories. The organizing committee, department authorities, faculty coordinators, and institutional management shall not be held liable for any loss, theft, hardware malfunction, data corruption, or physical damage to participant-owned equipment.',
+      'Participants are solely responsible for their personal devices, peripherals, and accessories. The organizing committee and institutional management are not liable for any loss, theft, damage, or malfunction of participant-owned equipment.',
       'Internet connectivity, Wi-Fi access, LAN infrastructure, and electrical resources provided during HTP shall be utilized exclusively for authorized academic, technical, educational, and competition-related activities.',
       'Participants shall not attempt unauthorized access, misuse, disruption, interference, or manipulation involving institutional systems, accounts, services, event infrastructure, networking resources, or digital environments outside the permitted scope of the event.',
-      'Deployment or execution of malicious, disruptive, unauthorized, or harmful software, scripts, automation tools, digital payloads, resource abuse mechanisms, cryptocurrency mining operations, bandwidth abuse activities, torrenting services, or network misuse outside approved environments is strictly prohibited.',
+      'Deploying malicious software, unauthorized scripts, crypto miners, torrenting, or any network misuse outside approved environments is strictly prohibited.',
       'Participants are expected to ensure that their systems are properly configured, sufficiently charged, and technically prepared and operational prior to the commencement of respective events.',
       'Participants are permitted to use personal hotspots and VPN services unless restricted under specific event policies or technical requirements.',
       'Usage of Artificial Intelligence (AI) tools, automated assistants, external computational aids, or automated solution generation platforms shall remain subject to individual event policies and organizer discretion.',
@@ -117,8 +117,7 @@ export default function RulesRegulationsPage() {
           Rules &amp; Regulations — HTP 2026
         </p>
         <p className="text-muted text-sm leading-relaxed mt-1 text-justify">
-          All participants are required to read, understand, and comply with the following rules and
-          regulations. Participation in any HTP event constitutes formal acceptance of these policies.
+          All participants must read and comply with the following rules. Participation in any HTP event constitutes acceptance of these policies.
         </p>
       </section>
 
@@ -150,7 +149,7 @@ export default function RulesRegulationsPage() {
               <div className="px-4 sm:px-5 py-3 sm:py-4 flex flex-col gap-2 border-t border-border bg-[rgba(111,53,255,0.04)]">
                 {section.penalties.map((p, i) => (
                   <div key={i} className="flex items-center gap-3">
-                    <span className="text-red-400 shrink-0"></span>
+                    <span className="text-red-400 shrink-0">-</span>
                     <p className="font-pixel text-red-300 uppercase tracking-widest" style={{ fontSize: '0.6rem' }}>{p}</p>
                   </div>
                 ))}
@@ -163,12 +162,10 @@ export default function RulesRegulationsPage() {
       {/* Footer acknowledgement */}
       <div className="card border-purple flex flex-col gap-3 p-5 sm:p-6">
         <p className="font-pixel text-purple-2 uppercase tracking-widest" style={{ fontSize: '0.6rem' }}>
-          ✓ Acknowledgement
+          Acknowledgement
         </p>
         <p className="text-sm text-muted leading-relaxed text-justify">
-          By registering and participating in <span className="text-text">HACK THE PLANET 2026</span>, you
-          confirm that you have read, understood, and agree to abide by all rules, regulations, and
-          policies stated above. Violations may result in disqualification and disciplinary action.
+          By participating in <span className="text-text">HACK THE PLANET 2026</span>, you agree to all rules and policies above. Violations may result in disqualification and disciplinary action.
         </p>
         <p className="text-xs text-muted">
           Organized by <span className="text-purple-2">OWASP Student Chapter</span> ·

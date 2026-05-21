@@ -155,10 +155,10 @@ export default function EventDetailPage() {
   // Button label logic
   const btnLabel = () => {
     if (registering) return 'Registering...';
-    if (registered)  return `✓ Registered for ${event.name}`;
-    if (capacity?.isFull) return 'Registration Closed';
-    if (isCancelled) return `Re-register for ${event.name}`;
-    return `Register for ${event.name}`;
+    if (registered)  return 'Registered';
+    if (capacity?.isFull) return 'Full';
+    if (isCancelled) return 'Re-register';
+    return 'Register';
   };
 
   return (
@@ -305,41 +305,23 @@ export default function EventDetailPage() {
             const cap       = capacity?.capacity  ?? event.capacity;
             const remaining = Math.max(0, cap - confirmed);
             const isFull    = confirmed >= cap;
-            const isLimited = !isFull && remaining <= Math.ceil(cap * 0.1);
             const pct       = Math.min(100, Math.round((confirmed / cap) * 100));
-            const barColor  = isFull ? 'bg-red-500' : isLimited ? 'bg-yellow-400' : 'bg-green-500';
-            const borderCls = isFull ? 'border-red-700' : isLimited ? 'border-yellow-600' : 'border-green-700';
-            const statusText = isFull ? 'REGISTRATION CLOSED' : isLimited ? 'FEW SLOTS REMAINING' : '✓ REGISTRATION OPEN';
-            const statusCls  = isFull ? 'text-red-400' : isLimited ? 'text-yellow-400' : 'text-green-400';
-            const availText  = isFull ? null : confirmed === 0 ? 'No registrations yet' : `${remaining} slot${remaining !== 1 ? 's' : ''} remaining`;
+            const barColor  = isFull ? 'bg-red-500' : remaining <= Math.ceil(cap * 0.1) ? 'bg-yellow-400' : 'bg-green-500';
+            const borderCls = isFull ? 'border-red-700' : 'border-border-accent';
+            const statusCls = isFull ? 'text-red-400' : 'text-green-400';
 
             return (
-              <div className={`border p-4 flex flex-col gap-3 ${borderCls}`}>
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="flex flex-col gap-1">
-                    <p className="text-xs text-purple-2 uppercase tracking-widest">Capacity</p>
-                    <p className="font-pixel text-xl mt-0.5">({confirmed} / {cap})</p>
-                  </div>
-                  <span className={`font-pixel text-xs ${statusCls} text-right`}>{statusText}</span>
+              <div className={`border p-3 sm:p-4 flex flex-col gap-2 ${borderCls}`}>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted uppercase tracking-widest">Capacity</p>
+                  <span className={`text-xs ${statusCls}`}>{isFull ? 'Full' : 'Open'}</span>
                 </div>
-                <div className="cap-bar-bg">
-                  <div className={`cap-bar-fill ${barColor}`} style={{ width: `${pct}%` }} />
+                <p className="font-pixel text-lg">{confirmed} / {cap}</p>
+                <div className="w-full bg-surface h-1.5 rounded-sm overflow-hidden">
+                  <div className={`h-1.5 transition-all ${barColor}`} style={{ width: `${pct}%` }} />
                 </div>
-                {availText && (
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted">Availability</p>
-                    <p className={`text-xs font-pixel ${statusCls}`}>{availText}</p>
-                  </div>
-                )}
-                <div className="flex items-center justify-between border-t border-border pt-2">
-                  <p className="text-xs text-muted">Registration Status</p>
-                  <span className={`font-pixel text-xs ${statusCls}`}>{statusText}</span>
-                </div>
-                {isFull && (
-                  <div className="border border-purple bg-[rgba(111,53,255,0.08)] p-2 text-center">
-                    <p className="font-pixel text-xs text-purple-2">Waitlist: Available</p>
-                  </div>
-                )}
+                {!isFull && <p className="text-xs text-muted">{remaining} slot{remaining !== 1 ? 's' : ''} remaining</p>}
+                {isFull && <p className="text-xs text-purple-2">Waitlist available</p>}
               </div>
             );
           })()}

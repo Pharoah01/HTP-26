@@ -4,7 +4,7 @@ export default function ContactPage() {
       <section>
         <p className="kicker">Get in Touch</p>
         <h1 className="glow-title mt-2">Contact</h1>
-        <p className="text-muted text-sm mt-2">Reach out for registration help, schedule updates, and partnership queries.</p>
+        <p className="text-muted text-sm mt-2">Questions about registration, schedule, or partnerships? We're here.</p>
       </section>
 
       <div className="card flex flex-col gap-6">

@@ -15,14 +15,14 @@ export async function complete(req, res) {
   }
 
   if (req.body.phone && !PHONE_RE.test(req.body.phone.replace(/\s/g, ''))) {
-    return fail(res, 422, 'VALIDATION_ERROR', 'Phone number must be a valid 10-digit Indian mobile number');
+    return fail(res, 422, 'VALIDATION_ERROR', 'Invalid phone number');
   }
 
   // Check phone uniqueness
   if (req.body.phone) {
     const phoneClean = req.body.phone.replace(/\s/g, '');
-    const existingPhone = await prisma.profile.findUnique({ where: { phone: phoneClean } });
-    if (existingPhone) return conflict(res, 'CONFLICT', 'This phone number is already registered with another account');
+    const existingPhone = await prisma.profile.findFirst({ where: { phone: phoneClean } });
+    if (existingPhone) return conflict(res, 'CONFLICT', 'Phone number already in use');
     req.body.phone = phoneClean;
   }
 
@@ -64,15 +64,15 @@ export async function update(req, res) {
   }
 
   if (req.body.phone && !PHONE_RE.test(req.body.phone.replace(/\s/g, ''))) {
-    return fail(res, 422, 'VALIDATION_ERROR', 'Phone number must be a valid 10-digit Indian mobile number');
+    return fail(res, 422, 'VALIDATION_ERROR', 'Invalid phone number');
   }
 
   // Check phone uniqueness (exclude current user's own phone)
   if (req.body.phone) {
     const phoneClean = req.body.phone.replace(/\s/g, '');
-    const existingPhone = await prisma.profile.findUnique({ where: { phone: phoneClean } });
+    const existingPhone = await prisma.profile.findFirst({ where: { phone: phoneClean } });
     if (existingPhone && existingPhone.userId !== req.user.id) {
-      return conflict(res, 'CONFLICT', 'This phone number is already registered with another account');
+      return conflict(res, 'CONFLICT', 'Phone number already in use');
     }
     req.body.phone = phoneClean;
   }

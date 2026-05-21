@@ -91,15 +91,15 @@ export async function walkInRegister(req, res) {
   ]);
   if (!user) return notFound(res, 'User not found');
   if (!event) return notFound(res, 'Event not found');
-  if (event.isLocked) return locked(res, 'Attendance is locked for this event');
-  if (event.format === 'TEAM') return conflict(res, 'CONFLICT', 'Walk-in registration is only available for individual events');
+  if (event.isLocked) return locked(res, 'Attendance locked');
+  if (event.format === 'TEAM') return conflict(res, 'CONFLICT', 'Walk-in only for individual events');
 
   // Check for existing registration
   const existing = await prisma.registration.findUnique({
     where: { userId_eventId: { userId, eventId } },
   });
   if (existing && existing.status === 'CONFIRMED') {
-    return conflict(res, 'CONFLICT', 'Participant already registered');
+    return conflict(res, 'CONFLICT', 'Already registered');
   }
 
   const EVENT_CAPACITIES = { DAY1: 160, DAY2: 160, DAY3: 80, DAY4: 160, DAY5: 160 };

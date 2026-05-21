@@ -25,19 +25,19 @@ export async function register(req, res) {
     select: { id: true, isOpen: true, format: true, day: true, capacity: true, teamMinSize: true, teamMaxSize: true },
   });
   if (!event) return notFound(res, 'Event not found');
-  if (!event.isOpen) return locked(res, 'Registration is closed');
+  if (!event.isOpen) return locked(res, 'Registration closed');
 
   // Duplicate check — only block if not CANCELLED (allow re-registration after cancel)
   const existing = await prisma.registration.findUnique({
     where: { userId_eventId: { userId: req.user.id, eventId } },
   });
   if (existing && existing.status !== 'CANCELLED') {
-    return conflict(res, 'CONFLICT', 'Already registered for this event');
+    return conflict(res, 'CONFLICT', 'Already registered');
   }
 
   // Team validation for team events
   if (event.format === 'TEAM' && !teamId) {
-    return conflict(res, 'VALIDATION_ERROR', 'Team ID required for team events');
+    return conflict(res, 'VALIDATION_ERROR', 'Team required for this event');
   }
 
   // Determine incoming participant count (team size or 1 for individual)
@@ -48,8 +48,8 @@ export async function register(req, res) {
       where: { id: teamId },
       include: { members: { select: { userId: true } } },
     });
-    if (!team || team.eventId !== eventId) return notFound(res, 'Team not found for this event');
-    if (team.leaderId !== req.user.id) return forbidden(res, 'Only team leader can register the team');
+    if (!team || team.eventId !== eventId) return notFound(res, 'Team not found');
+    if (team.leaderId !== req.user.id) return forbidden(res, 'Only team leader can register');
     incomingCount = team.members.length;
     teamMemberIds = team.members.map((m) => m.userId);
   }

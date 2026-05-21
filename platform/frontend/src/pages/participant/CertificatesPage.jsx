@@ -24,18 +24,17 @@ export default function CertificatesPage() {
         <span className="frame-corner frame-tr" aria-hidden="true" />
         <p className="font-pixel text-xs text-purple-2 uppercase tracking-widest">Certificate Delivery</p>
         <p className="text-sm text-muted leading-relaxed">
-          Certificates are issued <span className="text-text">5 days after each event concludes</span> and
-          delivered directly to your registered email address.
+          Issued <span className="text-text">5 days after each event</span> and sent to your registered email.
         </p>
         <p className="text-xs text-muted">
-          Ensure your profile email is correct. Check your spam folder if you don't receive it within 7 days.
+          Verify your profile email. Check spam if not received within 7 days.
         </p>
       </div>
 
       {loading ? <div className="skeleton h-32" /> : certs.length === 0 ? (
         <div className="card p-8 text-center flex flex-col gap-3 items-center">
           <p className="font-pixel text-xs text-muted uppercase tracking-widest">No Certificates Yet</p>
-          <p className="text-muted text-sm">Attend events to earn certificates. They'll appear here once issued.</p>
+          <p className="text-muted text-sm">Certificates appear here once issued after events you attend.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -54,7 +53,7 @@ export default function CertificatesPage() {
                 </span>
                 {/* fileUrl intentionally not shown — certificates are emailed */}
                 {c.status !== 'ISSUED' && (
-                  <span className="text-xs text-muted">Pending email delivery</span>
+                  <span className="text-xs text-muted">Pending delivery</span>
                 )}
               </div>
             </div>

@@ -14,8 +14,8 @@ export default function EventsPage() {
     <div className="flex flex-col gap-6 sm:gap-8">
       <section>
         <p className="kicker">Event Directory</p>
-        <h1 className="glow-title mt-2">Hack The Planet Events</h1>
-        <p className="text-muted text-sm mt-2">5 days. 5 events. Open any event for full details and registration.</p>
+        <h1 className="glow-title mt-2">Events</h1>
+        <p className="text-muted text-sm mt-2">5 days. 5 events. Tap any event for details and registration.</p>
       </section>
 
       {loading ? (

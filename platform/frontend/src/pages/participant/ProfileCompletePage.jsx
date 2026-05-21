@@ -55,7 +55,7 @@ export default function ProfileCompletePage() {
       <div>
         <p className="kicker">One-time setup</p>
         <h1 className="glow-title mt-2 text-2xl">Complete Profile</h1>
-        <p className="text-muted text-sm mt-1">Required before registering for events.</p>
+        <p className="text-muted text-sm mt-1">Required before event registration.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="card flex flex-col gap-4">

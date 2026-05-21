@@ -20,7 +20,7 @@ export async function create(req, res) {
   const normalized = normalizeTeamName(name);
   const allTeams = await prisma.team.findMany({ where: { eventId }, select: { name: true } });
   const duplicate = allTeams.some((t) => normalizeTeamName(t.name) === normalized);
-  if (duplicate) return conflict(res, 'CONFLICT', 'Team name already taken for this event');
+  if (duplicate) return conflict(res, 'CONFLICT', 'Team name taken');
 
   const inTeam = await prisma.teamMember.findFirst({
     where: { userId: req.user.id, team: { eventId } },
@@ -105,26 +105,26 @@ export async function invite(req, res) {
     where: { id: req.params.id, leaderId: req.user.id },
     include: { event: true, members: true },
   });
-  if (!team) return forbidden(res, 'Only team leader can invite');
+  if (!team) return forbidden(res, 'Not authorized');
 
   const maxSize = team.event.teamMaxSize || 4;
   if (team.members.length >= maxSize) return conflict(res, 'CONFLICT', 'Team is full');
 
   // Look up by HTP-ID
   const receiver = await prisma.user.findUnique({ where: { htpId: req.body.receiverHtpId } });
-  if (!receiver) return notFound(res, 'User not found with that HTP-ID');
+  if (!receiver) return notFound(res, 'User not found');
   if (receiver.id === req.user.id) return conflict(res, 'CONFLICT', 'Cannot invite yourself');
 
   // Check receiver is not already in a team for this event
   const alreadyInTeam = await prisma.teamMember.findFirst({
     where: { userId: receiver.id, team: { eventId: team.eventId } },
   });
-  if (alreadyInTeam) return conflict(res, 'CONFLICT', 'This participant is already in a team for this event');
+  if (alreadyInTeam) return conflict(res, 'CONFLICT', 'User already in a team for this event');
 
   const existing = await prisma.teamInvite.findUnique({
     where: { teamId_receiverId: { teamId: team.id, receiverId: receiver.id } },
   });
-  if (existing?.status === 'PENDING') return conflict(res, 'CONFLICT', 'Invite already sent and pending');
+  if (existing?.status === 'PENDING') return conflict(res, 'CONFLICT', 'Invite already pending');
 
   const inv = await prisma.teamInvite.upsert({
     where: { teamId_receiverId: { teamId: team.id, receiverId: receiver.id } },
@@ -151,7 +151,7 @@ export async function respondInvite(req, res) {
     where: { id: req.params.id, receiverId: req.user.id, status: 'PENDING' },
     include: { team: { include: { event: true, members: true } } },
   });
-  if (!invite) return notFound(res, 'Invite not found or expired');
+  if (!invite) return notFound(res, 'Invite not found');
   if (invite.expiresAt < new Date()) {
     await prisma.teamInvite.update({ where: { id: invite.id }, data: { status: 'EXPIRED' } });
     return conflict(res, 'CONFLICT', 'Invite expired');
@@ -175,12 +175,12 @@ export async function respondInvite(req, res) {
 export async function leaveTeam(req, res) {
   const team = await prisma.team.findUnique({ where: { id: req.params.id }, include: { members: true } });
   if (!team) return notFound(res, 'Team not found');
-  if (team.leaderId === req.user.id) return conflict(res, 'CONFLICT', 'Leader cannot leave — dissolve the team instead');
+  if (team.leaderId === req.user.id) return conflict(res, 'CONFLICT', 'Leader cannot leave. Dissolve the team instead.');
 
   const membership = await prisma.teamMember.findUnique({
     where: { teamId_userId: { teamId: team.id, userId: req.user.id } },
   });
-  if (!membership) return notFound(res, 'You are not a member of this team');
+  if (!membership) return notFound(res, 'Not a member of this team');
 
   await prisma.teamMember.delete({ where: { teamId_userId: { teamId: team.id, userId: req.user.id } } });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'leave' }, req });
@@ -189,8 +189,8 @@ export async function leaveTeam(req, res) {
 
 export async function removeMember(req, res) {
   const team = await prisma.team.findFirst({ where: { id: req.params.id, leaderId: req.user.id } });
-  if (!team) return forbidden(res, 'Only team leader can remove members');
-  if (req.params.userId === req.user.id) return conflict(res, 'CONFLICT', 'Leader cannot remove themselves');
+  if (!team) return forbidden(res, 'Not authorized');
+  if (req.params.userId === req.user.id) return conflict(res, 'CONFLICT', 'Cannot remove yourself');
 
   await prisma.teamMember.deleteMany({ where: { teamId: team.id, userId: req.params.userId } });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { removed: req.params.userId }, req });
@@ -203,7 +203,7 @@ export async function dissolve(req, res) {
     where: { id: req.params.id, leaderId: req.user.id },
     include: { members: { select: { userId: true } } },
   });
-  if (!team) return forbidden(res, 'Only team leader can dissolve team');
+  if (!team) return forbidden(res, 'Not authorized');
 
   const memberIds = team.members.map((m) => m.userId);
 

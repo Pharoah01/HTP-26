@@ -124,7 +124,7 @@ export default function ProfileEditPage() {
                 className="input text-sm"
                 value={form.collegeName}
                 onChange={(e) => setForm((f) => ({ ...f, collegeName: e.target.value }))}
-                placeholder="Sathyabama Institute of Science and Technology"
+                placeholder="e.g. Sathyabama SIST"
                 maxLength={150}
                 required
               />
@@ -174,7 +174,7 @@ export default function ProfileEditPage() {
         )}
 
         {error   && <p className="text-red-400 text-xs">{error}</p>}
-        {success && <p className="text-green-400 text-xs">✓ Saved! Redirecting...</p>}
+        {success && <p className="text-green-400 text-xs">Saved! Redirecting...</p>}
 
         <div className="flex flex-col sm:flex-row gap-3">
           <button type="submit" disabled={saving} className="btn-primary text-xs px-6 py-3 w-full sm:w-auto">

@@ -135,7 +135,7 @@ export async function getMyQr(req, res) {
     include: { event: { select: { name: true, format: true } }, team: { select: { name: true } } },
   });
   if (!registration || registration.status !== 'CONFIRMED') {
-    return notFound(res, 'No confirmed registration for this event');
+    return notFound(res, 'Registration not confirmed');
   }
 
   let qrRecord = await prisma.qrToken.findUnique({ where: { registrationId: registration.id } });
@@ -145,7 +145,7 @@ export async function getMyQr(req, res) {
   }
 
   if (qrRecord.status === 'REVOKED') {
-    return forbidden(res, 'Your QR has been revoked. Contact the organizers.');
+    return forbidden(res, 'QR revoked. Contact organizers.');
   }
 
   // QR content: opaque URI — just the record ID, no JWT, no UUIDs in payload
@@ -174,7 +174,7 @@ export async function getTeamQr(req, res) {
   const membership = await prisma.teamMember.findUnique({
     where: { teamId_userId: { teamId, userId: req.user.id } },
   });
-  if (!membership) return forbidden(res, 'You are not a member of this team');
+  if (!membership) return forbidden(res, 'Not a team member');
 
   const team = await prisma.team.findUnique({
     where: { id: teamId },
@@ -182,13 +182,13 @@ export async function getTeamQr(req, res) {
       members: { include: { user: { select: { id: true, htpId: true, profile: { select: { fullName: true } } } } } },
     },
   });
-  if (!team || team.eventId !== eventId) return notFound(res, 'Team not found for this event');
+  if (!team || team.eventId !== eventId) return notFound(res, 'Team not found');
 
   // Verify team has a confirmed registration for this event
   const anyConfirmed = await prisma.registration.findFirst({
     where: { teamId, eventId, status: 'CONFIRMED' },
   });
-  if (!anyConfirmed) return notFound(res, 'Team has no confirmed registration for this event');
+  if (!anyConfirmed) return notFound(res, 'Registration not confirmed');
 
   // Issue or reuse team QR token (stored in QrToken with userId = leader)
   let qrRecord = await prisma.qrToken.findFirst({
@@ -211,7 +211,7 @@ export async function getTeamQr(req, res) {
   }
 
   if (qrRecord.status === 'REVOKED') {
-    return forbidden(res, 'Team QR has been revoked. Contact the organizers.');
+    return forbidden(res, 'QR revoked. Contact organizers.');
   }
 
   // QR content: opaque URI — just the record ID

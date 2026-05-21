@@ -71,7 +71,7 @@ export async function mark(req, res) {
     include: { event: true },
   });
   if (!reg) return notFound(res, 'Registration not found');
-  if (reg.event.isLocked) return locked(res, 'Attendance is locked for this event');
+  if (reg.event.isLocked) return locked(res, 'Attendance locked');
 
   const attendance = await prisma.attendance.upsert({
     where: { registrationId },
@@ -94,7 +94,7 @@ export async function markTeamMembers(req, res) {
   const { eventId, members } = req.body;
 
   const event = await prisma.event.findUnique({ where: { id: eventId } });
-  if (!event || event.isLocked) return locked(res, 'Attendance is locked for this event');
+  if (!event || event.isLocked) return locked(res, 'Attendance locked');
 
   const results = await Promise.all(members.map(async ({ registrationId, present }) => {
     const reg = await prisma.registration.findUnique({ where: { id: registrationId } });
