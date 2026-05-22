@@ -5,7 +5,9 @@ import CyberSelect from '../../components/ui/CyberSelect.jsx';
 import { useEventStream } from '../../hooks/useEventStream.js';
 import { useToast } from '../../hooks/useToast.js';
 
-// ─── Quick Incident Modal ─────────────────────────────────────────────────────
+import { usePwaInstall } from '../../hooks/usePwaInstall.js';
+
+//  Quick Incident Modal 
 function IncidentModal({ open, onClose, eventId }) {
   const [form, setForm] = useState({ title: '', description: '', severity: 'LOW' });
   const [saving, setSaving] = useState(false);
@@ -75,22 +77,22 @@ function IncidentModal({ open, onClose, eventId }) {
   );
 }
 
-// ─── Stat card ────────────────────────────────────────────────────────────────
+// Stat card 
 function StatCard({ label, value, color, sub }) {
   return (
     <div className="card p-3 sm:p-4 flex flex-col gap-1">
       <p className="text-xs text-muted uppercase tracking-widest truncate">{label}</p>
-      <p className={`font-pixel text-xl sm:text-2xl ${color}`}>{value ?? '—'}</p>
+      <p className={`font-pixel text-xl sm:text-2xl ${color}`}>{value ?? '-'}</p>
       {sub && <p className="text-xs text-muted truncate">{sub}</p>}
     </div>
   );
 }
 
-// ─── Recent check-in row ──────────────────────────────────────────────────────
+// Recent check-in row
 function CheckInRow({ checkin }) {
   const time = checkin.markedAt
     ? new Date(checkin.markedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
-    : '—';
+    : '-';
   return (
     <div className="flex items-center justify-between py-2 border-b border-border last:border-0 gap-2">
       <div className="flex flex-col gap-0.5 min-w-0 flex-1">
@@ -108,7 +110,7 @@ function CheckInRow({ checkin }) {
   );
 }
 
-// ─── Activity log formatter ───────────────────────────────────────────────────
+// Activity log formatter
 const ACTION_LABELS = {
   SCAN: 'QR Scans',
   MARK_ATTENDANCE: 'Attendance',
@@ -132,7 +134,7 @@ function fmtLog(log) {
   return `[${time}] ${map[log.action] || `${log.action} · ${log.resource}`}`;
 }
 
-// ─── Main dashboard ───────────────────────────────────────────────────────────
+// Main dashboard 
 export default function OpsDashboard() {
   const [events, setEvents]       = useState([]);
   const [eventId, setEventId]     = useState('');
@@ -141,6 +143,7 @@ export default function OpsDashboard() {
   const [loading, setLoading]     = useState(false);
   const [activity, setActivity]   = useState(null);
   const [incidentOpen, setIncidentOpen] = useState(false);
+  const { canInstall, installed, promptInstall } = usePwaInstall();
 
   const { stats: liveStats, connected } = useEventStream(eventId);
   const stats = liveStats ?? baseStats;
@@ -239,6 +242,11 @@ export default function OpsDashboard() {
       <div className="grid grid-cols-1 gap-3">
         <Link to="/ops/scan"   className="btn-primary text-sm py-5 text-center">Live QR Scanner</Link>
         <Link to="/ops/lookup" className="btn-secondary text-sm py-4 text-center">Participant Lookup</Link>
+        {canInstall && (
+          <button onClick={promptInstall} className="border border-border-accent text-muted text-xs font-pixel py-3 text-center hover:border-purple-2 hover:text-purple-2 transition-colors">
+            Install as App
+          </button>
+        )}
       </div>
 
       {/* ── Quick actions row ── */}

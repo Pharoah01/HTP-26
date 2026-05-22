@@ -28,7 +28,7 @@ export const KEYS = {
   replacementQueue: (eventId) => `htp:replacement:queue:${eventId}`,
 };
 
-// ─── Role-based session policy ────────────────────────────────────────────────
+// --- Role-based session policy ---
 // idle: seconds of inactivity before session expires
 // absolute: max session lifetime regardless of activity
 export const SESSION_POLICY = {

@@ -17,7 +17,7 @@ function WalkInModal({ open, onClose, participant, events, onDone }) {
     setLoading(true);
     try {
       await opsApi.walkIn({ userId: participant.id, eventId });
-      ops(`Walk-in registered — ${participant.htpId}`);
+      ops(`Walk-in registered - ${participant.htpId}`);
       onDone();
       onClose();
     } catch (e) {
@@ -135,7 +135,7 @@ function ReplacementModal({ participant, registration, onClose, onDone }) {
       await replacementsApi.request({
         eventId: registration.event.id,
         originalUserId: participant.id,
-        reason: reason || 'Absent on event day — replacement requested by OPS',
+        reason: reason || 'Absent on event day - replacement requested by OPS',
       });
       onDone();
     } catch (e) {

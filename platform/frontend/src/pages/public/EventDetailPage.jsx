@@ -117,6 +117,7 @@ export default function EventDetailPage() {
 
   const [showTeamConfirm, setShowTeamConfirm] = useState(false);
   const [showIndividualConfirm, setShowIndividualConfirm] = useState(false);
+  const [rulesAgreed, setRulesAgreed] = useState(false);
 
   async function handleRegister() {
     // For team events, show team confirmation modal first
@@ -387,12 +388,20 @@ export default function EventDetailPage() {
 
                 <p className="text-xs text-purple-2 text-center">Registration will be PENDING until approved.</p>
 
+                {/* Rules agreement */}
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input type="checkbox" checked={rulesAgreed} onChange={(e) => setRulesAgreed(e.target.checked)} className="mt-0.5 accent-purple" />
+                  <span className="text-xs text-muted leading-relaxed">
+                    I have read and agree to the <a href="/rules" target="_blank" rel="noopener noreferrer" className="text-purple-2 underline">Rules & Regulations</a>
+                  </span>
+                </label>
+
                 {/* Actions */}
                 <div className="flex gap-3">
-                  <button onClick={() => setShowIndividualConfirm(false)} className="btn-secondary text-xs py-3 flex-1">
+                  <button onClick={() => { setShowIndividualConfirm(false); setRulesAgreed(false); }} className="btn-secondary text-xs py-3 flex-1">
                     Cancel
                   </button>
-                  <button onClick={handleRegister} disabled={registering} className="btn-primary text-xs py-3 flex-1">
+                  <button onClick={handleRegister} disabled={registering || !rulesAgreed} className="btn-primary text-xs py-3 flex-1">
                     {registering ? 'Verifying...' : 'Confirm'}
                   </button>
                 </div>
@@ -462,17 +471,25 @@ export default function EventDetailPage() {
                 {/* Status notice */}
                 <p className="text-xs text-purple-2 text-center">Registration will be PENDING until approved.</p>
 
+                {/* Rules agreement */}
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input type="checkbox" checked={rulesAgreed} onChange={(e) => setRulesAgreed(e.target.checked)} className="mt-0.5 accent-purple" />
+                  <span className="text-xs text-muted leading-relaxed">
+                    I have read and agree to the <a href="/rules" target="_blank" rel="noopener noreferrer" className="text-purple-2 underline">Rules & Regulations</a>
+                  </span>
+                </label>
+
                 {/* Actions */}
                 <div className="flex gap-3">
                   <button
-                    onClick={() => setShowTeamConfirm(false)}
+                    onClick={() => { setShowTeamConfirm(false); setRulesAgreed(false); }}
                     className="btn-secondary text-xs py-3 flex-1"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleRegister}
-                    disabled={registering || myTeam.members?.length < (event.teamMinSize || 1)}
+                    disabled={registering || !rulesAgreed || myTeam.members?.length < (event.teamMinSize || 1)}
                     className="btn-primary text-xs py-3 flex-1"
                   >
                     {registering ? 'Verifying...' : 'Confirm'}

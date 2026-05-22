@@ -257,7 +257,7 @@ export default function AdminEvents() {
     try {
       await api.patch(`/events/${ev.id}/open`);
       setEvents((prev) => prev.map((e) => e.id === ev.id ? { ...e, isOpen: !e.isOpen } : e));
-      success(ev.isOpen ? `${ev.name} — registration closed` : `${ev.name} — registration opened`);
+      success(ev.isOpen ? `${ev.name} - registration closed` : `${ev.name} - registration opened`);
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Failed to update event');
     } finally { setActionId(null); }
@@ -268,7 +268,7 @@ export default function AdminEvents() {
     try {
       await api.patch(`/events/${ev.id}/lock`);
       setEvents((prev) => prev.map((e) => e.id === ev.id ? { ...e, isLocked: !e.isLocked } : e));
-      success(ev.isLocked ? `${ev.name} — attendance unlocked` : `${ev.name} — attendance locked`);
+      success(ev.isLocked ? `${ev.name} - attendance unlocked` : `${ev.name} - attendance locked`);
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Failed to update event');
     } finally { setActionId(null); }
@@ -330,7 +330,7 @@ export default function AdminEvents() {
                   disabled={actionId === ev.id + '_open'}
                   className={`text-xs px-3 py-2.5 border font-pixel flex-1 sm:flex-none ${ev.isOpen ? 'border-green-600 text-green-400' : 'border-red-600 text-red-400'}`}
                 >
-                  {actionId === ev.id + '_open' ? '...' : ev.isOpen ? 'OPEN — Close' : 'CLOSED — Open'}
+                  {actionId === ev.id + '_open' ? '...' : ev.isOpen ? 'OPEN - Close' : 'CLOSED - Open'}
                 </button>
                 <button
                   onClick={() => toggleLock(ev)}

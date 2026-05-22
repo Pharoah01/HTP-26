@@ -18,14 +18,14 @@ export default function RootLayout({ children }) {
       >
         <Link to="/" className="flex flex-col items-center gap-1.5">
           <img
-            src="/dome_bama.PNG"
-            alt="Sathyabama University"
-            className="h-10 sm:h-14 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.35)]"
+            src="/owasp-logo.png"
+            alt="OWASP SIST"
+            className="h-12 sm:h-16 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.35)]"
           />
-          <p className="text-purple-2 uppercase tracking-widest"
+          {/* <p className="text-purple-2 uppercase tracking-widest"
             style={{ fontFamily: "'Press Start 2P', monospace", fontSize: '0.55rem' }}>
-            School of Computing
-          </p>
+            OWASP Student Chapter | Sathyabama
+          </p> */}
         </Link>
       </div>
 

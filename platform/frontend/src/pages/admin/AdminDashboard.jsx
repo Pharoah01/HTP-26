@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import { usePlatformStream } from '../../hooks/useEventStream.js';
 import { useAuthStore } from '../../store/authStore.js';
+import { usePwaInstall } from '../../hooks/usePwaInstall.js';
 
 export default function AdminDashboard() {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const { user } = useAuthStore();
+  const { canInstall, installed, promptInstall } = usePwaInstall();
 
   // Real-time platform stats
   const { stats: liveStats, connected } = usePlatformStream();
@@ -65,7 +67,7 @@ export default function AdminDashboard() {
 
       {/* OPS Actions — Admin has full OPS access */}
       <div className="flex flex-col gap-2">
-        <p className="kicker text-xs">OPS Actions</p>
+        <p className="kicker text-xs">MODS Actions</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {opsLinks.map(([to, label]) => (
             <Link key={to} to={to} className="card tile text-center py-3 cursor-pointer border-green-900/40 hover:border-green-700">
@@ -75,15 +77,40 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Danger Zone Link — SUPER_ADMIN only */}
+      {/* SUPER_ADMIN only — Sponsors + Platform Reset */}
       {user?.role === 'SUPER_ADMIN' && (
-        <div className="border-t border-red-800/30 pt-4">
+        <div className="border-t border-border-accent pt-4 flex flex-col gap-3">
+          <Link
+            to="/admin/sponsors"
+            className="card border-purple/50 hover:border-purple transition-colors text-center py-3 cursor-pointer block"
+          >
+            <p className="font-pixel text-xs text-purple-2">Manage Sponsors</p>
+          </Link>
           <Link
             to="/admin/reset"
             className="card border-red-800/50 hover:border-red-600 transition-colors text-center py-3 cursor-pointer block"
           >
             <p className="font-pixel text-xs text-red-400">Platform Reset</p>
           </Link>
+        </div>
+      )}
+
+      {/* Install App — privileged roles only */}
+      {canInstall && (
+        <div className="border-t border-border-accent pt-4">
+          <button
+            onClick={promptInstall}
+            className="card border-border-accent hover:border-purple transition-colors text-center py-3 cursor-pointer block w-full"
+          >
+            <p className="font-pixel text-xs text-muted">Install as App</p>
+          </button>
+        </div>
+      )}
+      {installed && (
+        <div className="border-t border-border-accent pt-4">
+          <div className="card border-green-800/40 text-center py-3">
+            <p className="font-pixel text-xs text-green-400">App Installed</p>
+          </div>
         </div>
       )}
 

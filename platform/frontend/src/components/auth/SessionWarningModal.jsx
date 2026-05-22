@@ -1,8 +1,3 @@
-/**
- * Session expiry warning modal.
- * Shows a countdown before auto-logout.
- * Cyberpunk-styled with neon warning state.
- */
 export default function SessionWarningModal({ countdown, onStay, onLogout }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">

@@ -1,6 +1,3 @@
-// Prisma Schema — Hack The Planet Event Management Platform
-// PostgreSQL 15+
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -9,7 +6,7 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─── Enums ────────────────────────────────────────────────────────────────────
+// --- Enums ---
 
 enum Role {
   SUPER_ADMIN
@@ -122,7 +119,7 @@ enum AuditAction {
   INCIDENT_RESOLVE
 }
 
-// ─── Core User & Auth ─────────────────────────────────────────────────────────
+// --- Core User & Auth ---
 
 model User {
   id            String   @id @default(uuid())
@@ -202,7 +199,7 @@ model Session {
   @@index([refreshToken])
 }
 
-// ─── Events ───────────────────────────────────────────────────────────────────
+// --- Events ---
 
 model Event {
   id           String      @id @default(uuid())
@@ -239,7 +236,7 @@ model Event {
   @@index([isOpen])
 }
 
-// ─── Registration ─────────────────────────────────────────────────────────────
+// --- Registration ---
 
 model Registration {
   id           String             @id @default(uuid())
@@ -265,7 +262,7 @@ model Registration {
   @@index([teamId])
 }
 
-// ─── Teams ────────────────────────────────────────────────────────────────────
+// --- Teams ---
 
 model Team {
   id           String   @id @default(uuid())
@@ -320,8 +317,7 @@ model TeamInvite {
   @@index([teamId])
 }
 
-// ─── QR Tokens ────────────────────────────────────────────────────────────────
-
+// --- QR Tokens ---
 model QrToken {
   id             String   @id @default(uuid())
   userId         String
@@ -346,7 +342,7 @@ model QrToken {
   @@index([status])
 }
 
-// ─── Attendance ───────────────────────────────────────────────────────────────
+// --- Attendance ---
 
 model Attendance {
   id             String          @id @default(uuid())
@@ -373,7 +369,7 @@ model Attendance {
   @@index([status])
 }
 
-// ─── Replacements ─────────────────────────────────────────────────────────────
+// --- Replacements ---
 
 model Replacement {
   id                   String            @id @default(uuid())
@@ -400,7 +396,7 @@ model Replacement {
   @@index([status])
 }
 
-// ─── Certificates ─────────────────────────────────────────────────────────────
+// --- Certificates ---
 
 model Certificate {
   id           String            @id @default(uuid())
@@ -422,7 +418,7 @@ model Certificate {
   @@index([status])
 }
 
-// ─── Audit Logs ───────────────────────────────────────────────────────────────
+// --- Audit Logs ---
 
 model AuditLog {
   id           String      @id @default(uuid())
@@ -444,7 +440,7 @@ model AuditLog {
   @@index([createdAt])
 }
 
-// ─── Incidents ────────────────────────────────────────────────────────────────
+// --- Incidents ---
 
 model Incident {
   id           String           @id @default(uuid())
@@ -466,7 +462,7 @@ model Incident {
   @@index([eventId])
 }
 
-// ─── Assets ───────────────────────────────────────────────────────────────────
+// --- Assets ---
 
 model UploadedAsset {
   id          String   @id @default(uuid())
@@ -484,8 +480,7 @@ model UploadedAsset {
   @@index([type])
 }
 
-// ─── Email Logs ───────────────────────────────────────────────────────────────
-
+// --- Email Logs ---
 model EmailLog {
   id          String   @id @default(uuid())
   to          String
@@ -503,7 +498,7 @@ model EmailLog {
   @@index([createdAt])
 }
 
-// ─── Sponsors ─────────────────────────────────────────────────────────────────
+// --- Sponsors ---
 
 model Sponsor {
   id          String   @id @default(uuid())
@@ -522,7 +517,7 @@ model Sponsor {
   @@index([isActive])
 }
 
-// ─── Notifications ────────────────────────────────────────────────────────────
+// --- Notifications ---
 
 model Notification {
   id            String   @id @default(uuid())

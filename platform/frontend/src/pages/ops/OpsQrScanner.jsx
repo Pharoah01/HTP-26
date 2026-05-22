@@ -6,7 +6,7 @@ import { eventsApi, qrApi, attendanceApi, replacementsApi, opsApi } from '../../
 import { useToast } from '../../hooks/useToast.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
 
-// ─── Shared sub-components ────────────────────────────────────────────────────
+//  Shared sub-components
 
 function StatusRow({ icon, label, done }) {
   return (
@@ -20,7 +20,7 @@ function StatusRow({ icon, label, done }) {
 function ParticipantCard({ d, borderClass = 'border-green-700', bg = 'bg-[rgba(0,60,20,0.25)]' }) {
   return (
     <div className={`border ${borderClass} ${bg} rounded-sm p-4 flex flex-col gap-1.5`}>
-      <p className="font-pixel text-sm leading-snug">{d.fullName || '—'}</p>
+      <p className="font-pixel text-sm leading-snug">{d.fullName || '-'}</p>
       <p className="text-xs text-purple-2 tracking-wider">{d.htpId}</p>
       {d.collegeName && <p className="text-xs text-muted">{d.collegeName}</p>}
       {d.userType && (
@@ -52,7 +52,7 @@ function ActionBtn({ onClick, disabled, loading, label, variant = 'primary', ico
   );
 }
 
-// ─── Screen: Participant Verified ─────────────────────────────────────────────
+// Screen: Participant Verified 
 function VerifiedScreen({ d, onMarkPresent, onWristband, onBadge, onNext, marked, wristbanded, badged, actionLoading }) {
   return (
     <div className="flex flex-col gap-5">
@@ -63,7 +63,7 @@ function VerifiedScreen({ d, onMarkPresent, onWristband, onBadge, onNext, marked
         </div>
         <div>
           <p className="font-pixel text-green-400 text-sm">PARTICIPANT VERIFIED</p>
-          <p className="text-xs text-muted">{marked ? 'Attendance confirmed' : 'Identity confirmed — confirm attendance'}</p>
+          <p className="text-xs text-muted">{marked ? 'Attendance confirmed' : 'Identity confirmed - confirm attendance'}</p>
         </div>
       </div>
 
@@ -134,7 +134,7 @@ function VerifiedScreen({ d, onMarkPresent, onWristband, onBadge, onNext, marked
   );
 }
 
-// ─── On-the-spot Replacement Form ─────────────────────────────────────────────
+// On-the-spot Replacement Form 
 // Collects replacement person's details, submits request with reason.
 // Admin approves → replacement gets a HTP-TEMP-XXXX ID and can attend.
 function ReplacementForm({ absentMember, eventId, onBack, onDone }) {
@@ -242,7 +242,7 @@ function ReplacementForm({ absentMember, eventId, onBack, onDone }) {
   );
 }
 
-// ─── Screen: Team Roster ──────────────────────────────────────────────────────
+// Screen: Team Roster 
 function TeamRosterScreen({ d, eventId, onNext, onError }) {
   const [members, setMembers] = useState(() =>
     d.team.members.map((m) => ({ ...m, markedPresent: m.present }))
@@ -296,19 +296,19 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
   const absentCount = members.length - presentCount;
   const absentMembers = members.filter((m) => !m.markedPresent);
 
-  // ── Replacement sub-screen ──────────────────────────────────────────────────
+  // Replacement sub-screen 
   if (replacementTarget) {
     return (
       <ReplacementForm
         absentMember={replacementTarget}
         eventId={eventId}
         onBack={() => setReplacementTarget(null)}
-        onDone={() => { setReplacementTarget(null); warn('Replacement submitted — awaiting admin approval'); }}
+        onDone={() => { setReplacementTarget(null); warn('Replacement submitted - awaiting admin approval'); }}
       />
     );
   }
 
-  // ── Post-confirmation screen (or all-already-present re-scan) ─────────────────
+  // Post-confirmation screen (or all-already-present re-scan) 
   if (confirmed || allAlreadyPresent) {
     const presentMembers = members.filter((m) => m.markedPresent || m.present);
     const absentMembersPost = members.filter((m) => !m.markedPresent && !m.present);
@@ -380,7 +380,7 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
     );
   }
 
-  // ── Main roster screen ──────────────────────────────────────────────────────
+  // Main roster screen
   return (
     <div className="flex flex-col gap-5">
 
@@ -414,7 +414,7 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
 
       {/* Present Today — tap to toggle */}
       <div className="flex flex-col gap-2">
-        <p className="text-xs text-purple-2 font-pixel uppercase tracking-widest">Present Today — Tap to Toggle</p>
+        <p className="text-xs text-purple-2 font-pixel uppercase tracking-widest">Present Today - Tap to Toggle</p>
         <div className="flex flex-col gap-1.5">
           {members.map((m) => (
             <button
@@ -494,7 +494,7 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
   );
 }
 
-// ─── Screen: Already Checked In ───────────────────────────────────────────────
+// Screen: Already Checked In
 function AlreadyCheckedInScreen({ d, onWristband, onBadge, onNext, wristbanded, badged, actionLoading }) {
   const time = d.checkedInAt
     ? new Date(d.checkedInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
@@ -550,14 +550,14 @@ function AlreadyCheckedInScreen({ d, onWristband, onBadge, onNext, wristbanded, 
   );
 }
 
-// ─── Screen: Duplicate Active Scan ───────────────────────────────────────────
+// Screen: Duplicate Active Scan
 function DuplicateActiveScanScreen({ d, onNext, eventId }) {
   const [escalating, setEscalating] = useState(false);
   const { ops, error: toastError } = useToast();
   async function escalate() {
     setEscalating(true);
     try {
-      await opsApi.createIncident({ title: `Duplicate QR — ${d.htpId || 'unknown'}`, description: `Active at desk "${d.otherDesk}" and "${d.currentDesk}". Possible replay.`, severity: 'HIGH', eventId: eventId || undefined });
+      await opsApi.createIncident({ title: `Duplicate QR - ${d.htpId || 'unknown'}`, description: `Active at desk "${d.otherDesk}" and "${d.currentDesk}". Possible replay.`, severity: 'HIGH', eventId: eventId || undefined });
       ops('Incident escalated');
     } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
     finally { setEscalating(false); }
@@ -593,7 +593,7 @@ function DuplicateActiveScanScreen({ d, onNext, eventId }) {
   );
 }
 
-// ─── Screen: Access Denied ────────────────────────────────────────────────────
+//  Screen: Access Denied 
 function DeniedScreen({ reason, onNext }) {
   const isLocked = reason?.toLowerCase().includes('locked');
   const isRevoked = reason?.toLowerCase().includes('revoked');
@@ -617,7 +617,7 @@ function DeniedScreen({ reason, onNext }) {
   );
 }
 
-// ─── Main scanner ─────────────────────────────────────────────────────────────
+// Main scanner 
 export default function OpsQrScanner() {
   const scannerRef    = useRef(null);
   const processingRef = useRef(false);
@@ -704,11 +704,11 @@ export default function OpsQrScanner() {
       switch (d.state) {
         case 'ALREADY_CHECKED_IN':
           setScreen({ type: 'ALREADY_CHECKED_IN', data: d, wristbanded: null, badged: null });
-          warn(`Already checked in — ${d.htpId || 'participant'}`);
+          warn(`Already checked in - ${d.htpId || 'participant'}`);
           break;
         case 'DUPLICATE_ACTIVE_SCAN':
           setScreen({ type: 'DUPLICATE_ACTIVE_SCAN', data: d });
-          critical('Duplicate QR — possible replay attack');
+          critical('Duplicate QR - possible replay attack');
           break;
         case 'TEAM_ROSTER':
         case 'TEAM_ALL_PRESENT':
@@ -716,22 +716,22 @@ export default function OpsQrScanner() {
         case 'TEAM_PARTIAL':
         case 'TEAM_LEADER_ABSENT':
           setScreen({ type: 'TEAM_ROSTER', data: d });
-          if (d.state === 'TEAM_ALL_PRESENT') ops(`Team ${d.team?.name} — all present`);
-          else if (d.state === 'TEAM_LEADER_ABSENT') warn(`Team ${d.team?.name} — leader absent`);
-          else warn(`Team ${d.team?.name} — ${d.team?.presentCount ?? 0}/${d.team?.size ?? '?'} present`);
+          if (d.state === 'TEAM_ALL_PRESENT') ops(`Team ${d.team?.name} - all present`);
+          else if (d.state === 'TEAM_LEADER_ABSENT') warn(`Team ${d.team?.name} - leader absent`);
+          else warn(`Team ${d.team?.name} - ${d.team?.presentCount ?? 0}/${d.team?.size ?? '?'} present`);
           break;
         case 'TEAM_VERIFIED':
           setScreen({ type: 'VERIFIED', data: d, marked: false, wristbanded: false, badged: false });
-          ops(`${d.htpId} — identity verified`);
+          ops(`${d.htpId} - identity verified`);
           break;
         case 'PARTIAL_TEAM':
           setScreen({ type: 'VERIFIED', data: d, marked: false, wristbanded: false, badged: false });
-          warn(`${d.htpId} verified — partial team`);
+          warn(`${d.htpId} verified - partial team`);
           break;
         case 'VERIFIED':
         default:
           setScreen({ type: 'VERIFIED', data: d, marked: false, wristbanded: false, badged: false });
-          ops(`✓ ${d.htpId || 'Participant'} — identity verified`);
+          ops(`✓ ${d.htpId || 'Participant'} - identity verified`);
           break;
       }
     } catch (e) {
@@ -749,7 +749,7 @@ export default function OpsQrScanner() {
       const r = await attendanceApi.mark({ registrationId, status: 'PRESENT' });
       const attendanceId = r.data.data.attendance?.id;
       setScreen((s) => ({ ...s, marked: true, data: { ...s.data, attendanceId } }));
-      ops(`✓ ${screen.data.htpId || 'Participant'} — attendance confirmed`);
+      ops(`✓ ${screen.data.htpId || 'Participant'} - attendance confirmed`);
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Failed to mark present');
     } finally { setActionLoading(''); }
@@ -762,7 +762,7 @@ export default function OpsQrScanner() {
     try {
       await attendanceApi.markWristband(attendanceId);
       setScreen((s) => ({ ...s, wristbanded: true }));
-      ops(`✓ Wristband issued — ${screen.data.htpId || 'participant'}`);
+      ops(`✓ Wristband issued - ${screen.data.htpId || 'participant'}`);
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Failed to issue wristband');
     } finally { setActionLoading(''); }
@@ -775,7 +775,7 @@ export default function OpsQrScanner() {
     try {
       await attendanceApi.markBadge(attendanceId);
       setScreen((s) => ({ ...s, badged: true }));
-      ops(`✓ Badge issued — ${screen.data.htpId || 'participant'}`);
+      ops(`✓ Badge issued - ${screen.data.htpId || 'participant'}`);
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Failed to issue badge');
     } finally { setActionLoading(''); }

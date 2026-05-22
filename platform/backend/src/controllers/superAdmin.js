@@ -4,7 +4,7 @@ import { ok, fail } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { logger } from '../utils/logger.js';
 
-const CONFIRM_PHRASE = 'RESET HTP PLATFORM';
+const CONFIRM_PHRASE = 'HACK THE PLANET';
 
 // ─── Platform Health ──────────────────────────────────────────────────────────
 export async function platformHealth(req, res) {
@@ -147,7 +147,7 @@ export async function fullAuditLogs(req, res) {
 
 // ─── Notification Reset ───────────────────────────────────────────────────────
 export async function resetNotifications(req, res) {
-  if (req.body.confirmPhrase !== 'RESET HTP PLATFORM') {
+  if (req.body.confirmPhrase !== 'HACK THE PLANET') {
     return fail(res, 400, 'INVALID_CONFIRM', 'Confirmation phrase does not match');
   }
 

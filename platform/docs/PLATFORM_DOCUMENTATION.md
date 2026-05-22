@@ -1830,3 +1830,111 @@ After confirming attendance (or re-scanning when all present):
 - Late members check in when they arrive (individual QR or lookup)
 - No team-wide blocking — present members go in, late members follow
 
+
+### Sponsors CRUD (Admin Panel)
+
+**Database:**
+- `Sponsor` model: name, tier, logoUrl, website, tagline, description, sortOrder, isActive
+- Tiers: title, platinum, gold, voucher, community
+- Migration seeds 3 initial sponsors (CloudSEK, Coming Soon, TryHackMe)
+
+**API:**
+| Method | Endpoint | Role | Description |
+|--------|----------|------|-------------|
+| GET | `/sponsors` | PUBLIC | Active sponsors (sorted by sortOrder) |
+| GET | `/sponsors/admin` | ADMIN | All sponsors including inactive |
+| POST | `/sponsors/admin` | ADMIN | Create sponsor |
+| PATCH | `/sponsors/admin/:id` | ADMIN | Update sponsor |
+| DELETE | `/sponsors/admin/:id` | ADMIN | Delete sponsor |
+
+**Admin page (`/admin/sponsors`):**
+- List all sponsors with logo preview, tier, sort order, active status
+- Add/Edit modal: name, tier, logo URL, website, tagline, description, sort order, active toggle
+- Delete with confirmation
+- All actions audit-logged
+
+**Public sponsors page:**
+- Now fetches from API (no longer hardcoded)
+- Renders dynamically based on tier
+- "Coming Soon" placeholder for sponsors without logos
+- Logo white-by-default, original colors on hover
+
+### Event Poster URL (Admin Editable)
+
+- Added "Poster URL" field to admin event edit form
+- Included in form state, payload, and DB update
+- Change poster anytime from `/admin/events` → Edit → paste URL → Save
+- No rebuild needed — served from DB
+
+### Team Registration Confirmation Modal
+
+- Triggers for TEAM events only when leader clicks "Register"
+- Shows: event name, team name, size, participation type, all members
+- Validates minimum team size (blocks if below)
+- Notice: "Show this QR at the registration desk on the day of the event"
+- "Registration will be PENDING until approved"
+- Cancel / Confirm buttons
+- Double-click prevention via ref guard
+
+### Individual Registration Confirmation Modal
+
+- Triggers for INDIVIDUAL events when user clicks "Register"
+- Shows: event name, date, venue, participation type, participant name + HTP-ID
+- Notice about presenting QR at registration desk
+- Cancel / Confirm buttons
+
+### QR Ticket — Event Day Verification Clause
+
+Formal numbered rules displayed below the QR on the ticket page:
+
+**Team events (7 clauses):**
+1. Present Team QR at registration desk
+2. Each member verified individually
+3. Absent members not marked
+4. Late members verified on arrival
+5. Replacement may be requested subject to approval
+6. Replacement must carry valid institution ID
+7. Attendance required for certificate eligibility
+
+**Individual events (5 clauses):**
+1. Present QR at registration desk
+2. Identity and registration verified
+3. Attendance confirmed on physical verification only
+4. QR is unique — do not share
+5. Attendance required for certificate eligibility
+
+### UI Label Changes
+
+- "Format" → "Participation" (everywhere in website)
+- "Participant Dashboard" → "Dashboard"
+- "Participant" kicker → "Teams"
+- "OPS marks each individually" → "Each verified individually"
+- All internal role terminology removed from participant-facing UI
+
+
+### Platform Reset — Confirmation Code Change
+
+- Confirmation phrase changed (not documented here for security)
+- UI no longer reveals the phrase — shows only "Enter confirmation code to proceed:" with blank input
+- No placeholder, no hint text — only the platform owner knows the code
+- Backend validates server-side regardless of frontend
+
+### PWA Install (Privileged Roles Only)
+
+- `manifest.json` added: app name "HTP'26", standalone display, dark theme
+- Minimal service worker registered (no offline caching)
+- Native browser install prompt suppressed via `preventDefault()`
+- Custom "Install as App" button shown only on:
+  - Admin Dashboard (SUPER_ADMIN, ADMIN)
+  - OPS Dashboard (OWASPHTP26)
+- Participants never see any install prompt from the UI
+- After installation: button replaced with "App Installed" indicator
+- App always fetches from server — changes reflect immediately
+
+### Sponsors — SUPER_ADMIN Only
+
+- Sponsors CRUD restricted to SUPER_ADMIN (not ADMIN)
+- "Manage Sponsors" link visible only in SUPER_ADMIN section of admin dashboard
+- Backend API endpoints use `isSuperAdmin` middleware
+- To give ADMIN access later: change middleware to `isAdmin` (one-line change)
+

@@ -47,7 +47,7 @@ function getMobileDropdownLinks(role) {
   return getAccountLinks(role);
 }
 
-// ── Avatar dropdown ───────────────────────────────────────────────────────────
+// Avatar dropdown 
 function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -137,7 +137,7 @@ function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
   );
 }
 
-// ── Main Navbar ───────────────────────────────────────────────────────────────
+// Main Navbar
 export default function Navbar() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();

@@ -182,7 +182,7 @@ export function PartialTeamScreen({ d, onProceed, onReplacement, onEscalate, onN
   );
 }
 
-// ── Screen 5–7: Replacement Workflow ─────────────────────────────────────────
+// Screen 5-7: Replacement Workflow 
 export function ReplacementScreen({ absentMember, onWalkIn, onPool, onSkip, onBack }) {
   return (
     <div className="flex flex-col gap-4">

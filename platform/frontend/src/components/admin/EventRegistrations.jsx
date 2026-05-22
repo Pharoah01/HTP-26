@@ -119,7 +119,7 @@ export default function EventRegistrations({ eventId, eventName }) {
                   )}
                   <p className="text-xs text-muted">{new Date(reg.registeredAt).toLocaleString()}</p>
 
-                  {/* Quick actions — available for all statuses to allow re-confirmation */}
+                  {/* Quick actions - available for all statuses to allow re-confirmation */}
                   <div className="flex gap-2 flex-wrap">
                     {reg.status !== 'CONFIRMED' && (
                       <button

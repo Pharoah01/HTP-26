@@ -13,7 +13,7 @@ export default function EventsPage() {
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
       <section>
-        <p className="kicker">HTP 2026</p>
+        <p className="kicker">HACK THE PLANET</p>
         <h1 className="glow-title mt-2">Events</h1>
         <p className="text-muted text-sm mt-2">5 days. 5 events. Tap any event for details and registration.</p>
       </section>

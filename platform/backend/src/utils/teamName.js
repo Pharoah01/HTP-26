@@ -7,7 +7,7 @@ const BANNED = [
   'nazi','isis','jihad','terrorist','hitler','kkk',
   'tvk','dmk','admk','aiadmk','bjp','congress','ntk','rss','hindutva','communist',
   'thalapathy','vijay','modi','stalin','seeman','annamalai','rahulgandhi',
-  'porn','sex','rape','kill','murder','tmc','inc','elipandi',
+  'porn','sex','rape','kill','murder','tmc','inc','elipandi','dumbass',
 ];
 
 const RESERVED = [

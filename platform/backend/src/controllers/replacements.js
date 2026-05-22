@@ -118,18 +118,15 @@ export async function approve(req, res) {
 
       // Email the replacement participant — login via Google OAuth
       try {
-        const { sendEmail } = await import('../services/email.js');
+        const { sendReplacementApproved } = await import('../services/email.js');
         const event = await prisma.event.findUnique({ where: { id: replacement.eventId }, select: { name: true, day: true } });
-        await sendEmail({
-          to: req.body.replacementEmail,
-          subject: `Replacement Approved — ${event?.name || 'Event'} | HTP 2026`,
-          html: `<p>You have been approved as a replacement participant for <strong>${event?.name}</strong> (${event?.day}).</p>
-                 <p>Your temporary HTP-ID: <strong>${tempHtpId}</strong></p>
-                 <p>To access the platform, login with Google using this email address (<strong>${req.body.replacementEmail}</strong>). Your temporary ID will be upgraded to a permanent one automatically on first login.</p>
-                 <p>Report to the registration desk on event day with a valid ID.</p>`,
-          type: 'replacement_approved',
-          userId: user.id,
-        });
+        sendReplacementApproved(req.body.replacementEmail, {
+          name: 'Replacement Participant',
+          htpId: tempHtpId,
+          eventName: event?.name || 'Event',
+          eventDay: event?.day || '',
+          tempHtpId,
+        }, user.id);
       } catch { /* email failure must not block approval */ }
     }
   } else {

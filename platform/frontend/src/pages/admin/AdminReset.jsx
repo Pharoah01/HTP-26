@@ -4,7 +4,7 @@ import { superAdminApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import { useAuthStore } from '../../store/authStore.js';
 
-const CONFIRM_PHRASE = 'RESET HTP PLATFORM';
+const CONFIRM_PHRASE = 'HACK THE PLANET';
 
 const RESET_TYPES = [
   {
@@ -171,13 +171,13 @@ export default function AdminReset() {
 
                 <div className="flex flex-col gap-2">
                   <label className="text-xs text-muted">
-                    Type <span className="text-red-400 font-pixel">RESET HTP PLATFORM</span> to confirm:
+                    Enter confirmation code to proceed:
                   </label>
                   <input
                     type="text"
                     value={confirmInput}
                     onChange={(e) => setConfirmInput(e.target.value)}
-                    placeholder="Type confirmation phrase..."
+                    placeholder=""
                     className="input border-red-800/50 focus:border-red-600 bg-surface text-foreground"
                     autoComplete="off"
                     spellCheck={false}

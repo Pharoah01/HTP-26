@@ -217,7 +217,7 @@ export async function qrMonitor(req, res) {
   });
 }
 
-// ── OPS activity monitoring ───────────────────────────────────────────────────
+// OPS activity monitoring ---
 export async function opsActivity(req, res) {
   const { from, to } = req.query;
   const dateFilter = {};
@@ -278,7 +278,7 @@ export async function opsActivity(req, res) {
   });
 }
 
-// ── Analytics ─────────────────────────────────────────────────────────────────
+// Analytics
 export async function analytics(req, res) {
   const [
     regsByEvent, regsByCollege, regsByDay,
@@ -351,7 +351,7 @@ export async function analytics(req, res) {
   });
 }
 
-// ── Export data ───────────────────────────────────────────────────────────────
+// Export data 
 export async function exportData(req, res) {
   const { type, eventId } = req.query;
 

@@ -131,7 +131,7 @@ export default function App() {
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminReset /></ProtectedRoute>
         } />
         <Route path="/admin/sponsors" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminSponsors /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminSponsors /></ProtectedRoute>
         } />
 
         {/* Ops */}

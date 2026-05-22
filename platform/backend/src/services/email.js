@@ -69,7 +69,7 @@ function baseTemplate(content) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hack The Planet 2026</title>
 </head>
-<body style="margin:0;padding:0;background:#0a0714;color:#f4f0ff;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.6;">
+<body style="margin:0;padding:0;background:#0a0714;color:#f4f0ff;font-family:'Courier New',Courier,monospace;font-size:14px;line-height:1.6;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0714;">
     <tr>
       <td align="center" style="padding:40px 16px;">
@@ -79,7 +79,7 @@ function baseTemplate(content) {
           <tr>
             <td style="text-align:center;padding-bottom:32px;">
               <h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#9b7dff;font-family:'Courier New',monospace;">HACK THE PLANET</h1>
-              <p style="margin:8px 0 0;font-size:11px;color:#7c6aad;letter-spacing:0.1em;text-transform:uppercase;">OWASP Student Chapter &middot; Sathyabama Institute</p>
+              <p style="margin:8px 0 0;font-size:10px;color:#7c6aad;letter-spacing:0.12em;text-transform:uppercase;font-family:'Courier New',Courier,monospace;">OWASP Student Chapter &middot; Sathyabama Institute</p>
               <div style="margin-top:20px;height:1px;background:linear-gradient(to right,transparent,#5f3ac7,transparent);"></div>
             </td>
           </tr>
@@ -95,9 +95,9 @@ function baseTemplate(content) {
           <tr>
             <td style="padding-top:40px;text-align:center;">
               <div style="height:1px;background:linear-gradient(to right,transparent,#2e2350,transparent);margin-bottom:24px;"></div>
-              <p style="margin:0;font-size:11px;color:#5f3ac7;letter-spacing:0.05em;">OWASP Student Chapter &middot; SIST &middot; Chennai</p>
-              <p style="margin:6px 0 0;font-size:10px;color:#3d2a6e;">This is an automated message. Do not reply.</p>
-              <p style="margin:12px 0 0;font-size:10px;color:#2e2350;">&copy; 2026 Hack The Planet. All rights reserved.</p>
+              <p style="margin:0;font-size:10px;color:#5f3ac7;letter-spacing:0.08em;font-family:'Courier New',Courier,monospace;">OWASP Student Chapter · SIST · Chennai</p>
+              <p style="margin:6px 0 0;font-size:9px;color:#3d2a6e;font-family:'Courier New',Courier,monospace;">This is an automated message. Do not reply.</p>
+              <p style="margin:12px 0 0;font-size:9px;color:#2e2350;font-family:'Courier New',Courier,monospace;">&copy; 2026 Hack The Planet. All rights reserved.</p>
             </td>
           </tr>
 
@@ -114,7 +114,7 @@ function card(title, body) {
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;border:1px solid #2e2350;border-radius:4px;background:rgba(18,12,40,0.95);">
     ${title ? `<tr><td style="padding:16px 20px 12px;border-bottom:1px solid #2e2350;">
-      <h2 style="margin:0;font-size:13px;font-weight:700;color:#9b7dff;text-transform:uppercase;letter-spacing:0.1em;">${title}</h2>
+      <h2 style="margin:0;font-size:12px;font-weight:700;color:#9b7dff;text-transform:uppercase;letter-spacing:0.12em;font-family:'Courier New',Courier,monospace;">${title}</h2>
     </td></tr>` : ''}
     <tr><td style="padding:16px 20px 20px;">
       ${body}
@@ -127,8 +127,8 @@ function row(label, value, valueColor = '#f4f0ff') {
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
     <tr>
-      <td style="width:120px;font-size:12px;color:#8b7ab8;vertical-align:top;padding:4px 0;">${label}</td>
-      <td style="font-size:13px;color:${valueColor};font-weight:600;vertical-align:top;padding:4px 0;">${value}</td>
+      <td style="width:120px;font-size:11px;color:#8b7ab8;vertical-align:top;padding:4px 0;font-family:'Courier New',Courier,monospace;text-transform:uppercase;letter-spacing:0.05em;">${label}</td>
+      <td style="font-size:13px;color:${valueColor};font-weight:600;vertical-align:top;padding:4px 0;font-family:'Courier New',Courier,monospace;">${value}</td>
     </tr>
   </table>`;
 }
@@ -139,7 +139,7 @@ function btn(text, url) {
   <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:20px;">
     <tr>
       <td style="background:#6f35ff;border-radius:3px;">
-        <a href="${url}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:12px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;letter-spacing:0.1em;">${text}</a>
+        <a href="${url}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:11px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;letter-spacing:0.12em;font-family:'Courier New',Courier,monospace;">${text}</a>
       </td>
     </tr>
   </table>`;
@@ -147,7 +147,7 @@ function btn(text, url) {
 
 // Reusable note block
 function note(text) {
-  return `<p style="margin:16px 0 0;font-size:11px;color:#8b7ab8;border-left:3px solid #5f3ac7;padding-left:12px;line-height:1.7;">${text}</p>`;
+  return `<p style="margin:16px 0 0;font-size:11px;color:#8b7ab8;border-left:3px solid #5f3ac7;padding-left:12px;line-height:1.7;font-family:'Courier New',Courier,monospace;">${text}</p>`;
 }
 
 // Highlighted ID display
@@ -160,7 +160,7 @@ function htpIdBlock(id) {
 
 // Status badge
 function badge(text, color = '#22c55e') {
-  return `<span style="display:inline-block;padding:4px 12px;font-size:11px;font-weight:700;color:${color};border:1px solid ${color};border-radius:2px;text-transform:uppercase;letter-spacing:0.06em;">${text}</span>`;
+  return `<span style="display:inline-block;padding:4px 12px;font-size:10px;font-weight:700;color:${color};border:1px solid ${color};border-radius:2px;text-transform:uppercase;letter-spacing:0.08em;font-family:'Courier New',Courier,monospace;">${text}</span>`;
 }
 
 // --- Email templates ---
@@ -179,7 +179,7 @@ export const templates = {
         ${row('Day', eventDay)}
         ${row('Date', eventDate)}
         ${row('Venue', eventVenue)}
-        ${row('Format', format)}
+        ${row('Participation', format)}
         ${teamName ? row('Team', teamName, '#9b7dff') : ''}
         <div style="margin-top:16px;">${badge('CONFIRMED')}</div>
       `)}

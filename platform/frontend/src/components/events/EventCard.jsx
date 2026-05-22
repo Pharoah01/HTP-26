@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { sanitizeDisplay } from '../../utils/sanitize.js';
 import { formatDate } from '../../utils/format.js';
 
-// ── Category config ────────────────────────────────────────────────────────────
+// Category config
 const DAY_META = {
   DAY1: { label: 'Expert Talk',  color: 'badge-cyan' },
   DAY2: { label: 'Masterclass',  color: 'badge-purple' },

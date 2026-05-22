@@ -5,7 +5,7 @@ import { ok, unauthorized, fail } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { randomUUID } from 'crypto';
 
-// ─── Cookie config ────────────────────────────────────────────────────────────
+// --- Cookie config ---
 const isCrossOrigin = process.env.FRONTEND_URL &&
   !process.env.FRONTEND_URL.includes('localhost');
 
@@ -25,7 +25,7 @@ function clearRefreshCookie(res) {
   });
 }
 
-// ─── Session helpers ──────────────────────────────────────────────────────────
+// --- Session helpers ---
 
 function getPolicy(role) {
   return SESSION_POLICY[role] || SESSION_POLICY.PARTICIPANT;
@@ -78,7 +78,7 @@ export async function touchSession(sessionId, role) {
   await redis.expire(KEYS.sessionIdle(sessionId), policy.idle);
 }
 
-// ─── Validate session (called by auth middleware) ─────────────────────────────
+// Validate session (called by auth middleware) 
 
 export async function validateSession(sessionId) {
   // Check absolute expiry first (cheapest — single Redis GET)
@@ -96,7 +96,7 @@ export async function validateSession(sessionId) {
   return { valid: true, userId: sessionUserId };
 }
 
-// ─── Google OAuth callback ────────────────────────────────────────────────────
+// Google OAuth callback 
 
 export async function googleCallback(req, res) {
   const user = req.user;
@@ -113,7 +113,7 @@ export async function googleCallback(req, res) {
   res.redirect(`${process.env.FRONTEND_URL}/auth/callback?token=${accessToken}`);
 }
 
-// ─── Refresh (rotating refresh token) ─────────────────────────────────────────
+// Refresh (rotating refresh token)
 
 export async function refresh(req, res) {
   const token = req.signedCookies?.refresh_token || req.cookies?.refresh_token;
@@ -152,7 +152,7 @@ export async function refresh(req, res) {
       return unauthorized(res, 'Account deactivated');
     }
 
-    // ── Rotate refresh token ──────────────────────────────────────────────
+    // Rotate refresh token
     const newRefreshToken = signRefreshToken({ sub: user.id, sid: sessionId });
     const newAccessToken = signAccessToken({ sub: user.id, role: user.role, sid: sessionId });
 
@@ -180,7 +180,7 @@ export async function refresh(req, res) {
   }
 }
 
-// ─── Logout ───────────────────────────────────────────────────────────────────
+// --- Logout ---
 
 export async function logout(req, res) {
   const token = req.signedCookies?.refresh_token || req.cookies?.refresh_token;
@@ -197,7 +197,7 @@ export async function logout(req, res) {
   return ok(res, {}, 'Logged out');
 }
 
-// ─── Session info (for frontend session management) ───────────────────────────
+// Session info (for frontend session management)
 
 export async function sessionInfo(req, res) {
   const policy = getPolicy(req.user.role);
@@ -220,7 +220,7 @@ export async function sessionInfo(req, res) {
   });
 }
 
-// ─── Active sessions (user can view their devices) ────────────────────────────
+// Active sessions (user can view their devices)
 
 export async function activeSessions(req, res) {
   const sessions = await prisma.session.findMany({
@@ -239,7 +239,7 @@ export async function activeSessions(req, res) {
   return ok(res, { sessions: alive });
 }
 
-// ─── Logout other devices ─────────────────────────────────────────────────────
+// Logout other devices
 
 export async function logoutOtherDevices(req, res) {
   const sessions = await prisma.session.findMany({
@@ -255,7 +255,7 @@ export async function logoutOtherDevices(req, res) {
   return ok(res, { revoked: sessions.length }, 'Other devices logged out');
 }
 
-// ─── Current user ─────────────────────────────────────────────────────────────
+// Current user
 
 export async function me(req, res) {
   const user = await prisma.user.findUnique({

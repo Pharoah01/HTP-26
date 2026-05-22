@@ -4,7 +4,7 @@ import { ok, notFound, conflict, forbidden } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { sendCertificateIssued } from '../services/email.js';
 
-// ─── Users ────────────────────────────────────────────────────────────────────
+// --- Users ---
 
 export async function listUsers(req, res) {
   const { role, search, page = 1, limit = 50 } = req.query;
@@ -128,7 +128,7 @@ export async function reactivate(req, res) {
   return ok(res, {}, 'User reactivated');
 }
 
-// ─── Audit Logs ───────────────────────────────────────────────────────────────
+// --- Audit Logs ---
 
 export async function auditLogs(req, res) {
   const { action, resource, actorId, page = 1, limit = 100 } = req.query;
@@ -154,7 +154,7 @@ export async function auditLogs(req, res) {
   return ok(res, { logs }, null, { page: Number(page), limit: Number(limit), total });
 }
 
-// ─── Metrics ──────────────────────────────────────────────────────────────────
+// --- Metrics ---
 
 export async function metrics(req, res) {
   const [
@@ -180,7 +180,7 @@ export async function metrics(req, res) {
   });
 }
 
-// ─── Incidents ────────────────────────────────────────────────────────────────
+// --- Incidents ---
 
 export async function listIncidents(req, res) {
   const incidents = await prisma.incident.findMany({
@@ -202,7 +202,7 @@ export async function resolveIncident(req, res) {
   return ok(res, {}, 'Incident resolved');
 }
 
-// ─── Certificates ─────────────────────────────────────────────────────────────
+// --- Certificates ---
 
 export async function generateCertificates(req, res) {
   const { eventId } = req.body;
@@ -275,7 +275,7 @@ export async function listCertificates(req, res) {
   return ok(res, { certificates: certs });
 }
 
-// ─── Email Logs ───────────────────────────────────────────────────────────────
+// --- Email Logs ---
 
 export async function emailLogs(req, res) {
   const { type, status, search, page = 1, limit = 50 } = req.query;
@@ -302,7 +302,7 @@ export async function emailLogs(req, res) {
   return ok(res, { logs }, null, { page: Number(page), limit: Number(limit), total });
 }
 
-// ─── Notifications (role-scoped) ──────────────────────────────────────────────
+// --- Notifications (role-scoped) ---
 
 export async function notifications(req, res) {
   const role = req.user.role;
@@ -335,7 +335,7 @@ export async function notifications(req, res) {
   return ok(res, { notifications });
 }
 
-// ─── Mark Notifications Read ──────────────────────────────────────────────────
+// --- Mark Notifications Read ---
 
 export async function markNotificationsRead(req, res) {
   const role = req.user.role;

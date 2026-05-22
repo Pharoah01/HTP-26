@@ -1,4 +1,3 @@
-// Shows open/closed + locked state for an event
 export default function EventStatusBadge({ isOpen, isLocked }) {
   return (
     <span className="flex items-center gap-1">

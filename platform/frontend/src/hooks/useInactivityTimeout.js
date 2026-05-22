@@ -2,14 +2,6 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAuthStore } from '../store/authStore.js';
 import { authApi } from '../api/index.js';
 
-/**
- * Production-grade session timeout with:
- * - Role-based idle timeout (from backend session policy)
- * - Warning modal 60s before expiry
- * - Auto-logout on timeout
- * - Activity detection via meaningful events (not just mousemove)
- * - Backend-enforced (frontend is UX only — backend validates independently)
- */
 export function useInactivityTimeout() {
   const { user, logout } = useAuthStore();
   const [showWarning, setShowWarning] = useState(false);

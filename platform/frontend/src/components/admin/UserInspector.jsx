@@ -38,7 +38,7 @@ export default function UserInspector({ userId, onClose, onAction }) {
     try {
       const res = await adminApi.user(userId);
       const data = res.data.data;
-      // Backend returns { user, auditLogs } — merge auditLogs into user object for tab access
+      // Backend returns { user, auditLogs } - merge auditLogs into user object for tab access
       setUser({ ...data.user, auditLogs: data.auditLogs || [] });
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Failed to load user');
@@ -164,13 +164,13 @@ export default function UserInspector({ userId, onClose, onAction }) {
   );
 }
 
-/* ─── Overview Tab ─── */
+/* Overview Tab */
 function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReactivate, onCopyId, actionLoading }) {
   const profile = user.profile;
   const initials = (profile?.fullName || user.email || '?').charAt(0).toUpperCase();
   const isSuperAdmin = currentUserRole === 'SUPER_ADMIN';
 
-  // Role options — never reveal SUPER_ADMIN exists
+  // Role options - never reveal SUPER_ADMIN exists
   const roleOptions = [
     { value: 'PARTICIPANT', label: 'PARTICIPANT' },
     { value: 'OWASPHTP26', label: 'OWASPHTP26' },
@@ -233,7 +233,7 @@ function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReac
         <DetailRow label="Last Login" value={user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : null} />
       </div>
 
-      {/* Actions — role-dependent */}
+      {/* Actions - role-dependent */}
       <div className="card flex flex-col gap-3">
         <p className="kicker text-xs">Actions</p>
 
@@ -273,7 +273,7 @@ function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReac
   );
 }
 
-/* ─── Registrations Tab ─── */
+/* Registrations Tab */
 function RegistrationsTab({ user }) {
   const registrations = user.registrations || [];
   if (!registrations.length) return <EmptyState text="No registrations found" />;

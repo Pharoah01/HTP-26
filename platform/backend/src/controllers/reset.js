@@ -5,7 +5,7 @@ import { audit } from '../services/audit.js';
 import { logger } from '../utils/logger.js';
 import { notifySuperAdmin } from '../services/notifications.js';
 
-const CONFIRM_PHRASE = 'RESET HTP PLATFORM';
+const CONFIRM_PHRASE = 'HACK THE PLANET';
 
 /**
  * Delete Redis keys matching a pattern using SCAN (non-blocking).
@@ -292,7 +292,7 @@ export async function executeReset(req, res) {
   const { type, confirmPhrase } = req.body;
 
   if (confirmPhrase !== CONFIRM_PHRASE) {
-    return fail(res, 400, 'INVALID_CONFIRM', 'Confirmation phrase does not match. Type exactly: RESET HTP PLATFORM');
+    return fail(res, 400, 'INVALID_CONFIRM', 'Confirmation phrase does not match');
   }
 
   logger.warn('Platform reset initiated', { type, adminId: req.user.id, ip: req.ip });

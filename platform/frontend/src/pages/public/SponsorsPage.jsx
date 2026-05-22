@@ -67,32 +67,38 @@ export default function SponsorsPage() {
         <SponsorCard sponsor={voucherSponsor} tier="Voucher Sponsor" accent="green-400" glow="0 0 30px rgba(74,222,128,0.08)" />
       )}
 
-      {/* Become a Sponsor CTA */}
+      {/* Sponsors Appreciation CTA */}
       <section className="card relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 p-5 sm:p-6 md:p-8 border-border-accent">
         <span className="frame-corner frame-tl" aria-hidden="true" />
         <span className="frame-corner frame-tr" aria-hidden="true" />
         <span className="frame-corner frame-bl" aria-hidden="true" />
         <span className="frame-corner frame-br" aria-hidden="true" />
+
         <div className="flex flex-col gap-2">
-          <p className="kicker">Partner with us</p>
-          <h2 className="mt-1 text-base sm:text-lg">Become a Sponsor</h2>
-          <p className="text-muted text-xs sm:text-sm leading-relaxed max-w-md">
-            Reach <span className="text-text font-bold">500+ students and professionals</span> at HTP 2026.
+          <p className="kicker">Our Partners</p>
+
+          <h2 className="mt-1 text-base sm:text-lg">
+            Thanking Our Sponsors
+          </h2>
+
+          <p className="text-muted text-xs sm:text-sm leading-relaxed text-justify max-w-md">
+            We sincerely thank our sponsors and community partners for supporting{' '}
+            <span className="text-text font-bold">Hack The Planet</span> and helping us
+            empower students, cybersecurity enthusiasts, and innovators.
           </p>
+
           <div className="flex flex-wrap gap-3 sm:gap-4 mt-2 text-xs text-muted">
-            {['Brand Exposure', 'Talent Access', 'Community Reach'].map((b) => (
+            {['Community Support', 'Financial Sponsors', 'Voucher Sponsors'].map((b) => (
               <span key={b} className="flex items-center gap-1.5">
                 <span className="text-purple">+</span> {b}
               </span>
             ))}
           </div>
         </div>
-        <a
-          href="mailto:owasp@sist.sathyabama.ac.in?subject=Sponsorship%20Inquiry%20-%20Hack%20The%20Planet%202026"
-          className="btn-primary text-xs whitespace-nowrap px-5 py-3 shrink-0 w-full sm:w-auto text-center"
-        >
-          Contact Us
-        </a>
+
+        <div className="btn-primary text-xs whitespace-nowrap px-5 py-3 shrink-0 w-full sm:w-auto text-center cursor-default">
+          THANK YOU
+        </div>
       </section>
     </div>
   );

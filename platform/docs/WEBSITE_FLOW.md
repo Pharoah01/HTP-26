@@ -791,3 +791,42 @@ SUPER_ADMIN:
 - Wristband/stickers still issuable if not yet done
 - Only admin can override attendance via `/admin/attendance`
 
+
+---
+
+## Addendum: Admin Sponsors Management
+
+**Route:** `/admin/sponsors`
+
+**Flow:**
+1. Admin navigates to Sponsors page from admin dashboard
+2. Sees list of all sponsors (active + inactive) with logo, tier, sort order
+3. Click "Add Sponsor" → modal form opens
+4. Fill: name, tier (title/platinum/gold/voucher/community), logo URL, website, tagline, description, sort order, active toggle
+5. Save → sponsor appears on public `/sponsors` page immediately
+6. Edit existing → same modal pre-filled
+7. Delete → removes from DB (with confirmation)
+
+**Public page behavior:**
+- Fetches sponsors from API on load
+- Renders by tier: title gets spotlight treatment, platinum/voucher get standard cards
+- Sponsors without logos show "Coming Soon" placeholder
+- Changes reflect immediately (no rebuild needed)
+
+---
+
+## Addendum: Registration Confirmation Flow
+
+**Individual events:**
+1. User clicks "Register"
+2. Confirmation modal shows: event, date, venue, participation type, user identity
+3. User clicks "Confirm" → registration submitted as PENDING
+4. User sees success state
+
+**Team events:**
+1. Team leader clicks "Register"
+2. Confirmation modal shows: event, team name, size, all members listed
+3. Validates minimum team size
+4. Leader clicks "Confirm" → all team members registered as PENDING
+5. Team invite code locked
+

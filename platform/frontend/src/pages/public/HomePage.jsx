@@ -133,7 +133,7 @@ export default function HomePage() {
           <>
             <div>
               <p className="kicker">Get Early Access</p>
-              <h2 className="mt-1">Join HTP 2026</h2>
+              <h2 className="mt-1">Join Hack The Planet 2026</h2>
               <p className="text-muted text-sm mt-1">Login with Google to register for events and get your QR ticket.</p>
             </div>
             <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs whitespace-nowrap w-full sm:w-auto text-center">
