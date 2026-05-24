@@ -22,7 +22,7 @@ export default function ToastContainer() {
           <div key={t.id} className={`toast ${cls} pointer-events-auto`} role="alert" aria-live="assertive">
             <span className="toast-icon">{icon}</span>
             <span className="toast-msg font-pixel text-xs uppercase tracking-widest leading-relaxed flex-1">{t.message}</span>
-            <button onClick={() => remove(t.id)} className="toast-close" aria-label="Dismiss">×</button>
+            <button type="button" onClick={() => remove(t.id)} className="toast-close" aria-label="Dismiss">×</button>
           </div>
         );
       })}

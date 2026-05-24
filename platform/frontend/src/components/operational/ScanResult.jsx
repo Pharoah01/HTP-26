@@ -41,13 +41,13 @@ export default function ScanResult({ result, onWristband, onBadge, onNext, actio
           )}
           <div className="flex flex-col gap-2">
             {!wristbanded
-              ? <button onClick={onWristband} disabled={actionLoading === 'wristband'} className="btn-primary text-xs py-4 w-full">
+              ? <button type="button" onClick={onWristband} disabled={actionLoading === 'wristband'} className="btn-primary text-xs py-4 w-full">
                   {actionLoading === 'wristband' ? '...' : '✓ Issue Wristband'}
                 </button>
               : <span className="badge-green text-xs w-fit">Wristband ✓</span>
             }
             {!badged
-              ? <button onClick={onBadge} disabled={actionLoading === 'badge'} className="btn-secondary text-xs py-3 w-full">
+              ? <button type="button" onClick={onBadge} disabled={actionLoading === 'badge'} className="btn-secondary text-xs py-3 w-full">
                   {actionLoading === 'badge' ? '...' : '✓ Issue Stickers'}
                 </button>
               : <span className="badge-green text-xs w-fit">Stickers ✓</span>
@@ -88,7 +88,7 @@ export default function ScanResult({ result, onWristband, onBadge, onNext, actio
         </div>
       )}
 
-      <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+      <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
     </div>
   );
 }

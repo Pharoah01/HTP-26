@@ -33,7 +33,7 @@ function WalkInModal({ open, onClose, participant, events, onDone }) {
       <div className="card w-full max-w-sm flex flex-col gap-4 p-6 border-border-accent">
         <div className="flex items-center justify-between">
           <p className="font-pixel text-xs text-purple-2 uppercase tracking-widest">Walk-In Registration</p>
-          <button onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
+          <button type="button" onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
         </div>
         <div className="border border-border-accent p-3 flex flex-col gap-1">
           <p className="font-pixel text-xs">{participant.profile?.fullName || participant.email}</p>
@@ -57,10 +57,10 @@ function WalkInModal({ open, onClose, participant, events, onDone }) {
           <span className="text-green-400">PRESENT</span>.
         </p>
         <div className="flex gap-2">
-          <button onClick={handleWalkIn} disabled={loading || !eventId} className="btn-primary text-xs px-4 py-2 flex-1">
-            {loading ? '...' : 'Confirm Walk-In'}
+          <button type="button" onClick={handleWalkIn} disabled={loading || !eventId} className="btn-primary text-xs px-4 py-2 flex-1">
+            {loading ? '…' : 'Confirm Walk-In'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
         </div>
       </div>
     </div>
@@ -99,7 +99,7 @@ function IncidentModal({ participant, events, onClose, onDone }) {
       <div className="card w-full max-w-sm flex flex-col gap-4 p-5 border-red-800">
         <div className="flex items-center justify-between">
           <p className="font-pixel text-xs text-red-400 uppercase tracking-widest">Escalate Incident</p>
-          <button onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
+          <button type="button" onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
         </div>
         <div className="border border-border-accent p-3 flex flex-col gap-0.5">
           <p className="font-pixel text-xs">{participant?.profile?.fullName || participant?.email}</p>
@@ -114,10 +114,10 @@ function IncidentModal({ participant, events, onClose, onDone }) {
         <CyberSelect value={form.eventId} onChange={(v) => setForm(f => ({ ...f, eventId: v }))}
           options={[{ value: '', label: 'No specific event' }, ...events.map((ev) => ({ value: ev.id, label: ev.name }))]} />
         <div className="flex gap-2">
-          <button onClick={submit} disabled={saving || !form.title.trim()} className="btn-danger text-xs py-3 flex-1">
-            {saving ? '...' : 'Escalate'}
+          <button type="button" onClick={submit} disabled={saving || !form.title.trim()} className="btn-danger text-xs py-3 flex-1">
+            {saving ? '…' : 'Escalate'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
         </div>
       </div>
     </div>
@@ -149,7 +149,7 @@ function ReplacementModal({ participant, registration, onClose, onDone }) {
       <div className="card w-full max-w-sm flex flex-col gap-4 p-5 border-yellow-800">
         <div className="flex items-center justify-between">
           <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">Request Replacement</p>
-          <button onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
+          <button type="button" onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
         </div>
         <div className="border border-border-accent p-3 flex flex-col gap-0.5">
           <p className="font-pixel text-xs">{participant?.profile?.fullName || participant?.email}</p>
@@ -160,10 +160,10 @@ function ReplacementModal({ participant, registration, onClose, onDone }) {
         <textarea className="input text-xs py-3 resize-none" rows={2} placeholder="Reason (optional)"
           value={reason} onChange={(e) => setReason(e.target.value)} />
         <div className="flex gap-2">
-          <button onClick={submit} disabled={saving} className="btn-primary text-xs py-3 flex-1">
-            {saving ? '...' : 'Submit Request'}
+          <button type="button" onClick={submit} disabled={saving} className="btn-primary text-xs py-3 flex-1">
+            {saving ? '…' : 'Submit Request'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
         </div>
       </div>
     </div>

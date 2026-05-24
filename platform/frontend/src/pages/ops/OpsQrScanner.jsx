@@ -39,7 +39,7 @@ function ActionBtn({ onClick, disabled, loading, label, variant = 'primary', ico
     ? 'btn-secondary text-sm py-4 w-full'
     : 'btn-danger text-sm py-4 w-full';
   return (
-    <button onClick={onClick} disabled={disabled || loading} className={cls}>
+    <button type="button" onClick={onClick} disabled={disabled || loading} className={cls}>
       {loading ? (
         <span className="flex items-center justify-center gap-2">
           <span className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
@@ -342,13 +342,13 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
               {m.attendanceId && (
                 <div className="flex gap-2 mt-1">
                   {!m.wristbandIssued ? (
-                    <button onClick={() => handleWristband(m.attendanceId, m.userId)} disabled={actionLoading === `wristband-${m.userId}`} className="btn-primary text-xs px-3 py-1.5 flex-1">
-                      {actionLoading === `wristband-${m.userId}` ? '...' : 'Wristband'}
+                    <button type="button" onClick={() => handleWristband(m.attendanceId, m.userId)} disabled={actionLoading === `wristband-${m.userId}`} className="btn-primary text-xs px-3 py-1.5 flex-1">
+                      {actionLoading === `wristband-${m.userId}` ? '…' : 'Wristband'}
                     </button>
                   ) : <span className="text-xs text-green-400">Wristband issued</span>}
                   {!m.badgeIssued ? (
-                    <button onClick={() => handleBadge(m.attendanceId, m.userId)} disabled={actionLoading === `badge-${m.userId}`} className="btn-secondary text-xs px-3 py-1.5 flex-1">
-                      {actionLoading === `badge-${m.userId}` ? '...' : 'Stickers'}
+                    <button type="button" onClick={() => handleBadge(m.attendanceId, m.userId)} disabled={actionLoading === `badge-${m.userId}`} className="btn-secondary text-xs px-3 py-1.5 flex-1">
+                      {actionLoading === `badge-${m.userId}` ? '…' : 'Stickers'}
                     </button>
                   ) : <span className="text-xs text-green-400">Stickers issued</span>}
                 </div>
@@ -367,7 +367,7 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
                   <p className="text-xs font-pixel">{m.fullName || m.htpId}</p>
                   <p className="text-xs text-muted">{m.htpId}</p>
                 </div>
-                <button onClick={() => setReplacementTarget(m)} className="text-xs text-yellow-400 border border-yellow-800 px-3 py-2 rounded-sm hover:bg-yellow-900/20 transition-colors font-pixel uppercase tracking-wider">
+                <button type="button" onClick={() => setReplacementTarget(m)} className="text-xs text-yellow-400 border border-yellow-800 px-3 py-2 rounded-sm hover:bg-yellow-900/20 transition-colors font-pixel uppercase tracking-wider">
                   Replace
                 </button>
               </div>
@@ -832,14 +832,14 @@ export default function OpsQrScanner() {
 
       {/* ── Start button ── */}
       {!scanning && !screen && !events.find(e => e.id === eventId)?.isLocked && (
-        <button onClick={startScanner} className="btn-primary text-base py-5 w-full">
+        <button type="button" onClick={startScanner} className="btn-primary text-base py-5 w-full">
           Start Scanning
         </button>
       )}
 
       {/* ── Emergency stop ── */}
       {scanning && !screen && (
-        <button onClick={_stopCamera} className="btn-secondary text-xs py-3 w-full">
+        <button type="button" onClick={_stopCamera} className="btn-secondary text-xs py-3 w-full">
           Stop Camera
         </button>
       )}

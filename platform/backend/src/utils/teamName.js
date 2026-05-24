@@ -1,13 +1,51 @@
 const BANNED = [
+  // SQL injection / XSS
   'drop','select','insert','delete','update','truncate','exec','union',
   'script','alert','onerror','onload','javascript','eval','iframe','documentcookie',
+  // English profanity
   'fuck','shit','bitch','bastard','cunt','dick','cock','pussy','whore',
-  'slut','asshole','motherfucker','bullshit',
+  'slut','asshole','motherfucker','bullshit','dumbass',
   'nigger','nigga','faggot','retard',
+  'testicles','sisterfucker','blabbermouth','alcoholic','idiot','pimp',
+  'prostitute','donkey','nipple','nipples','boobs','druggie',
+  'pubic','penis','vagina','arse','excrete','faeces','piss','masturbate',
+  // Extremism
   'nazi','isis','jihad','terrorist','hitler','kkk',
+  // Indian politics
   'tvk','dmk','admk','aiadmk','bjp','congress','ntk','rss','hindutva','communist',
-  'thalapathy','vijay','modi','stalin','seeman','annamalai','rahulgandhi',
-  'porn','sex','rape','kill','murder','tmc','inc','elipandi','dumbass',
+  'thalapathy','vijay','modi','stalin','seeman','annamalai','rahulgandhi','tmc','inc','elipandi',
+  // Violence
+  'porn','sex','rape','kill','murder',
+  // Hindi / Hinglish profanity (transliterated)
+  'aad','aand','bahenchod','behenchod','bhenchod','bhenchodd','bhosdike','bhonsdike','bsdk',
+  'bakchod','bakchodd','bakchodi','bevda','bewda','bevakoof','bewakoof','bevkoof','bewkoof',
+  'bhadua','bhaduaa','bhadva','bhadvaa','bhadwa','bhadwaa',
+  'bhosada','bhosda','bhosdaa','bhosdiki','bhosdiwala','bhosdiwale',
+  'bhosadchod','bhosadchodal','bhosadchod','bhosadchodal',
+  'babbe','babbey','bube','bubey','bur','burr','buurr','buur',
+  'charsi','chooche','choochi','chuchi','chhod','chod','chodd',
+  'chudne','chudney','chudwa','chudwaa','chudwane','chudwaane',
+  'choot','chut','chute','chutia','chutiya','chutiye','chuttad','chutad',
+  'dalaal','dalal','dalle','dalley',
+  'fattu','gadha','gadhe','gadhalund',
+  'gaand','gand','gandu','gandfat','gandfut','gandiya','gandiye',
+  'goo','gu','gote','gotey','gotte',
+  'hag','haggu','hagne','hagney','harami',
+  'haramjada','haraamjaada','haramzyada','haraamzyaada',
+  'haraamzaade','haraamjaade','haraamkhor','haramkhor',
+  'jhat','jhaat','jhaatu','jhatu',
+  'kutta','kutte','kuttey','kutia','kutiya','kuttiya','kutti',
+  'landi','landy','laude','laudey','laura','lora','lauda',
+  'ling','loda','lode','lund','launda','lounde','laundey',
+  'laundi','loundi','laundiya','loundiya','lulli',
+  'maar','maro','marunga',
+  'madarchod','madarchodd','madarchood','madarchoot','madarchut',
+  'mamme','mammey','moot','mut','mootne','mutne','mooth','muth',
+  'nunni','nunnu',
+  'paaji','paji','pesaab','pesab','peshaab','peshab',
+  'pilla','pillay','pille','pilley','pisaab','pisab','pkmkb','porkistan',
+  'raand','rand','randi','randy',
+  'suar','tatte','tatti','tatty','ullu',
 ];
 
 const RESERVED = [

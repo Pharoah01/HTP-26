@@ -119,7 +119,7 @@ export default function UserInspector({ userId, onClose, onAction }) {
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-[#2e2350]">
             <h2 className="font-pixel text-sm text-purple-2">{user?.htpId || 'User Inspector'}</h2>
-            <button onClick={onClose} className="btn-secondary text-xs px-2 py-1">
+            <button type="button" onClick={onClose} className="btn-secondary text-xs px-2 py-1">
               Close
             </button>
           </div>
@@ -189,7 +189,7 @@ function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReac
         </div>
         <div className="flex flex-col gap-0.5 min-w-0">
           <p className="font-pixel text-sm truncate">{profile?.fullName || user.email}</p>
-          <button onClick={onCopyId} className="text-xs text-muted hover:text-purple-2 text-left truncate transition-colors" title="Click to copy">
+          <button type="button" onClick={onCopyId} className="text-xs text-muted hover:text-purple-2 text-left truncate transition-colors" title="Click to copy">
             {user.htpId}
           </button>
           <p className="text-xs text-muted truncate">{user.email}</p>
@@ -252,11 +252,11 @@ function OverviewTab({ user, currentUserRole, onRoleChange, onDeactivate, onReac
             <div className="flex flex-col gap-2 border-t border-red-800/30 pt-3 mt-1">
             <p className="text-xs text-red-400 font-pixel uppercase tracking-widest">Moderation</p>
               {user.isActive ? (
-                <button onClick={onDeactivate} disabled={actionLoading} className="btn-danger text-xs px-3 py-2.5 w-full">
+                <button type="button" onClick={onDeactivate} disabled={actionLoading} className="btn-danger text-xs px-3 py-2.5 w-full">
                   Deactivate User
                 </button>
               ) : (
-                <button onClick={onReactivate} disabled={actionLoading} className="btn-primary text-xs px-3 py-2.5 w-full">
+                <button type="button" onClick={onReactivate} disabled={actionLoading} className="btn-primary text-xs px-3 py-2.5 w-full">
                   Reactivate User
                 </button>
               )}

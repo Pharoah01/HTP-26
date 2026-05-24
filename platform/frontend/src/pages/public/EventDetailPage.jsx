@@ -264,10 +264,10 @@ export default function EventDetailPage() {
                 <>
                   {!teamMode && (
                     <div className="flex flex-col sm:flex-row gap-2">
-                      <button onClick={() => { setTeamMode('create'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2 w-full sm:w-auto">
+                      <button type="button" onClick={() => { setTeamMode('create'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2 w-full sm:w-auto">
                         + Create Team
                       </button>
-                      <button onClick={() => { setTeamMode('join'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2 w-full sm:w-auto">
+                      <button type="button" onClick={() => { setTeamMode('join'); setTeamMsg(''); }} className="btn-secondary text-xs px-3 py-2 w-full sm:w-auto">
                         Join with Code
                       </button>
                     </div>
@@ -278,10 +278,10 @@ export default function EventDetailPage() {
                       <input className="input text-sm" placeholder="Team name" value={teamName}
                         onChange={(e) => setTeamName(e.target.value)} maxLength={60} autoFocus />
                       <div className="flex gap-2">
-                        <button onClick={handleCreateTeam} disabled={teamLoading || !teamName.trim()} className="btn-primary text-xs px-3 py-2">
+                        <button type="button" onClick={handleCreateTeam} disabled={teamLoading || !teamName.trim()} className="btn-primary text-xs px-3 py-2">
                           {teamLoading ? '...' : 'Create'}
                         </button>
-                        <button onClick={() => setTeamMode(null)} className="btn-secondary text-xs px-3 py-2">Cancel</button>
+                        <button type="button" onClick={() => setTeamMode(null)} className="btn-secondary text-xs px-3 py-2">Cancel</button>
                       </div>
                     </div>
                   )}
@@ -291,10 +291,10 @@ export default function EventDetailPage() {
                       <input className="input text-sm font-mono" placeholder="Invite code" value={inviteCode}
                         onChange={(e) => setInviteCode(e.target.value)} autoFocus />
                       <div className="flex gap-2">
-                        <button onClick={handleJoinTeam} disabled={teamLoading || !inviteCode.trim()} className="btn-primary text-xs px-3 py-2">
+                        <button type="button" onClick={handleJoinTeam} disabled={teamLoading || !inviteCode.trim()} className="btn-primary text-xs px-3 py-2">
                           {teamLoading ? '...' : 'Join'}
                         </button>
-                        <button onClick={() => setTeamMode(null)} className="btn-secondary text-xs px-3 py-2">Cancel</button>
+                        <button type="button" onClick={() => setTeamMode(null)} className="btn-secondary text-xs px-3 py-2">Cancel</button>
                       </div>
                     </div>
                   )}
@@ -398,10 +398,10 @@ export default function EventDetailPage() {
 
                 {/* Actions */}
                 <div className="flex gap-3">
-                  <button onClick={() => { setShowIndividualConfirm(false); setRulesAgreed(false); }} className="btn-secondary text-xs py-3 flex-1">
+                  <button type="button" onClick={() => { setShowIndividualConfirm(false); setRulesAgreed(false); }} className="btn-secondary text-xs py-3 flex-1">
                     Cancel
                   </button>
-                  <button onClick={handleRegister} disabled={registering || !rulesAgreed} className="btn-primary text-xs py-3 flex-1">
+                  <button type="button" onClick={handleRegister} disabled={registering || !rulesAgreed} className="btn-primary text-xs py-3 flex-1">
                     {registering ? 'Verifying...' : 'Confirm'}
                   </button>
                 </div>

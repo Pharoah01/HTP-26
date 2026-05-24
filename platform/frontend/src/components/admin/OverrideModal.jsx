@@ -20,7 +20,7 @@ export default function OverrideModal({ open, onClose, onSubmit, loading }) {
       <div className="flex flex-col gap-3">
         <div className="flex gap-2">
           {STATUSES.map((s) => (
-            <button key={s} onClick={() => setStatus(s)}
+            <button type="button" key={s} onClick={() => setStatus(s)}
               className={`text-xs px-3 py-2 border font-pixel ${status === s ? 'border-purple bg-purple text-white' : 'border-border-accent text-muted'}`}
             >
               {s}
@@ -35,10 +35,10 @@ export default function OverrideModal({ open, onClose, onSubmit, loading }) {
         />
         {error && <p className="text-red-400 text-xs">{error}</p>}
         <div className="flex gap-2">
-          <button onClick={handleSubmit} disabled={loading} className="btn-primary text-xs px-4 py-2 flex-1">
+          <button type="button" onClick={handleSubmit} disabled={loading} className="btn-primary text-xs px-4 py-2 flex-1">
             {loading ? '...' : 'Confirm Override'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
         </div>
       </div>
     </Modal>

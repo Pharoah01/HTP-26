@@ -36,7 +36,7 @@ function IncidentModal({ open, onClose, eventId }) {
       <div className="card w-full max-w-sm flex flex-col gap-4 p-5 border-red-800">
         <div className="flex items-center justify-between">
           <p className="font-pixel text-xs text-red-400 uppercase tracking-widest">Escalate Incident</p>
-          <button onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
+          <button type="button" onClick={onClose} className="text-muted hover:text-text text-lg leading-none">×</button>
         </div>
         <input
           className="input text-xs py-3"
@@ -70,7 +70,7 @@ function IncidentModal({ open, onClose, eventId }) {
           >
             {saving ? '...' : 'Escalate'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
         </div>
       </div>
     </div>
@@ -243,7 +243,7 @@ export default function OpsDashboard() {
         <Link to="/ops/scan"   className="btn-primary text-sm py-5 text-center">Live QR Scanner</Link>
         <Link to="/ops/lookup" className="btn-secondary text-sm py-4 text-center">Participant Lookup</Link>
         {canInstall && (
-          <button onClick={promptInstall} className="border border-border-accent text-muted text-xs font-pixel py-3 text-center hover:border-purple-2 hover:text-purple-2 transition-colors">
+          <button type="button" onClick={promptInstall} className="border border-border-accent text-muted text-xs font-pixel py-3 text-center hover:border-purple-2 hover:text-purple-2 transition-colors">
             Install as App
           </button>
         )}

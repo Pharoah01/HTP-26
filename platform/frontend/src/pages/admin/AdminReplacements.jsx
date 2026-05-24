@@ -29,10 +29,10 @@ function ApproveModal({ open, onClose, onConfirm, loading }) {
           Leave email blank to auto-generate a temporary HTP-ID for an unregistered walk-in participant.
         </div>
         <div className="flex gap-2">
-          <button onClick={handleConfirm} disabled={loading} className="btn-primary text-xs px-4 py-2 flex-1">
+          <button type="button" onClick={handleConfirm} disabled={loading} className="btn-primary text-xs px-4 py-2 flex-1">
             {loading ? '...' : 'Approve'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
         </div>
       </div>
     </Modal>
@@ -55,10 +55,10 @@ function RejectModal({ open, onClose, onConfirm, loading }) {
           autoFocus
         />
         <div className="flex gap-2">
-          <button onClick={handleConfirm} disabled={loading} className="btn-danger text-xs px-4 py-2 flex-1">
+          <button type="button" onClick={handleConfirm} disabled={loading} className="btn-danger text-xs px-4 py-2 flex-1">
             {loading ? '...' : 'Reject'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
         </div>
       </div>
     </Modal>
@@ -122,7 +122,7 @@ export default function AdminReplacements() {
         <h1 className="glow-title text-2xl">Replacements</h1>
         <div className="flex gap-2 flex-wrap">
           {STATUS_FILTERS.map((s) => (
-            <button key={s || 'all'} onClick={() => setStatus(s)}
+            <button type="button" key={s || 'all'} onClick={() => setStatus(s)}
               className={`text-xs px-3 py-2.5 border font-pixel flex-1 sm:flex-none ${statusFilter === s ? 'border-purple bg-purple text-white' : 'border-border-accent text-muted'}`}>
               {s || 'All'}
             </button>
@@ -158,10 +158,10 @@ export default function AdminReplacements() {
                 <span className={`badge text-xs ${STATUS_CLS[r.status]}`}>{r.status}</span>
                 {r.status === 'REQUESTED' && (
                   <>
-                    <button onClick={() => setApproveTarget(r.id)} disabled={actionId === r.id} className="btn-primary text-xs px-3 py-2.5 flex-1 sm:flex-none">
+                    <button type="button" onClick={() => setApproveTarget(r.id)} disabled={actionId === r.id} className="btn-primary text-xs px-3 py-2.5 flex-1 sm:flex-none">
                       Approve
                     </button>
-                    <button onClick={() => setRejectTarget(r.id)} disabled={actionId === r.id} className="btn-danger text-xs px-3 py-2.5 flex-1 sm:flex-none">
+                    <button type="button" onClick={() => setRejectTarget(r.id)} disabled={actionId === r.id} className="btn-danger text-xs px-3 py-2.5 flex-1 sm:flex-none">
                       Reject
                     </button>
                   </>
@@ -200,7 +200,7 @@ function ReplacementDetailPanel({ replacement, onClose }) {
         <div className="h-full overflow-y-auto bg-[#0a0714] flex flex-col">
           <div className="flex items-center justify-between p-4 border-b border-[#2e2350]">
             <h2 className="font-pixel text-sm text-purple-2">Replacement Details</h2>
-            <button onClick={onClose} className="btn-secondary text-xs px-2 py-1">Close</button>
+            <button type="button" onClick={onClose} className="btn-secondary text-xs px-2 py-1">Close</button>
           </div>
           <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
             {/* Status */}

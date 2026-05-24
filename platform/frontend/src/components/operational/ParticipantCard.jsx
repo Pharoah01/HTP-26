@@ -37,14 +37,14 @@ export default function ParticipantCard({ participant, onMarkPresent, onWristban
               <div className="flex gap-2 flex-wrap">
                 {reg.attendance.wristbandIssued
                   ? <span className="badge-green text-xs">Wristband ✓</span>
-                  : <button onClick={() => onWristband(reg.attendance.id)} disabled={actionId === reg.attendance.id}
+                  : <button type="button" onClick={() => onWristband(reg.attendance.id)} disabled={actionId === reg.attendance.id}
                       className="btn-secondary text-xs px-3 py-2.5 flex-1">
                       {actionId === reg.attendance.id ? '...' : 'Issue Wristband'}
                     </button>
                 }
                 {reg.attendance.badgeIssued
                   ? <span className="badge-green text-xs">Stickers ✓</span>
-                  : <button onClick={() => onBadge(reg.attendance.id)} disabled={actionId === reg.attendance.id}
+                  : <button type="button" onClick={() => onBadge(reg.attendance.id)} disabled={actionId === reg.attendance.id}
                       className="btn-secondary text-xs px-3 py-2.5 flex-1">
                       {actionId === reg.attendance.id ? '...' : 'Issue Stickers'}
                     </button>
@@ -52,7 +52,7 @@ export default function ParticipantCard({ participant, onMarkPresent, onWristban
               </div>
             </div>
           ) : reg.status === 'CONFIRMED' && (
-            <button onClick={() => onMarkPresent(reg.id)} disabled={actionId === reg.id}
+            <button type="button" onClick={() => onMarkPresent(reg.id)} disabled={actionId === reg.id}
               className="btn-primary text-sm py-4 w-full">
               {actionId === reg.id ? '...' : '✓ Mark Present'}
             </button>

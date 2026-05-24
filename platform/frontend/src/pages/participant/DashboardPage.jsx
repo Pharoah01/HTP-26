@@ -137,7 +137,7 @@ export default function DashboardPage() {
                     QR Ticket
                   </Link>
                   {!r.attendance && isLeaderForReg(r) && (
-                    <button onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
+                    <button type="button" onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
                       Cancel
                     </button>
                   )}

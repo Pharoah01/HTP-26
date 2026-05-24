@@ -178,9 +178,9 @@ export default function ProfileEditPage() {
 
         <div className="flex flex-col sm:flex-row gap-3">
           <button type="submit" disabled={saving} className="btn-primary text-xs px-6 py-3 w-full sm:w-auto">
-            {saving ? '...' : 'Save Changes'}
+            {saving ? '…' : 'Save Changes'}
           </button>
-          <button type="button" onClick={() => navigate('/dashboard')} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">
+          <button type="button" type="button" onClick={() => navigate('/dashboard')} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">
             Cancel
           </button>
         </div>

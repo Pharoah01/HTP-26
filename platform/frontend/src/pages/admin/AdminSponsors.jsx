@@ -90,10 +90,10 @@ function SponsorForm({ open, onClose, initial, onSaved }) {
           </div>
         </div>
         <div className="flex gap-2 mt-2">
-          <button onClick={handleSave} disabled={saving || !form.name.trim()} className="btn-primary text-xs px-4 py-2 flex-1">
+          <button type="button" onClick={handleSave} disabled={saving || !form.name.trim()} className="btn-primary text-xs px-4 py-2 flex-1">
             {saving ? '...' : initial ? 'Save' : 'Create'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs px-4 py-2">Cancel</button>
         </div>
       </div>
     </Modal>
@@ -134,7 +134,7 @@ export default function AdminSponsors() {
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="glow-title text-2xl">Sponsors</h1>
-        <button onClick={() => { setEditTarget(null); setFormOpen(true); }} className="btn-primary text-xs px-4 py-2">
+        <button type="button" onClick={() => { setEditTarget(null); setFormOpen(true); }} className="btn-primary text-xs px-4 py-2">
           + Add Sponsor
         </button>
       </div>
@@ -158,8 +158,8 @@ export default function AdminSponsors() {
                 <span className={`badge text-xs ${s.isActive ? 'badge-green' : 'badge-red'}`}>
                   {s.isActive ? 'Active' : 'Hidden'}
                 </span>
-                <button onClick={() => { setEditTarget(s); setFormOpen(true); }} className="btn-secondary text-xs px-3 py-1.5">Edit</button>
-                <button onClick={() => handleDelete(s.id, s.name)} className="btn-danger text-xs px-3 py-1.5">Delete</button>
+                <button type="button" onClick={() => { setEditTarget(s); setFormOpen(true); }} className="btn-secondary text-xs px-3 py-1.5">Edit</button>
+                <button type="button" onClick={() => handleDelete(s.id, s.name)} className="btn-danger text-xs px-3 py-1.5">Delete</button>
               </div>
             </div>
           ))}

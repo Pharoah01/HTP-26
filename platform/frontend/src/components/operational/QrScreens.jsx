@@ -50,12 +50,12 @@ export function VerifiedScreen({ d, onWristband, onBadge, onNext, wristbanded, b
 
       <div className="flex flex-col gap-2">
         {!wristbanded && (
-          <button onClick={onWristband} className="btn-primary text-xs py-4 w-full">✓ Issue Wristband</button>
+          <button type="button" onClick={onWristband} className="btn-primary text-xs py-4 w-full">✓ Issue Wristband</button>
         )}
         {!badged && (
-          <button onClick={onBadge} className="btn-secondary text-xs py-4 w-full">✓ Issue Stickers</button>
+          <button type="button" onClick={onBadge} className="btn-secondary text-xs py-4 w-full">✓ Issue Stickers</button>
         )}
-        <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+        <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
       </div>
     </div>
   );
@@ -92,7 +92,7 @@ export function AlreadyCheckedInScreen({ d, onNext }) {
         </p>
       </div>
 
-      <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+      <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
     </div>
   );
 }
@@ -130,10 +130,10 @@ export function TeamVerifiedScreen({ d, onConfirm, onWristbands, onNext, confirm
 
       <div className="flex flex-col gap-2">
         {!confirmed && (
-          <button onClick={onConfirm} className="btn-primary text-xs py-4 w-full">✓ Confirm Attendance</button>
+          <button type="button" onClick={onConfirm} className="btn-primary text-xs py-4 w-full">✓ Confirm Attendance</button>
         )}
-        <button onClick={onWristbands} className="btn-secondary text-xs py-3 w-full">Issue Wristbands</button>
-        <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+        <button type="button" onClick={onWristbands} className="btn-secondary text-xs py-3 w-full">Issue Wristbands</button>
+        <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
       </div>
     </div>
   );
@@ -171,12 +171,12 @@ export function PartialTeamScreen({ d, onProceed, onReplacement, onEscalate, onN
       </div>
 
       <div className="flex flex-col gap-2">
-        <button onClick={onProceed} className="btn-primary text-xs py-4 w-full">
+        <button type="button" onClick={onProceed} className="btn-primary text-xs py-4 w-full">
           Proceed With {t.presentCount} Members
         </button>
-        <button onClick={onReplacement} className="btn-secondary text-xs py-3 w-full">Request Replacement</button>
-        <button onClick={onEscalate} className="btn-secondary text-xs py-3 w-full">Escalate To Admin</button>
-        <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+        <button type="button" onClick={onReplacement} className="btn-secondary text-xs py-3 w-full">Request Replacement</button>
+        <button type="button" onClick={onEscalate} className="btn-secondary text-xs py-3 w-full">Escalate To Admin</button>
+        <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
       </div>
     </div>
   );
@@ -200,10 +200,10 @@ export function ReplacementScreen({ absentMember, onWalkIn, onPool, onSkip, onBa
 
       <p className="text-xs text-purple-2 uppercase tracking-widest">Replacement Options</p>
       <div className="flex flex-col gap-2">
-        <button onClick={onWalkIn} className="btn-primary text-xs py-4 w-full">Add Walk-In Replacement</button>
-        <button onClick={onPool} className="btn-secondary text-xs py-3 w-full">Select From Replacement Pool</button>
-        <button onClick={onSkip} className="btn-secondary text-xs py-3 w-full">Continue Without Replacement</button>
-        <button onClick={onBack} className="text-xs text-muted py-2 w-full">← Back</button>
+        <button type="button" onClick={onWalkIn} className="btn-primary text-xs py-4 w-full">Add Walk-In Replacement</button>
+        <button type="button" onClick={onPool} className="btn-secondary text-xs py-3 w-full">Select From Replacement Pool</button>
+        <button type="button" onClick={onSkip} className="btn-secondary text-xs py-3 w-full">Continue Without Replacement</button>
+        <button type="button" onClick={onBack} className="text-xs text-muted py-2 w-full">← Back</button>
       </div>
     </div>
   );
@@ -220,11 +220,11 @@ export function WalkInForm({ onSubmit, onCancel, loading }) {
       <input className="input text-xs py-3" placeholder="Phone (10 digits)" value={form.phone} onChange={(e) => setForm(f => ({ ...f, phone: e.target.value.replace(/[^0-9]/g, '').slice(0, 10) }))} maxLength={10} inputMode="numeric" />
       <input className="input text-xs py-3" placeholder="College" value={form.college} onChange={set('college')} maxLength={150} />
       <div className="flex gap-2">
-        <button onClick={() => onSubmit(form)} disabled={loading || !form.name || !form.email}
+        <button type="button" onClick={() => onSubmit(form)} disabled={loading || !form.name || !form.email}
           className="btn-primary text-xs py-3 flex-1">
           {loading ? 'Generating...' : 'Generate Temporary HTP-ID'}
         </button>
-        <button onClick={onCancel} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
+        <button type="button" onClick={onCancel} className="btn-secondary text-xs py-3 flex-1">Cancel</button>
       </div>
     </div>
   );
@@ -244,7 +244,7 @@ export function DeniedScreen({ reason, onNext }) {
           <p className="text-xs text-muted">{reason}</p>
         </div>
       </div>
-      <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+      <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
     </div>
   );
 }
@@ -275,10 +275,10 @@ export function TeamLeaderAbsentScreen({ d, onProceed, onAssignContact, onEscala
       </div>
 
       <div className="flex flex-col gap-2">
-        <button onClick={onProceed} className="btn-primary text-xs py-4 w-full">Proceed With Existing Team</button>
-        <button onClick={onAssignContact} className="btn-secondary text-xs py-3 w-full">Assign Temporary Team Contact</button>
-        <button onClick={onEscalate} className="btn-secondary text-xs py-3 w-full">Escalate To Admin</button>
-        <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+        <button type="button" onClick={onProceed} className="btn-primary text-xs py-4 w-full">Proceed With Existing Team</button>
+        <button type="button" onClick={onAssignContact} className="btn-secondary text-xs py-3 w-full">Assign Temporary Team Contact</button>
+        <button type="button" onClick={onEscalate} className="btn-secondary text-xs py-3 w-full">Escalate To Admin</button>
+        <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
       </div>
     </div>
   );
@@ -300,9 +300,9 @@ export function OfflineScreen({ htpId, onCheckin, onQueue, onNext }) {
         <p className="text-xs text-green-400">Cached Validation: ✓ Valid Registration</p>
       </div>
       <div className="flex flex-col gap-2">
-        <button onClick={onCheckin} className="btn-primary text-xs py-4 w-full">Temporary Check-In</button>
-        <button onClick={onQueue} className="btn-secondary text-xs py-3 w-full">Queue For Sync</button>
-        <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+        <button type="button" onClick={onCheckin} className="btn-primary text-xs py-4 w-full">Temporary Check-In</button>
+        <button type="button" onClick={onQueue} className="btn-secondary text-xs py-3 w-full">Queue For Sync</button>
+        <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
       </div>
     </div>
   );
@@ -325,9 +325,9 @@ export function DuplicateScanScreen({ d, onLock, onEscalate, onIgnore }) {
         <p className="text-xs text-muted">Other Active Scan: <span className="text-red-400">{d.otherDesk}</span></p>
       </div>
       <div className="flex flex-col gap-2">
-        <button onClick={onLock} className="btn-danger text-xs py-4 w-full">Lock Participant</button>
-        <button onClick={onEscalate} className="btn-secondary text-xs py-3 w-full">Escalate</button>
-        <button onClick={onIgnore} className="btn-secondary text-xs py-3 w-full">Ignore</button>
+        <button type="button" onClick={onLock} className="btn-danger text-xs py-4 w-full">Lock Participant</button>
+        <button type="button" onClick={onEscalate} className="btn-secondary text-xs py-3 w-full">Escalate</button>
+        <button type="button" onClick={onIgnore} className="btn-secondary text-xs py-3 w-full">Ignore</button>
       </div>
     </div>
   );
@@ -346,9 +346,9 @@ export function CertEligibilityScreen({ d, onGenerate, onRevoke, onNext }) {
         <p className="text-xs text-green-400 mt-1">Certificate Status: ✓ Eligible</p>
       </div>
       <div className="flex flex-col gap-2">
-        <button onClick={onGenerate} className="btn-primary text-xs py-4 w-full">Generate Certificate</button>
-        <button onClick={onRevoke} className="btn-secondary text-xs py-3 w-full">Revoke Eligibility</button>
-        <button onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
+        <button type="button" onClick={onGenerate} className="btn-primary text-xs py-4 w-full">Generate Certificate</button>
+        <button type="button" onClick={onRevoke} className="btn-secondary text-xs py-3 w-full">Revoke Eligibility</button>
+        <button type="button" onClick={onNext} className="btn-secondary text-xs py-3 w-full">Scan Next →</button>
       </div>
     </div>
   );

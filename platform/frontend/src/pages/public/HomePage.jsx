@@ -20,15 +20,16 @@ function useCountdown(target) {
   };
 }
 
-const istNow = () => new Intl.DateTimeFormat('en-IN', {
+const istFormatter = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
-}).format(Date.now());
+});
+const istNow = () => istFormatter.format(Date.now());
 
 export default function HomePage() {
   const cd = useCountdown(FEST_START);
   const { user } = useAuthStore();
-  const [nowStr, setNowStr] = useState(istNow());
+  const [nowStr, setNowStr] = useState(() => istNow());
 
   useEffect(() => {
     const id = setInterval(() => setNowStr(istNow()), 1000);

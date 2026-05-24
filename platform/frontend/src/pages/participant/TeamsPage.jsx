@@ -12,11 +12,37 @@ const BANNED = [
   'drop','select','insert','delete','update','truncate','exec','union',
   'script','alert','onerror','onload','javascript','eval','iframe','documentcookie',
   'fuck','shit','bitch','bastard','cunt','dick','cock','pussy','whore',
-  'slut','asshole','motherfucker','bullshit','nigger','nigga','faggot','retard',
+  'slut','asshole','motherfucker','bullshit','dumbass',
+  'nigger','nigga','faggot','retard',
+  'testicles','sisterfucker','blabbermouth','alcoholic','idiot','pimp',
+  'prostitute','donkey','nipple','nipples','boobs','druggie',
+  'pubic','penis','vagina','arse','excrete','faeces','piss','masturbate',
   'nazi','isis','jihad','terrorist','hitler','kkk',
   'tvk','dmk','admk','aiadmk','bjp','congress','ntk','rss','hindutva','communist',
-  'thalapathy','vijay','modi','stalin','seeman','annamalai','rahulgandhi',
+  'thalapathy','vijay','modi','stalin','seeman','annamalai','rahulgandhi','tmc','inc','elipandi',
   'porn','sex','rape','kill','murder',
+  'aad','aand','bahenchod','behenchod','bhenchod','bhenchodd','bhosdike','bhonsdike','bsdk',
+  'bakchod','bakchodd','bakchodi','bevda','bewda','bevakoof','bewakoof','bevkoof','bewkoof',
+  'bhadua','bhaduaa','bhadva','bhadvaa','bhadwa','bhadwaa',
+  'bhosada','bhosda','bhosdaa','bhosdiki','bhosdiwala','bhosdiwale',
+  'bhosadchod','bhosadchodal','babbe','babbey','bube','bubey','bur','burr','buurr','buur',
+  'charsi','chooche','choochi','chuchi','chhod','chod','chodd',
+  'chudne','chudney','chudwa','chudwaa','chudwane','chudwaane',
+  'choot','chut','chute','chutia','chutiya','chutiye','chuttad','chutad',
+  'dalaal','dalal','dalle','dalley','fattu','gadha','gadhe','gadhalund',
+  'gaand','gand','gandu','gandfat','gandfut','gandiya','gandiye',
+  'goo','gu','gote','gotey','gotte','hag','haggu','hagne','hagney','harami',
+  'haramjada','haraamjaada','haramzyada','haraamzyaada',
+  'haraamzaade','haraamjaade','haraamkhor','haramkhor',
+  'jhat','jhaat','jhaatu','jhatu','kutta','kutte','kuttey','kutia','kutiya','kuttiya','kutti',
+  'landi','landy','laude','laudey','laura','lora','lauda',
+  'ling','loda','lode','lund','launda','lounde','laundey',
+  'laundi','loundi','laundiya','loundiya','lulli',
+  'maar','maro','marunga','madarchod','madarchodd','madarchood','madarchoot','madarchut',
+  'mamme','mammey','moot','mut','mootne','mutne','mooth','muth',
+  'nunni','nunnu','paaji','paji','pesaab','pesab','peshaab','peshab',
+  'pilla','pillay','pille','pilley','pisaab','pisab','pkmkb','porkistan',
+  'raand','rand','randi','randy','suar','tatte','tatti','tatty','ullu',
 ];
 const RESERVED = ['admin','administrator','system','root','official','moderator','support','organizer','management'];
 const ALLOWED_RE = /^[a-zA-Z0-9 '_\-.]+$/;
@@ -92,7 +118,7 @@ function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
           <p className="text-xs text-purple-2 uppercase tracking-widest">Invite Code</p>
           <div className="flex items-center gap-0 border border-border-accent overflow-hidden">
             <span className="flex-1 font-mono text-xs text-purple-2 bg-bg px-3 py-2 select-all truncate">{team.inviteCode}</span>
-            <button onClick={copyCode} className={`px-3 py-2 text-xs font-pixel border-l border-border-accent transition-colors ${copied ? 'bg-green-900 text-green-400' : 'bg-surface text-muted hover:text-text'}`}>
+            <button type="button" onClick={copyCode} className={`px-3 py-2 text-xs font-pixel border-l border-border-accent transition-colors ${copied ? 'bg-green-900 text-green-400' : 'bg-surface text-muted hover:text-text'}`}>
               {copied ? '✓ Copied' : 'Copy'}
             </button>
           </div>
@@ -117,7 +143,7 @@ function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
                 {team.leaderId === uid && <span className="badge-purple text-xs shrink-0">Leader</span>}
               </span>
               {isLeader && uid !== userId && (
-                <button onClick={() => onRemove(team.id, uid)} className="text-red-400 text-xs hover:text-red-300 shrink-0">Remove</button>
+                <button type="button" onClick={() => onRemove(team.id, uid)} className="text-red-400 text-xs hover:text-red-300 shrink-0">Remove</button>
               )}
             </div>
           );
@@ -137,7 +163,7 @@ function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
               onKeyDown={(e) => e.key === 'Enter' && handleInvite()}
               maxLength={15}
             />
-            <button onClick={handleInvite} disabled={inviteLoading || !inviteHtpId.trim()} className="btn-primary text-xs px-3 py-2">
+            <button type="button" onClick={handleInvite} disabled={inviteLoading || !inviteHtpId.trim()} className="btn-primary text-xs px-3 py-2">
               {inviteLoading ? '...' : 'Invite'}
             </button>
           </div>
@@ -147,9 +173,9 @@ function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
       {/* Actions */}
       <div className="flex gap-2 pt-1">
         {isLeader ? (
-          <button onClick={() => onDisband(team)} className="btn-danger text-xs px-3 py-2">Disband Team</button>
+          <button type="button" onClick={() => onDisband(team)} className="btn-danger text-xs px-3 py-2">Disband Team</button>
         ) : (
-          <button onClick={() => onLeave(team)} className="btn-danger text-xs px-3 py-2">Leave Team</button>
+          <button type="button" onClick={() => onLeave(team)} className="btn-danger text-xs px-3 py-2">Leave Team</button>
         )}
       </div>
     </div>
@@ -366,10 +392,10 @@ export default function TeamsPage() {
                 <p className="text-xs text-muted">From: {inv.sender?.profile?.fullName || inv.sender?.htpId}</p>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => respondInvite(inv.id, true)} disabled={respondingId === inv.id} className="btn-primary text-xs px-3 py-2">
+                <button type="button" onClick={() => respondInvite(inv.id, true)} disabled={respondingId === inv.id} className="btn-primary text-xs px-3 py-2">
                   {respondingId === inv.id ? '...' : 'Accept'}
                 </button>
-                <button onClick={() => respondInvite(inv.id, false)} disabled={respondingId === inv.id} className="btn-secondary text-xs px-3 py-2">
+                <button type="button" onClick={() => respondInvite(inv.id, false)} disabled={respondingId === inv.id} className="btn-secondary text-xs px-3 py-2">
                   Decline
                 </button>
               </div>
@@ -408,8 +434,8 @@ export default function TeamsPage() {
 
           {!createMode && !joinMode && (
             <div className="flex flex-col sm:flex-row gap-3">
-              <button onClick={() => setCreateMode(true)} className="btn-primary text-xs px-4 py-3 w-full sm:w-auto">+ Create Team</button>
-              <button onClick={() => setJoinMode(true)} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">Join with Code</button>
+              <button type="button" onClick={() => setCreateMode(true)} className="btn-primary text-xs px-4 py-3 w-full sm:w-auto">+ Create Team</button>
+              <button type="button" onClick={() => setJoinMode(true)} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">Join with Code</button>
             </div>
           )}
 
@@ -444,12 +470,12 @@ export default function TeamsPage() {
                 {nameError && <p className="text-red-400 text-xs">{nameError}</p>}
               </div>
               <div className="flex gap-2">
-                <button onClick={handleCreate}
+                <button type="button" onClick={handleCreate}
                   disabled={createLoading || !teamName.trim() || !!nameError || !selectedEvent || capacities[selectedEvent]?.isFull}
                   className="btn-primary text-xs px-3 py-2">
                   {createLoading ? '...' : 'Create'}
                 </button>
-                <button onClick={() => { setCreateMode(false); setNameError(''); }} className="btn-secondary text-xs px-3 py-2">Cancel</button>
+                <button type="button" onClick={() => { setCreateMode(false); setNameError(''); }} className="btn-secondary text-xs px-3 py-2">Cancel</button>
               </div>
             </div>
           )}
@@ -460,10 +486,10 @@ export default function TeamsPage() {
               <input className="input text-sm font-mono" placeholder="Invite code" value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)} autoFocus />
               <div className="flex gap-2">
-                <button onClick={handleJoin} disabled={joinLoading || !inviteCode.trim()} className="btn-primary text-xs px-3 py-2">
+                <button type="button" onClick={handleJoin} disabled={joinLoading || !inviteCode.trim()} className="btn-primary text-xs px-3 py-2">
                   {joinLoading ? '...' : 'Join'}
                 </button>
-                <button onClick={() => { setJoinMode(false); }} className="btn-secondary text-xs px-3 py-2">Cancel</button>
+                <button type="button" onClick={() => { setJoinMode(false); }} className="btn-secondary text-xs px-3 py-2">Cancel</button>
               </div>
             </div>
           )}

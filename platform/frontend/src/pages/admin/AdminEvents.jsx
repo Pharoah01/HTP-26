@@ -207,10 +207,10 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
         </Field>
         {err && <p className="text-red-400 text-xs">{err}</p>}
         <div className="flex gap-2 pt-1">
-          <button onClick={handleSave} disabled={saving} className="btn-primary text-xs px-4 py-3 flex-1">
+          <button type="button" onClick={handleSave} disabled={saving} className="btn-primary text-xs px-4 py-3 flex-1">
             {saving ? '...' : initial ? 'Save Changes' : 'Create Event'}
           </button>
-          <button onClick={onClose} className="btn-secondary text-xs px-4 py-3">Cancel</button>
+          <button type="button" onClick={onClose} className="btn-secondary text-xs px-4 py-3">Cancel</button>
         </div>
       </div>
     </Modal>
@@ -312,7 +312,7 @@ export default function AdminEvents() {
       />
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="glow-title text-2xl">Events</h1>
-        <button onClick={openCreate} className="btn-primary text-xs px-4 py-2">+ Create Event</button>
+        <button type="button" onClick={openCreate} className="btn-primary text-xs px-4 py-2">+ Create Event</button>
       </div>
 
       {loading ? <div className="skeleton h-64" /> : (
@@ -339,8 +339,8 @@ export default function AdminEvents() {
                 >
                   {actionId === ev.id + '_lock' ? '...' : ev.isLocked ? 'Locked' : 'Unlocked'}
                 </button>
-                <button onClick={() => openEdit(ev)} className="btn-secondary text-xs px-3 py-2.5">Edit</button>
-                <button onClick={() => handleDelete(ev)} disabled={actionId === ev.id + '_del' || deleting} className="btn-danger text-xs px-3 py-2.5">
+                <button type="button" onClick={() => openEdit(ev)} className="btn-secondary text-xs px-3 py-2.5">Edit</button>
+                <button type="button" onClick={() => handleDelete(ev)} disabled={actionId === ev.id + '_del' || deleting} className="btn-danger text-xs px-3 py-2.5">
                   Delete
                 </button>
               </div>

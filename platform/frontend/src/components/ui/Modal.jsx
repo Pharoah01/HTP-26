@@ -27,7 +27,7 @@ export default function Modal({ open, onClose, title, children, size = 'sm' }) {
       <div className={`card w-full ${SIZE[size] || SIZE.sm} flex flex-col gap-4 p-4 sm:p-6 border-border-accent my-auto`}>
         <div className="flex items-center justify-between">
           <p className="font-pixel text-xs text-purple-2 uppercase tracking-widest">{title}</p>
-          <button onClick={onClose} className="text-muted hover:text-text text-lg leading-none" aria-label="Close">×</button>
+          <button type="button" onClick={onClose} className="text-muted hover:text-text text-lg leading-none" aria-label="Close">×</button>
         </div>
         {children}
       </div>

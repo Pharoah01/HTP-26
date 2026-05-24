@@ -65,7 +65,7 @@ export default function AdminAttendance() {
                 <StatusBadge status={a.status} />
                 {a.wristbandIssued && <span className="badge-green text-xs">Wristband</span>}
                 {a.badgeIssued && <span className="badge-green text-xs">Stickers</span>}
-                <button onClick={() => setModal(a.id)} className="btn-secondary text-xs px-3 py-2.5 w-full sm:w-auto">Override</button>
+                <button type="button" onClick={() => setModal(a.id)} className="btn-secondary text-xs px-3 py-2.5 w-full sm:w-auto">Override</button>
               </div>
             </div>
           ))}
