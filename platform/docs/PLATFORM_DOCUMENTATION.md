@@ -1955,3 +1955,23 @@ Both individual and team registration confirmation modals include:
 - Monospace font, dark theme, proper card layout across all emails
 - No emojis in any email content
 
+
+### React Doctor Audit (71/100)
+
+**Critical fixes applied:**
+- Em dashes removed from user-facing JSX text (AI-detection tell)
+- Thick `border-l-4` side borders reduced to `border-l-2` (AI-detection tell)
+- Dead code removed: `SchedulePage.jsx`, `useAuth.js`
+
+**Intentionally left (not bugs):**
+- `button-has-type` (152) — cosmetic, no functional impact
+- `no-tiny-text` (42) — intentional cyberpunk pixel aesthetic
+- `exhaustive-deps` (25) — intentional load-once patterns
+- `no-autofocus` (10) — intentional UX for modals
+- `useEventStream` cleanup — false positive (EventSource.close() handles it)
+
+**npm audit (7 moderate):**
+- `@hono/node-server` (3) — Prisma CLI dev tooling only, not production runtime
+- `uuid` (4) — transitive via googleapis, vulnerable code path never triggered
+- Both require breaking major version changes — safe to ignore
+

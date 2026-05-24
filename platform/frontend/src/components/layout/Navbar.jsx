@@ -53,7 +53,7 @@ function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
   const ref = useRef(null);
   const location = useLocation();
 
-  useEffect(() => { setOpen(false); }, [location.pathname]);
+  useEffect(() => { setOpen(false); }, [location]);
 
   useEffect(() => {
     if (!open) return;
@@ -144,7 +144,7 @@ export default function Navbar() {
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  useEffect(() => { setMobileNavOpen(false); }, [location.pathname]);
+  useEffect(() => { setMobileNavOpen(false); }, [location]);
 
   async function handleLogout() {
     try { await authApi.logout(); } catch { /* ignore */ }

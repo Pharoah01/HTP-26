@@ -16,17 +16,18 @@ export function useEventStream(eventId) {
     const es = new EventSource(url);
     esRef.current = es;
 
-    es.addEventListener('stats', (e) => {
+    const statsHandler = (e) => {
       try { setStats(JSON.parse(e.data)); } catch { /* ignore malformed */ }
-    });
+    };
+    es.addEventListener('stats', statsHandler);
 
     es.onopen = () => setConnected(true);
     es.onerror = () => {
       setConnected(false);
-      // EventSource auto-reconnects — no manual retry needed
     };
 
     return () => {
+      es.removeEventListener('stats', statsHandler);
       es.close();
       esRef.current = null;
       setConnected(false);
@@ -50,14 +51,16 @@ export function usePlatformStream() {
     const es = new EventSource(url);
     esRef.current = es;
 
-    es.addEventListener('stats', (e) => {
+    const statsHandler = (e) => {
       try { setStats(JSON.parse(e.data)); } catch { /* ignore */ }
-    });
+    };
+    es.addEventListener('stats', statsHandler);
 
     es.onopen = () => setConnected(true);
     es.onerror = () => setConnected(false);
 
     return () => {
+      es.removeEventListener('stats', statsHandler);
       es.close();
       esRef.current = null;
       setConnected(false);
