@@ -1938,3 +1938,20 @@ Formal numbered rules displayed below the QR on the ticket page:
 - Backend API endpoints use `isSuperAdmin` middleware
 - To give ADMIN access later: change middleware to `isAdmin` (one-line change)
 
+
+### Rules Agreement Checkbox (Registration)
+
+Both individual and team registration confirmation modals include:
+- Checkbox: "I have read and agree to the Rules & Regulations"
+- Link opens `/rules` page in a new tab
+- "Confirm" button disabled until checkbox is ticked
+- Checkbox resets when modal is closed/cancelled
+- Ensures every participant acknowledges rules before registration
+
+### Email Template — Inline HTML Removed
+
+- Replacement approval email now uses the styled `sendReplacementApproved` template
+- No more raw inline HTML emails — all go through the consistent template system
+- Monospace font, dark theme, proper card layout across all emails
+- No emojis in any email content
+

@@ -114,7 +114,7 @@ export default function RulesRegulationsPage() {
         <p className="kicker">OWASP Student Chapter · SIST</p>
         <h1 className="glow-title text-xl sm:text-3xl">Hack The Planet</h1>
         <p className="font-pixel text-purple-2 uppercase tracking-widest" style={{ fontSize: '0.6rem' }}>
-          Rules &amp; Regulations — HTP 2026
+          Rules &amp; Regulations | HTP 2026
         </p>
         <p className="text-muted text-sm leading-relaxed mt-1 text-justify">
           All participants must read and comply with the following rules. Participation in any HTP event constitutes acceptance of these policies.

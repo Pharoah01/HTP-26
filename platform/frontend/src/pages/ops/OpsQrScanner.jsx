@@ -316,7 +316,7 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
     return (
       <div className="flex flex-col gap-5">
         {/* Header */}
-        <div className="border-l-4 border-green-500 pl-4">
+        <div className="border-l-2 border-green-500 pl-4">
           <p className="font-pixel text-green-400 text-sm">{allAlreadyPresent && !confirmed ? 'ALL PRESENT' : 'ATTENDANCE CONFIRMED'}</p>
           <p className="text-xs text-muted mt-1">Team: {d.team.name} · {presentMembers.length}/{members.length} present</p>
         </div>
@@ -385,7 +385,7 @@ function TeamRosterScreen({ d, eventId, onNext, onError }) {
     <div className="flex flex-col gap-5">
 
       {/* Team identity header */}
-      <div className="border-l-4 border-purple pl-4">
+      <div className="border-l-2 border-purple pl-4">
         <p className="font-pixel text-purple-2 text-sm">TEAM VERIFIED</p>
         <p className="font-pixel text-text text-base mt-1">{d.team.name}</p>
         <p className="text-xs text-muted mt-0.5">Event: {d.team.name} · {d.team.size} members</p>

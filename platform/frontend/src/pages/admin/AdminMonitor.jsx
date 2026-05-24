@@ -216,7 +216,7 @@ function ParticipantsTab({ events }) {
             </thead>
             <tbody>
               {participants.map((p) => (
-                <>
+                
                   <tr
                     key={p.id}
                     className="border-b border-border-accent hover:bg-surface cursor-pointer transition-colors"

@@ -256,7 +256,7 @@ export default function EventDetailPage() {
                     <InviteCopyBox code={myTeam.inviteCode} />
                   )}
                   {myTeam.isLocked && (
-                    <p className="text-xs text-yellow-400">Invite code locked — team registered or full</p>
+                    <p className="text-xs text-yellow-400">Invites locked (team registered or full)</p>
                   )}
                   {teamMsg && <p className="text-xs text-green-400">{teamMsg}</p>}
                 </div>
