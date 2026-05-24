@@ -124,6 +124,9 @@ export default function DashboardPage() {
                 <p className="font-pixel text-xs">{r.event.name}</p>
                 <p className="text-muted text-xs">{r.event.day} · {r.event.venue}</p>
                 {r.team && <p className="text-xs text-purple-2">Team: {r.team.name}</p>}
+                {r.status === 'CONFIRMED' && r.event.building && (
+                  <p className="text-xs text-muted">{r.event.building}{r.event.room ? ` · ${r.event.room}` : ''}{r.event.reportingTime ? ` · Report by ${r.event.reportingTime}` : ''}</p>
+                )}
               </div>
               {/* Status + actions row */}
               <div className="flex items-center gap-2 flex-wrap">
@@ -132,10 +135,16 @@ export default function DashboardPage() {
               </div>
               {/* Action buttons — full width on mobile */}
               {r.status === 'CONFIRMED' && (
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex flex-col gap-2">
                   <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
                     QR Ticket
                   </Link>
+                  {/* Venue directions — only for confirmed */}
+                  {r.event.mapsUrl && (
+                    <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors">
+                      Open Directions
+                    </a>
+                  )}
                   {!r.attendance && isLeaderForReg(r) && (
                     <button type="button" onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
                       Cancel

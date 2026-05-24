@@ -19,6 +19,7 @@ const EMPTY_FORM = {
   date:'', startDate:'', startTimeVal:'', endDate:'', endTimeVal:'',
   venue:'', format:'INDIVIDUAL', capacity:160, teamMinSize:'', teamMaxSize:'',
   tags:'', posterUrl:'', rules:'',
+  plusCode:'', building:'', floor:'', room:'', venueInstructions:'', mapsUrl:'', reportingTime:'',
 };
 
 // Combine a date string (YYYY-MM-DD) and time string (HH:MM) into an ISO string
@@ -67,6 +68,13 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
         teamMaxSize: initial.teamMaxSize ?? '',
         tags: (initial.tags || []).join(', '),
         posterUrl: initial.posterUrl || '',
+        plusCode: initial.plusCode || '',
+        building: initial.building || '',
+        floor: initial.floor || '',
+        room: initial.room || '',
+        venueInstructions: initial.venueInstructions || '',
+        mapsUrl: initial.mapsUrl || '',
+        reportingTime: initial.reportingTime || '',
         rules: initial.rules ? JSON.stringify(initial.rules, null, 2) : '',
       });
     } else {
@@ -92,6 +100,13 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
       capacity: Number(form.capacity),
       tags: form.tags ? form.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
       posterUrl: form.posterUrl.trim() || null,
+      plusCode: form.plusCode?.trim() || null,
+      building: form.building?.trim() || null,
+      floor: form.floor?.trim() || null,
+      room: form.room?.trim() || null,
+      venueInstructions: form.venueInstructions?.trim() || null,
+      mapsUrl: form.mapsUrl?.trim() || null,
+      reportingTime: form.reportingTime?.trim() || null,
     };
     if (form.format === 'TEAM') {
       payload.teamMinSize = Number(form.teamMinSize) || undefined;
@@ -199,6 +214,29 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
         </Field>
         <Field label="Poster URL">
           <input className="input text-sm" value={form.posterUrl || ''} onChange={(e) => set('posterUrl', e.target.value)} placeholder="/brochures/event-name.jpeg or https://..." />
+        </Field>
+        <Field label="Plus Code">
+          <input className="input text-sm" value={form.plusCode || ''} onChange={(e) => set('plusCode', e.target.value)} placeholder="V6C9+9W7" maxLength={20} />
+        </Field>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Field label="Building">
+            <input className="input text-sm" value={form.building || ''} onChange={(e) => set('building', e.target.value)} placeholder="Block 5" maxLength={100} />
+          </Field>
+          <Field label="Floor">
+            <input className="input text-sm" value={form.floor || ''} onChange={(e) => set('floor', e.target.value)} placeholder="2nd Floor" maxLength={50} />
+          </Field>
+          <Field label="Room">
+            <input className="input text-sm" value={form.room || ''} onChange={(e) => set('room', e.target.value)} placeholder="Lab 204" maxLength={50} />
+          </Field>
+        </div>
+        <Field label="Venue Instructions">
+          <input className="input text-sm" value={form.venueInstructions || ''} onChange={(e) => set('venueInstructions', e.target.value)} placeholder="Near Seminar Hall, enter through North Gate" maxLength={300} />
+        </Field>
+        <Field label="Google Maps URL">
+          <input className="input text-sm" value={form.mapsUrl || ''} onChange={(e) => set('mapsUrl', e.target.value)} placeholder="https://maps.google.com/?q=..." />
+        </Field>
+        <Field label="Reporting Time">
+          <input className="input text-sm" value={form.reportingTime || ''} onChange={(e) => set('reportingTime', e.target.value)} placeholder="9:00 AM" maxLength={20} />
         </Field>
         <Field label="Rules (JSON array, optional)">
           <textarea className="input text-sm font-mono resize-none" rows={3} value={form.rules}

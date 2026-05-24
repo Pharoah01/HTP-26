@@ -180,7 +180,7 @@ export default function ProfileEditPage() {
           <button type="submit" disabled={saving} className="btn-primary text-xs px-6 py-3 w-full sm:w-auto">
             {saving ? '…' : 'Save Changes'}
           </button>
-          <button type="button" type="button" onClick={() => navigate('/dashboard')} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">
+          <button type="button" onClick={() => navigate('/dashboard')} className="btn-secondary text-xs px-4 py-3 w-full sm:w-auto">
             Cancel
           </button>
         </div>

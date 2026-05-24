@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { monitorApi, adminApi, eventsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
@@ -216,9 +216,8 @@ function ParticipantsTab({ events }) {
             </thead>
             <tbody>
               {participants.map((p) => (
-                
+                <React.Fragment key={p.id}>
                   <tr
-                    key={p.id}
                     className="border-b border-border-accent hover:bg-surface cursor-pointer transition-colors"
                     onClick={() => setExpanded(expanded === p.id ? null : p.id)}
                   >
@@ -268,7 +267,7 @@ function ParticipantsTab({ events }) {
                       </td>
                     </tr>
                   )}
-                </>
+                </React.Fragment>
               ))}
             </tbody>
           </table>
@@ -350,9 +349,8 @@ function TeamsTab({ events }) {
             </thead>
             <tbody>
               {teams.map((t) => (
-                <>
+                <React.Fragment key={t.id}>
                   <tr
-                    key={t.id}
                     className="border-b border-border-accent hover:bg-surface cursor-pointer transition-colors"
                     onClick={() => setExpanded(expanded === t.id ? null : t.id)}
                   >
@@ -386,7 +384,7 @@ function TeamsTab({ events }) {
                       </td>
                     </tr>
                   )}
-                </>
+                </React.Fragment>
               ))}
             </tbody>
           </table>

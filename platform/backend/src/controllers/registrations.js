@@ -118,7 +118,7 @@ export async function myRegistrations(req, res) {
   const registrations = await prisma.registration.findMany({
     where: { userId: req.user.id },
     include: {
-      event: { select: { id: true, name: true, slug: true, day: true, date: true, venue: true, capacity: true } },
+      event: { select: { id: true, name: true, slug: true, day: true, date: true, venue: true, capacity: true, plusCode: true, building: true, floor: true, room: true, venueInstructions: true, mapsUrl: true, reportingTime: true } },
       team: { select: { name: true } },
       attendance: { select: { status: true } },
     },

@@ -211,6 +211,13 @@ model Event {
   startTime    DateTime
   endTime      DateTime
   venue        String
+  plusCode     String?   // Google Plus Code e.g. "V6C9+9W7"
+  building     String?   // e.g. "Block 5"
+  floor        String?   // e.g. "2nd Floor"
+  room         String?   // e.g. "Lab 204"
+  venueInstructions String? // e.g. "Near Seminar Hall, enter through North Gate"
+  mapsUrl      String?   // Google Maps deep link
+  reportingTime String?  // e.g. "8:30 AM"
   format       EventFormat
   capacity     Int
   teamMinSize  Int?
