@@ -1,11 +1,11 @@
 module.exports = {
   apps: [{
     name: 'htp-api',
-    script: 'backend/src/server.js',
-    cwd: '/app',
+    script: 'src/server.js',
+    cwd: '/app/backend',
     instances: 2,
     exec_mode: 'cluster',
-    node_args: '--max-old-space-size=512',
+    node_args: '--max-old-space-size=512 --env-file=/app/backend/.env',
     env_production: {
       NODE_ENV: 'production',
       PORT: 3000,

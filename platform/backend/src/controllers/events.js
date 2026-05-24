@@ -14,8 +14,10 @@ export async function list(req, res) {
       select: {
         id: true, slug: true, name: true, description: true, day: true,
         date: true, startTime: true, endTime: true, venue: true,
+        plusCode: true, building: true, floor: true, room: true,
+        venueInstructions: true, mapsUrl: true, reportingTime: true,
         format: true, capacity: true, teamMinSize: true, teamMaxSize: true,
-        isOpen: true, isLocked: true, posterUrl: true, tags: true,
+        isOpen: true, isLocked: true, posterUrl: true, tags: true, rules: true,
         _count: { select: { registrations: true } },
       },
     });
