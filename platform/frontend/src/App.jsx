@@ -35,6 +35,7 @@ const AdminEmailLogs = lazy(() => import('./pages/admin/AdminEmailLogs.jsx'));
 const AdminMonitor = lazy(() => import('./pages/admin/AdminMonitor.jsx'));
 const AdminReset = lazy(() => import('./pages/admin/AdminReset.jsx'));
 const AdminSponsors = lazy(() => import('./pages/admin/AdminSponsors.jsx'));
+const AdminRsvp = lazy(() => import('./pages/admin/AdminRsvp.jsx'));
 const OpsDashboard = lazy(() => import('./pages/ops/OpsDashboard.jsx'));
 const OpsQrScanner = lazy(() => import('./pages/ops/OpsQrScanner.jsx'));
 const OpsLookup = lazy(() => import('./pages/ops/OpsLookup.jsx'));
@@ -132,6 +133,9 @@ export default function App() {
         } />
         <Route path="/admin/sponsors" element={
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminSponsors /></ProtectedRoute>
+        } />
+        <Route path="/admin/rsvp" element={
+          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminRsvp /></ProtectedRoute>
         } />
 
         {/* Ops */}

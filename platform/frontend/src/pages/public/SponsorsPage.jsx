@@ -62,10 +62,25 @@ export default function SponsorsPage() {
         <SponsorCard sponsor={platinumSponsor} tier="Platinum Sponsor" accent="purple-2" glow="0 0 30px rgba(155,125,255,0.08)" />
       )}
 
+      {/* Gold Sponsors */}
+      {sponsors.filter((s) => s.tier === 'gold').map((s) => (
+        <SponsorCard key={s.id} sponsor={s} tier="Gold Sponsor" accent="yellow-400" glow="0 0 30px rgba(250,204,21,0.08)" />
+      ))}
+
+      {/* Silver Sponsors */}
+      {sponsors.filter((s) => s.tier === 'silver').map((s) => (
+        <SponsorCard key={s.id} sponsor={s} tier="Silver Sponsor" accent="muted" glow="0 0 30px rgba(198,184,232,0.08)" />
+      ))}
+
       {/* Voucher Sponsor */}
       {voucherSponsor && (
         <SponsorCard sponsor={voucherSponsor} tier="Voucher Sponsor" accent="green-400" glow="0 0 30px rgba(74,222,128,0.08)" />
       )}
+
+      {/* Community Partners */}
+      {sponsors.filter((s) => s.tier === 'community').map((s) => (
+        <SponsorCard key={s.id} sponsor={s} tier="Community Partner" accent="sky-300" glow="0 0 30px rgba(125,211,252,0.08)" />
+      ))}
 
       {/* Sponsors Appreciation CTA */}
       <section className="card relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 p-5 sm:p-6 md:p-8 border-border-accent">

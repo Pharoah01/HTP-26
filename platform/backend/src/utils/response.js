@@ -14,6 +14,7 @@ export const fail = (res, status, code, message, details = null) =>
 
 
 export const unauthorized = (res, msg = 'Unauthorized') => fail(res, 401, 'UNAUTHORIZED', msg);
+export const badRequest = (res, msg = 'Bad request') => fail(res, 400, 'BAD_REQUEST', msg);
 export const forbidden = (res, msg = 'Forbidden') => fail(res, 403, 'FORBIDDEN', msg);
 export const notFound = (res, msg = 'Not found') => fail(res, 404, 'NOT_FOUND', msg);
 export const conflict = (res, code, msg) => fail(res, 409, code, msg);

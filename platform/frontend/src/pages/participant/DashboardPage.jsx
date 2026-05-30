@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { registrationsApi } from '../../api/index.js';
+import { registrationsApi, rsvpApi } from '../../api/index.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useParticipantStore } from '../../store/participantStore.js';
 import { useToast } from '../../hooks/useToast.js';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 
-const STATUS_BADGE = { CONFIRMED: 'badge-green', PENDING: 'badge-yellow', CANCELLED: 'badge-red', WAITLISTED: 'badge', REJECTED: 'badge-red' };
+const STATUS_BADGE = {
+  CONFIRMED: 'badge-green', PENDING: 'badge-yellow', CANCELLED: 'badge-red',
+  WAITLISTED: 'badge', REJECTED: 'badge-red',
+  RSVP_PENDING: 'badge-yellow', RSVP_CONFIRMED: 'badge-green', RSVP_DECLINED: 'badge-red',
+  FINAL_PENDING: 'badge-yellow', FINAL_CONFIRMED: 'badge-green', FINAL_DECLINED: 'badge-red',
+  CHECKED_IN: 'badge-green', ATTENDED: 'badge-green', NO_SHOW: 'badge-red',
+};
 const ATTEND_BADGE = { PRESENT: 'badge-green', ABSENT: 'badge-red', REPLACED: 'badge-yellow', EXCUSED: 'badge' };
 
 export default function DashboardPage() {
@@ -134,7 +140,42 @@ export default function DashboardPage() {
                 {r.attendance && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
               </div>
               {/* Action buttons — full width on mobile */}
-              {r.status === 'CONFIRMED' && (
+              {/* RSVP Response buttons */}
+              {['RSVP_PENDING', 'FINAL_PENDING'].includes(r.status) && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs text-yellow-400">⚡ RSVP Required — Confirm your attendance</p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await rsvpApi.respond({ registrationId: r.id, response: 'confirmed' });
+                          success('RSVP confirmed!');
+                          refresh();
+                        } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+                      }}
+                      className="btn-primary text-xs py-2.5 flex-1"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await rsvpApi.respond({ registrationId: r.id, response: 'declined' });
+                          warn('RSVP declined');
+                          refresh();
+                        } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+                      }}
+                      className="btn-danger text-xs py-2.5 flex-1"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              )}
+              {/* QR + actions for confirmed registrations */}
+              {['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'].includes(r.status) && (
                 <div className="flex flex-col gap-2">
                   <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
                     QR Ticket

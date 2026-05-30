@@ -8,24 +8,19 @@ import {
 import { notifySuperAdmin } from '../services/notifications.js';
 import { notifyParticipant } from '../services/notifications.js';
 
-// Fixed capacities per event day (server-authoritative)
-const EVENT_CAPACITIES = {
-  DAY1: 160, // Expert Talk
-  DAY2: 160, // Masterclass
-  DAY3: 80,  // CSS Battle
-  DAY4: 160, // CTF
-  DAY5: 160, // Hackathon
-};
+// Capacity is managed via the database (admin panel).
+// No hardcoded overrides — event.capacity is the single source of truth.
 
 export async function register(req, res) {
   const { eventId, teamId } = req.body;
 
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, name: true, isOpen: true, format: true, day: true, capacity: true, teamMinSize: true, teamMaxSize: true },
+    select: { id: true, name: true, isOpen: true, registrationPaused: true, format: true, day: true, capacity: true, teamMinSize: true, teamMaxSize: true },
   });
   if (!event) return notFound(res, 'Event not found');
-  if (!event.isOpen) return locked(res, 'Registration closed');
+  if (!event.isOpen) return locked(res, 'Registration not yet open');
+  if (event.registrationPaused) return locked(res, 'Registration is temporarily paused');
 
   // Duplicate check — only block if not CANCELLED (allow re-registration after cancel)
   const existing = await prisma.registration.findUnique({
@@ -41,7 +36,6 @@ export async function register(req, res) {
   }
 
   // Determine incoming participant count (team size or 1 for individual)
-  let incomingCount = 1;
   let teamMemberIds = [];
   if (event.format === 'TEAM' && teamId) {
     const team = await prisma.team.findUnique({
@@ -50,66 +44,76 @@ export async function register(req, res) {
     });
     if (!team || team.eventId !== eventId) return notFound(res, 'Team not found');
     if (team.leaderId !== req.user.id) return forbidden(res, 'Only team leader can register');
-    incomingCount = team.members.length;
     teamMemberIds = team.members.map((m) => m.userId);
   }
 
-  // Use server-authoritative capacity (override DB value if day is known)
-  const maxCapacity = EVENT_CAPACITIES[event.day] ?? event.capacity;
-
-  // Atomic capacity check + registration inside transaction with row-level locking
+  // RSVP Architecture: Unlimited registrations
+  // Assign CONFIRMED if under capacity, WAITLISTED if over
   const registration = await prisma.$transaction(async (tx) => {
-    // Count confirmed participant slots (each registration = 1 participant slot)
-    // For team events, count all confirmed registrations for this event
     const confirmedCount = await tx.registration.count({
-      where: { eventId, status: { in: ['CONFIRMED', 'PENDING'] } },
+      where: { eventId, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'FINAL_PENDING', 'FINAL_CONFIRMED'] } },
     });
 
-    if (confirmedCount + incomingCount > maxCapacity) {
-      throw Object.assign(new Error('CAPACITY_EXCEEDED'), {
-        code: 'CAPACITY_EXCEEDED',
-        remaining: Math.max(0, maxCapacity - confirmedCount),
-      });
-    }
+    const underCapacity = confirmedCount < event.capacity;
+    const status = underCapacity ? 'CONFIRMED' : 'WAITLISTED';
 
     if (event.format === 'TEAM' && teamId) {
-      // Register all team members atomically — status PENDING until admin confirms
+      // Register all team members atomically
       const regs = await Promise.all(
-        teamMemberIds.map((uid) =>
+        teamMemberIds.map((uid, idx) =>
           tx.registration.upsert({
             where: { userId_eventId: { userId: uid, eventId } },
-            create: { userId: uid, eventId, teamId, status: 'PENDING' },
-            update: { status: 'PENDING', teamId },
+            create: {
+              userId: uid, eventId, teamId, status,
+              confirmedAt: underCapacity ? new Date() : null,
+              waitlistPosition: underCapacity ? null : confirmedCount + idx + 1,
+            },
+            update: {
+              status, teamId,
+              confirmedAt: underCapacity ? new Date() : null,
+              waitlistPosition: underCapacity ? null : confirmedCount + idx + 1,
+            },
           })
         )
       );
       return regs.find((r) => r.userId === req.user.id) || regs[0];
     } else {
+      // Get next waitlist position if needed
+      const waitlistPos = underCapacity ? null : confirmedCount + 1;
       return tx.registration.create({
-        data: { userId: req.user.id, eventId, teamId: null, status: 'PENDING' },
+        data: {
+          userId: req.user.id, eventId, teamId: null, status,
+          confirmedAt: underCapacity ? new Date() : null,
+          waitlistPosition: waitlistPos,
+        },
       });
     }
   });
 
   await audit({ actorId: req.user.id, action: 'CREATE', resource: 'registration', resourceId: registration.id, req });
 
-  // Lock team invite code after registration (no new members can join via code)
+  // Lock team invite code after registration
   if (teamId) {
     prisma.team.update({ where: { id: teamId }, data: { isLocked: true } }).catch(() => {});
-    // Expire all pending invites for this team
     prisma.teamInvite.updateMany({
       where: { teamId, status: 'PENDING' },
       data: { status: 'EXPIRED' },
     }).catch(() => {});
   }
 
-  // Push capacity update to SSE subscribers (fire-and-forget)
+  // Push capacity update to SSE subscribers
   publish(CHANNELS.event(eventId), { type: 'capacity', eventId }).catch(() => {});
 
-  // Email is NOT sent here — registration is PENDING until admin confirms
-  // Confirmation email is sent when admin approves via updateStatus()
+  // Send confirmation or waitlist email
+  if (registration.status === 'CONFIRMED') {
+    sendRegistrationConfirmed(req.user.email, {
+      name: req.user.profile?.fullName || req.user.htpId,
+      eventName: event.name,
+      eventDay: event.day,
+    }, req.user.id).catch(() => {});
+  }
 
-  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for ${event.name}`, 'registration', { registrationId: registration.id, eventId });
+  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for ${event.name} [${registration.status}]`, 'registration', { registrationId: registration.id, eventId, status: registration.status });
 
   return created(res, { registration });
 }
@@ -149,7 +153,7 @@ export async function cancel(req, res) {
       select: { id: true, day: true, capacity: true, isOpen: true },
     });
     if (event?.isOpen) {
-      const maxCapacity = EVENT_CAPACITIES[event.day] ?? event.capacity;
+      const maxCapacity = event.capacity;
       const confirmed = await prisma.registration.count({
         where: { eventId: reg.eventId, status: { in: ['CONFIRMED', 'PENDING'] } },
       });
@@ -247,24 +251,34 @@ export async function updateStatus(req, res) {
   return ok(res, { registration: updated });
 }
 
-// Public endpoint: get capacity info for an event
+// Public endpoint: get capacity info for an event (RSVP-aware)
 export async function capacityInfo(req, res) {
   const event = await prisma.event.findUnique({
     where: { id: req.params.eventId },
-    select: { id: true, day: true, capacity: true, isOpen: true },
+    select: { id: true, day: true, capacity: true, isOpen: true, registrationPaused: true },
   });
   if (!event) return notFound(res, 'Event not found');
 
-  const maxCapacity = EVENT_CAPACITIES[event.day] ?? event.capacity;
-  const confirmed = await prisma.registration.count({
-    where: { eventId: event.id, status: { in: ['CONFIRMED', 'PENDING'] } },
-  });
+  const [confirmed, waitlisted, totalRegistered] = await Promise.all([
+    prisma.registration.count({
+      where: { eventId: event.id, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'FINAL_PENDING', 'FINAL_CONFIRMED'] } },
+    }),
+    prisma.registration.count({
+      where: { eventId: event.id, status: 'WAITLISTED' },
+    }),
+    prisma.registration.count({
+      where: { eventId: event.id, status: { notIn: ['CANCELLED', 'REJECTED'] } },
+    }),
+  ]);
 
   return ok(res, {
-    capacity: maxCapacity,
+    capacity: event.capacity,
     confirmed,
-    remaining: Math.max(0, maxCapacity - confirmed),
-    isFull: confirmed >= maxCapacity,
+    waitlisted,
+    totalRegistered,
+    remaining: Math.max(0, event.capacity - confirmed),
+    isFull: false, // Never "full" — registrations always open (waitlisted)
     isOpen: event.isOpen,
+    isPaused: event.registrationPaused,
   });
 }

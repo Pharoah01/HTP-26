@@ -4,7 +4,7 @@ import { sponsorsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import Modal from '../../components/ui/Modal.jsx';
 
-const TIER_OPTIONS = ['title', 'platinum', 'gold', 'voucher', 'community'];
+const TIER_OPTIONS = ['title', 'platinum', 'gold', 'silver', 'voucher', 'community'];
 
 function SponsorForm({ open, onClose, initial, onSaved }) {
   const [form, setForm] = useState({ name: '', tier: 'title', logoUrl: '', website: '', tagline: '', description: '', sortOrder: 0, isActive: true });

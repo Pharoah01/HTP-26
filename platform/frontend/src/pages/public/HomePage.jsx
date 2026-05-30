@@ -54,6 +54,25 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Countdown */}
+      <section className="card relative overflow-hidden flex flex-col gap-4 p-4 sm:p-6">
+        <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
+        <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
+        <div>
+          <h2>Live Countdown</h2>
+          <p className="text-muted text-xs mt-1">Current: {nowStr}</p>
+          <p className="text-muted text-xs">Target: June 22, 2026 | 09:30 AM IST</p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[['Days', cd.days], ['Hours', cd.hours], ['Minutes', cd.minutes], ['Seconds', cd.seconds]].map(([label, val]) => (
+            <div key={label} className="border border-border-accent bg-bg p-4 text-center">
+              <p className="font-pixel text-purple text-xl md:text-2xl">{val}</p>
+              <p className="text-muted text-xs mt-2 uppercase tracking-widest">{label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* How It Works */}
       <section className="card relative overflow-hidden p-4 sm:p-6 md:p-8">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
@@ -95,25 +114,6 @@ export default function HomePage() {
 
       {/* Event Timeline */}
       <EventTimeline />
-
-      {/* Countdown */}
-      <section className="card relative overflow-hidden flex flex-col gap-4 p-4 sm:p-6">
-        <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
-        <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
-        <div>
-          <h2>Live Countdown</h2>
-          <p className="text-muted text-xs mt-1">Current: {nowStr}</p>
-          <p className="text-muted text-xs">Target: June 22, 2026 | 09:30 AM IST</p>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[['Days', cd.days], ['Hours', cd.hours], ['Minutes', cd.minutes], ['Seconds', cd.seconds]].map(([label, val]) => (
-            <div key={label} className="border border-border-accent bg-bg p-4 text-center">
-              <p className="font-pixel text-purple text-xl md:text-2xl">{val}</p>
-              <p className="text-muted text-xs mt-2 uppercase tracking-widest">{label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* CTA — changes based on auth state */}
       <section className="card relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 p-4 sm:p-6 md:p-8">

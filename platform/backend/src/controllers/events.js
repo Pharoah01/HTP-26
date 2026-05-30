@@ -17,7 +17,9 @@ export async function list(req, res) {
         plusCode: true, building: true, floor: true, room: true,
         venueInstructions: true, mapsUrl: true, reportingTime: true,
         format: true, capacity: true, teamMinSize: true, teamMaxSize: true,
-        isOpen: true, isLocked: true, posterUrl: true, tags: true, rules: true,
+        isOpen: true, isLocked: true, registrationPaused: true,
+        rsvpRound1At: true, rsvpRound2At: true, rsvpDeadline1: true, rsvpDeadline2: true,
+        posterUrl: true, tags: true, rules: true,
         _count: { select: { registrations: true } },
       },
     });

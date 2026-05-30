@@ -30,6 +30,7 @@ import streamRoutes from './routes/stream.js';
 import monitorRoutes from './routes/monitor.js';
 import healthRoutes from './routes/health.js';
 import sponsorRoutes from './routes/sponsors.js';
+import rsvpRoutes from './routes/rsvp.js';
 
 const app = express();
 
@@ -158,6 +159,7 @@ app.use('/api/v1/assets', assetRoutes);
 app.use('/api/v1/stream', streamRoutes);
 app.use('/api/v1/monitor', monitorRoutes);
 app.use('/api/v1/sponsors', sponsorRoutes);
+app.use('/api/v1/rsvp', rsvpRoutes);
 
 // ─── Static Frontend (single-tunnel mode) ────────────────────────────────────
 // Set SERVE_FRONTEND=true in .env to serve the Vite build from Express.

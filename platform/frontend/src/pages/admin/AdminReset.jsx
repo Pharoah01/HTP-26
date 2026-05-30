@@ -174,11 +174,11 @@ export default function AdminReset() {
                     Enter confirmation code to proceed:
                   </label>
                   <input
-                    type="text"
+                    type="password"
                     value={confirmInput}
-                    onChange={(e) => setConfirmInput(e.target.value)}
-                    placeholder=""
-                    className="input border-red-800/50 focus:border-red-600 bg-surface text-foreground"
+                    onChange={(e) => setConfirmInput(e.target.value.toUpperCase())}
+                    placeholder="••••••••••••••••"
+                    className="input border-red-800/50 focus:border-red-600 bg-surface text-foreground tracking-widest"
                     autoComplete="off"
                     spellCheck={false}
                     disabled={loading}

@@ -39,6 +39,15 @@ enum RegistrationStatus {
   WAITLISTED
   CANCELLED
   REJECTED
+  RSVP_PENDING
+  RSVP_CONFIRMED
+  RSVP_DECLINED
+  FINAL_PENDING
+  FINAL_CONFIRMED
+  FINAL_DECLINED
+  CHECKED_IN
+  ATTENDED
+  NO_SHOW
 }
 
 enum AttendanceStatus {
@@ -224,6 +233,11 @@ model Event {
   teamMaxSize  Int?
   isOpen       Boolean     @default(false)
   isLocked     Boolean     @default(false) // locks attendance
+  registrationPaused Boolean @default(false)
+  rsvpRound1At DateTime?  // When RSVP Round 1 emails go out
+  rsvpRound2At DateTime?  // When RSVP Round 2 emails go out
+  rsvpDeadline1 DateTime? // Deadline to respond to Round 1
+  rsvpDeadline2 DateTime? // Deadline to respond to Round 2
   posterUrl    String?
   bannerUrl    String?
   rules        Json?       // structured rules array
@@ -258,6 +272,14 @@ model Registration {
   confirmedAt  DateTime?
   cancelledAt  DateTime?
   notes        String?
+
+  // RSVP tracking
+  rsvp1Response String?           // "confirmed" | "declined"
+  rsvp1At       DateTime?
+  rsvp2Response String?           // "confirmed" | "declined"
+  rsvp2At       DateTime?
+  promotedFromWaitlistAt DateTime?
+  waitlistPosition Int?
 
   attendance   Attendance?
   qrToken      QrToken?
@@ -545,4 +567,24 @@ model Notification {
   @@index([recipientId])
   @@index([createdAt])
   @@index([read])
+}
+
+// --- RSVP Audit Log ---
+
+model RsvpLog {
+  id              String   @id @default(uuid())
+  registrationId  String
+  userId          String
+  eventId         String
+  round           Int      // 1 or 2
+  response        String   // "confirmed" | "declined" | "promoted" | "expired"
+  previousStatus  String?
+  newStatus       String?
+  metadata        Json?
+  createdAt       DateTime @default(now())
+
+  @@index([registrationId])
+  @@index([userId])
+  @@index([eventId])
+  @@index([createdAt])
 }

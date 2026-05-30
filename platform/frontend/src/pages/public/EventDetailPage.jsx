@@ -172,9 +172,8 @@ export default function EventDetailPage() {
   const btnLabel = () => {
     if (registering) return 'Registering...';
     if (registered)  return 'Registered';
-    if (capacity?.isFull) return 'Full';
     if (isCancelled) return 'Re-register';
-    return 'Register';
+    return capacity?.waitlisted > 0 && (capacity?.confirmed >= capacity?.capacity) ? 'Join Waitlist' : 'Register';
   };
 
   return (
@@ -315,29 +314,49 @@ export default function EventDetailPage() {
             <p className="text-xs text-purple-2">Note: No Registration fees are Collected. Venue may change.</p>
           </div>
 
-          {/* Capacity */}
-          {(() => {
+          {/* Capacity — RSVP-aware display (admin/ops only) */}
+          {user && ['SUPER_ADMIN', 'ADMIN', 'OWASPHTP26'].includes(user.role) && (() => {
             const confirmed = capacity?.confirmed ?? event.confirmedCount ?? 0;
-            const cap       = capacity?.capacity  ?? event.capacity;
+            const waitlisted = capacity?.waitlisted ?? 0;
+            const totalRegistered = capacity?.totalRegistered ?? confirmed;
+            const cap = capacity?.capacity ?? event.capacity;
             const remaining = Math.max(0, cap - confirmed);
-            const isFull    = confirmed >= cap;
-            const pct       = Math.min(100, Math.round((confirmed / cap) * 100));
-            const barColor  = isFull ? 'bg-red-500' : remaining <= Math.ceil(cap * 0.1) ? 'bg-yellow-400' : 'bg-green-500';
-            const borderCls = isFull ? 'border-red-700' : 'border-border-accent';
-            const statusCls = isFull ? 'text-red-400' : 'text-green-400';
+            const pct = Math.min(100, Math.round((confirmed / cap) * 100));
+            const barColor = confirmed >= cap ? 'bg-yellow-400' : remaining <= Math.ceil(cap * 0.1) ? 'bg-yellow-400' : 'bg-green-500';
 
             return (
-              <div className={`border p-3 sm:p-4 flex flex-col gap-2 ${borderCls}`}>
+              <div className="border border-border-accent p-3 sm:p-4 flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-muted uppercase tracking-widest">Capacity</p>
-                  <span className={`text-xs ${statusCls}`}>{isFull ? 'Full' : 'Open'}</span>
+                  <span className="text-xs text-green-400">Open</span>
                 </div>
-                <p className="font-pixel text-lg">{confirmed} / {cap}</p>
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  <div className="border border-border-accent p-2">
+                    <p className="font-pixel text-sm text-purple">{totalRegistered}</p>
+                    <p className="text-xs text-muted">Registered</p>
+                  </div>
+                  <div className="border border-border-accent p-2">
+                    <p className="font-pixel text-sm text-green-400">{confirmed}</p>
+                    <p className="text-xs text-muted">Confirmed</p>
+                  </div>
+                  {waitlisted > 0 && (
+                    <div className="border border-border-accent p-2">
+                      <p className="font-pixel text-sm text-yellow-400">{waitlisted}</p>
+                      <p className="text-xs text-muted">Waitlisted</p>
+                    </div>
+                  )}
+                  <div className="border border-border-accent p-2">
+                    <p className="font-pixel text-sm">{cap}</p>
+                    <p className="text-xs text-muted">Capacity</p>
+                  </div>
+                </div>
                 <div className="w-full bg-surface h-1.5 rounded-sm overflow-hidden">
                   <div className={`h-1.5 transition-all ${barColor}`} style={{ width: `${pct}%` }} />
                 </div>
-                {!isFull && <p className="text-xs text-muted">{remaining} slot{remaining !== 1 ? 's' : ''} remaining</p>}
-                {isFull && <p className="text-xs text-purple-2">Waitlist available</p>}
+                {confirmed < cap
+                  ? <p className="text-xs text-muted">{remaining} confirmed slot{remaining !== 1 ? 's' : ''} remaining</p>
+                  : <p className="text-xs text-yellow-400">Capacity reached — new registrations will be waitlisted</p>
+                }
               </div>
             );
           })()}
@@ -387,6 +406,7 @@ export default function EventDetailPage() {
                 </div>
 
                 <p className="text-xs text-purple-2 text-center">Registration will be PENDING until approved.</p>
+                <p className="text-xs text-muted text-center">📧 Check your spam/junk folder if you don't receive the confirmation email.</p>
 
                 {/* Rules agreement */}
                 <label className="flex items-start gap-2 cursor-pointer">
@@ -509,7 +529,7 @@ export default function EventDetailPage() {
                 registering ||
                 registered ||
                 !canRegister ||
-                capacity?.isFull ||
+                capacity?.isPaused ||
                 (event.rules?.length > 0 && !agreed)
               }
               className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : 'btn-primary'}`}

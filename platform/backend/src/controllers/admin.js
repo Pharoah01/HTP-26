@@ -7,9 +7,10 @@ import { sendCertificateIssued } from '../services/email.js';
 // --- Users ---
 
 export async function listUsers(req, res) {
-  const { role, search, page = 1, limit = 50 } = req.query;
+  const { role, userType, search, page = 1, limit = 50 } = req.query;
   const where = {};
   if (role) where.role = role;
+  if (userType) where.profile = { userType };
   if (search) {
     where.OR = [
       { email: { contains: search, mode: 'insensitive' } },

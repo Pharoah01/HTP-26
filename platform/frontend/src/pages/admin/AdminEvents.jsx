@@ -20,6 +20,7 @@ const EMPTY_FORM = {
   venue:'', format:'INDIVIDUAL', capacity:160, teamMinSize:'', teamMaxSize:'',
   tags:'', posterUrl:'', rules:'',
   plusCode:'', building:'', floor:'', room:'', venueInstructions:'', mapsUrl:'', reportingTime:'',
+  rsvpDeadline1:'', rsvpDeadline2:'',
 };
 
 // Combine a date string (YYYY-MM-DD) and time string (HH:MM) into an ISO string
@@ -75,6 +76,8 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
         venueInstructions: initial.venueInstructions || '',
         mapsUrl: initial.mapsUrl || '',
         reportingTime: initial.reportingTime || '',
+        rsvpDeadline1: initial.rsvpDeadline1 ? isoToDate(initial.rsvpDeadline1) + 'T' + isoToTime(initial.rsvpDeadline1) : '',
+        rsvpDeadline2: initial.rsvpDeadline2 ? isoToDate(initial.rsvpDeadline2) + 'T' + isoToTime(initial.rsvpDeadline2) : '',
         rules: initial.rules ? JSON.stringify(initial.rules, null, 2) : '',
       });
     } else {
@@ -107,6 +110,8 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
       venueInstructions: form.venueInstructions?.trim() || null,
       mapsUrl: form.mapsUrl?.trim() || null,
       reportingTime: form.reportingTime?.trim() || null,
+      rsvpDeadline1: form.rsvpDeadline1 ? new Date(form.rsvpDeadline1).toISOString() : null,
+      rsvpDeadline2: form.rsvpDeadline2 ? new Date(form.rsvpDeadline2).toISOString() : null,
     };
     if (form.format === 'TEAM') {
       payload.teamMinSize = Number(form.teamMinSize) || undefined;
@@ -238,6 +243,14 @@ function EventFormModal({ open, onClose, initial, onSaved }) {
         <Field label="Reporting Time">
           <input className="input text-sm" value={form.reportingTime || ''} onChange={(e) => set('reportingTime', e.target.value)} placeholder="9:00 AM" maxLength={20} />
         </Field>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="RSVP Round 1 Deadline">
+            <input className="input text-sm" type="datetime-local" value={form.rsvpDeadline1 || ''} onChange={(e) => set('rsvpDeadline1', e.target.value)} />
+          </Field>
+          <Field label="RSVP Round 2 Deadline">
+            <input className="input text-sm" type="datetime-local" value={form.rsvpDeadline2 || ''} onChange={(e) => set('rsvpDeadline2', e.target.value)} />
+          </Field>
+        </div>
         <Field label="Rules (JSON array, optional)">
           <textarea className="input text-sm font-mono resize-none" rows={3} value={form.rules}
             onChange={(e) => set('rules', e.target.value)}

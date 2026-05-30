@@ -339,85 +339,278 @@ pm2 logs htp-api --lines 30
 
 ---
 
-## Known Issues & Fixes
+## Known Issues & Fixes (Detailed Troubleshooting Log)
 
-### 1. Setup script prompts "Overwrite?" for GPG key
+This section documents every error encountered during the actual deployment on 24 May 2026, in chronological order.
 
-**Cause**: Script didn't check if PostgreSQL GPG key already existed.
-**Fix**: The updated `setup.sh` checks `if [[ ! -f /etc/apt/trusted.gpg.d/postgresql.gpg ]]` before importing.
+---
 
-### 2. `P1000: Authentication failed` on Prisma migrate
+### Issue 1: Setup script prompts "Overwrite?" for GPG key
 
-**Cause**: Multiple passwords floating around — setup script generates random passwords each run, `.env` has a different one, PostgreSQL has yet another from the first run.
-**Fix**: Pick one password and sync everything:
-```bash
-sudo -u postgres psql -c "ALTER USER htp_user WITH ENCRYPTED PASSWORD 'YourPassword';"
-# Update DATABASE_URL in /app/backend/.env to match
+**When**: Running `./setup.sh` a second time.
+
+**Error seen**:
+```
+File '/etc/apt/trusted.gpg.d/postgresql.gpg' exists. Overwrite? (y/N)
+Enter new filename:
 ```
 
-### 3. Special characters in passwords break DATABASE_URL
+**Root cause**: The script used `gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg` without checking if the file already existed. On re-run, GPG prompts interactively.
 
-**Cause**: `+` and `/` in base64 passwords are URL-special characters.
-**Fix**: Either URL-encode them (`+` → `%2B`, `/` → `%2F`) or use a password without special characters.
+**Fix**: Added existence check before importing:
+```bash
+if [[ ! -f /etc/apt/trusted.gpg.d/postgresql.gpg ]]; then
+  curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg
+fi
+```
 
-### 4. Redis `NOAUTH Authentication required`
+**Also fixed**: Database/user creation (`CREATE DATABASE` / `CREATE USER` errors on re-run) by checking `pg_database` and `pg_roles` first.
 
-**Cause**: Redis was configured with a password by the setup script, but the `.env` had a different password (or none).
-**Fix**: Disable Redis auth entirely (it only listens on localhost anyway):
+---
+
+### Issue 2: `setup.sh: line 356: /app/ecosystem.config.cjs: No such file or directory`
+
+**When**: Step [9/10] of setup script.
+
+**Error seen**:
+```
+./setup.sh: line 356: /app/infra/ecosystem.config.cjs: No such file or directory
+```
+
+**Root cause**: The script used `cat > "${APP_DIR}/ecosystem.config.cjs"` but the `ubuntu` user didn't have write permission to `/app` (owned by `htp`).
+
+**Fix**: Changed all file writes to `/app` to use `sudo tee`:
+```bash
+sudo tee "${APP_DIR}/ecosystem.config.cjs" > /dev/null <<'PM2'
+...
+PM2
+sudo chown "${APP_USER}:${APP_USER}" "${APP_DIR}/ecosystem.config.cjs"
+```
+
+---
+
+### Issue 3: `P1000: Authentication failed` on Prisma migrate
+
+**When**: Running `npx prisma migrate deploy`.
+
+**Error seen**:
+```
+Error: P1000: Authentication failed against database server at localhost:5432,
+the provided database credentials for `htp_user` are not valid.
+```
+
+**Root cause**: Three different passwords existed:
+1. The first `setup.sh` run generated a random password and created the user (never saved)
+2. The rewritten script saved a *new* random password to `/app/.credentials`
+3. The `.env` file had `OwaspHTP26` as the password
+
+PostgreSQL had password #1, `.credentials` had #2, `.env` had #3.
+
+**Debugging**:
+```bash
+sudo -u postgres psql  # This works (peer auth for postgres user)
+\l                     # Database exists, owned by htp_user
+```
+
+**Fix**: Set PostgreSQL to match the `.env` password:
+```bash
+sudo -u postgres psql -c "ALTER USER htp_user WITH ENCRYPTED PASSWORD 'OwaspHTP26';"
+```
+
+**Prevention**: Updated `setup.sh` to always sync the password:
+```bash
+if user exists; then
+  ALTER USER with current password from credentials file
+else
+  CREATE USER
+fi
+```
+
+---
+
+### Issue 4: Redis `NOAUTH Authentication required` (repeated)
+
+**When**: Starting the Node.js app.
+
+**Error seen**:
+```
+ReplyError: NOAUTH Authentication required.
+    at parseError (redis-parser/lib/parser.js:179:12)
+```
+
+**Root cause**: Same password mismatch pattern as PostgreSQL. Redis had a `requirepass` set by the first setup run, but `.env` had a different password. Even after updating `.env`, the Redis config had multiple `requirepass` directives (main config + include file) with the last one winning.
+
+**Debugging**:
+```bash
+redis-cli ping                    # Returns error if auth required
+sudo grep -r "requirepass" /etc/redis/  # Found multiple entries
+```
+
+**Fix**: Disabled Redis auth entirely (it only listens on 127.0.0.1 — already secure):
 ```bash
 sudo sed -i 's/^requirepass/#requirepass/' /etc/redis/redis.conf.d/htp.conf
 sudo sed -i 's/^requirepass/#requirepass/' /etc/redis/redis.conf
 sudo systemctl restart redis-server
+redis-cli ping  # PONG
 ```
-Use `REDIS_URL=redis://localhost:6379` in `.env`.
 
-### 5. `TypeError: OAuth2Strategy requires a clientID option`
+Updated `.env`:
+```
+REDIS_URL=redis://localhost:6379
+```
 
-**Cause**: PM2 cluster mode doesn't load `.env` files via `dotenv`. The `process.cwd()` in cluster workers doesn't match the backend directory.
+---
+
+### Issue 5: `TypeError: OAuth2Strategy requires a clientID option`
+
+**When**: App starts via PM2 (but works fine with `node` directly).
+
+**Error seen**:
+```
+TypeError: OAuth2Strategy requires a clientID option
+    at Strategy.OAuth2Strategy (passport-oauth2/lib/strategy.js:87:34)
+    at configurePassport (file:///app/backend/src/config/passport.js:7:16)
+    at file:///app/backend/src/app.js:135:1
+```
+
+**Root cause**: PM2 cluster mode doesn't respect `cwd` for `dotenv`. The `import 'dotenv/config'` in `server.js` resolves `.env` relative to `process.cwd()`, which in cluster mode is wherever the PM2 daemon started — NOT the `cwd` in the ecosystem config.
+
+**Debugging steps tried** (in order):
+1. Changed ecosystem `cwd` to `/app/backend` — didn't help
+2. Used absolute path in dotenv `config({ path: ... })` — didn't help (ES module imports are hoisted, so `app.js` evaluates before `config()` runs)
+3. Tested directly: `cd /app/backend && node -e "import 'dotenv/config'; console.log(process.env.GOOGLE_CLIENT_ID)"` — **worked**
+4. Tested with `--env-file`: `NODE_ENV=production node --env-file=.env src/server.js` — **worked**, health check passed
+
 **Fix**: Use Node.js 20's native `--env-file` flag in PM2's `node_args`:
 ```javascript
+// ecosystem.config.cjs
 node_args: '--max-old-space-size=512 --env-file=/app/backend/.env',
 ```
-This loads env vars at the Node.js runtime level before any JavaScript executes.
 
-### 6. PM2 shows old logs after restart
+This loads the `.env` at the Node.js runtime level before any JavaScript module is evaluated — bypassing all dotenv/ESM/cluster issues.
 
-**Cause**: PM2 daemon caches processes. Old error logs persist across restarts.
-**Fix**: 
+**Key insight**: In ES modules, `import` statements are statically analyzed and hoisted. You cannot have code run "before" an import. `dotenv/config` as a side-effect import works in simple cases, but PM2 cluster mode forks workers with a different `process.cwd()`, breaking the relative path resolution.
+
+---
+
+### Issue 6: PM2 logs showing stale errors after restart
+
+**When**: After fixing issues and restarting PM2.
+
+**Observed**: `pm2 logs` showed old timestamps (15:44:57) even after `pm2 restart`.
+
+**Root cause**: The PM2 daemon was caching the old process. The app running on port 3000 was actually the `node ... &` background process started during debugging, not the PM2-managed one.
+
+**Fix**:
 ```bash
-pm2 flush          # Clear all logs
-pm2 kill           # Kill daemon completely
-pm2 start ...      # Fresh start
+pm2 kill                    # Kill daemon completely
+kill <background-pid>       # Kill any manual node processes
+lsof -i :3000              # Verify port is free
+pm2 start /app/ecosystem.config.cjs --env production  # Fresh start
 ```
 
-### 7. `chmod: Operation not permitted` on deploy.sh
+---
 
-**Cause**: Running as non-root user on a directory owned by another user.
-**Fix**: Use `sudo chmod +x /app/deploy.sh` or the setup script now uses `sudo tee` + `sudo chmod`.
+### Issue 7: 502 Bad Gateway from Cloudflare
 
-### 8. Events not showing on frontend after seeding
+**When**: Accessing `https://hacktheplanet.in.net/api/v1/auth/google`.
 
-**Cause**: Redis cache serving stale (empty) data.
-**Fix**: 
+**Error seen**: Cloudflare "Bad Gateway" page with "Host Error".
+
+**Root cause**: Nginx was proxying to `localhost:3000` but the Node.js app had crashed (due to Redis/OAuth errors above). Nginx got no response → 502.
+
+**Fix**: Resolved the underlying app crash (Redis auth + OAuth clientID issues). Once the app started successfully on port 3000, the 502 disappeared.
+
+**Verification**:
 ```bash
+curl http://localhost:3000/health  # Must return 200 before Nginx will work
+```
+
+---
+
+### Issue 8: Events page empty after deployment
+
+**When**: Visiting `hacktheplanet.in.net/events` — page loads but no events shown.
+
+**Root cause**: Database was empty. Migrations create tables but don't insert data.
+
+**Fix**: Run the seed script:
+```bash
+cd /app/backend
+node --env-file=.env src/utils/seed.js
 redis-cli FLUSHALL
 ```
 
-### 9. Venue details not updating after admin edit
+---
 
-**Cause**: The events list API (`GET /events`) didn't include venue navigation fields (`building`, `floor`, `room`, etc.) in its `select`. When the edit form loaded, those fields appeared empty. Saving would overwrite them with `null`.
-**Fix**: Added venue fields to the `select` in `events.list` controller:
+### Issue 9: Venue details not persisting after admin edit
+
+**When**: Editing event in admin panel → changing Building/Floor/Room → Save → values revert.
+
+**Error seen**: No error — the save appeared to succeed, but old values came back on reload.
+
+**Root cause**: The `GET /events` list endpoint had a `select` that didn't include venue navigation fields:
 ```javascript
-plusCode: true, building: true, floor: true, room: true,
-venueInstructions: true, mapsUrl: true, reportingTime: true,
+// BEFORE (missing venue fields)
+select: { id, slug, name, description, day, date, startTime, endTime, venue,
+           format, capacity, teamMinSize, teamMaxSize, isOpen, isLocked, posterUrl, tags }
 ```
 
-### 10. Frontend not reflecting `.env` changes
+When the admin panel loaded events, the `building`, `floor`, `room` etc. were `undefined`. The edit form showed them as empty. Saving would send `null` for those fields, overwriting the database values.
 
-**Cause**: Vite bakes `VITE_*` env vars at build time, not runtime.
-**Fix**: Rebuild frontend after any `.env` change:
+**Fix**: Added venue fields to the select:
+```javascript
+// AFTER
+select: { ...existing fields...,
+           plusCode, building, floor, room, venueInstructions, mapsUrl, reportingTime, rules }
+```
+
+---
+
+### Issue 10: Frontend not reflecting environment variable changes
+
+**When**: Changed `VITE_API_URL` in `/app/frontend/.env` but frontend still used old value.
+
+**Root cause**: Vite embeds `VITE_*` variables into the JavaScript bundle at **build time**. Changing `.env` after build has no effect.
+
+**Fix**: Rebuild after any frontend `.env` change:
 ```bash
-cd /app/frontend && npm run build
+cd /app/frontend
+npm run build
+```
+
+---
+
+### Issue 11: `column "htpid" does not exist` in psql
+
+**When**: Trying to promote a user to SUPER_ADMIN via psql.
+
+**Error seen**:
+```sql
+UPDATE "User" SET "role"='SUPER_ADMIN' WHERE "htpid"='HTP-2026-4SDK';
+-- ERROR: column "htpid" does not exist
+-- HINT: Perhaps you meant to reference the column "User.htpId"
+```
+
+**Root cause**: PostgreSQL column names are case-sensitive when quoted. Prisma creates columns with camelCase names.
+
+**Fix**: Use exact casing:
+```sql
+UPDATE "User" SET "role"='SUPER_ADMIN' WHERE "htpId"='HTP-2026-4SDK';
+```
+
+---
+
+### Issue 12: `chmod: Operation not permitted` on deploy.sh
+
+**When**: Setup script trying to `chmod +x /app/deploy.sh`.
+
+**Root cause**: Running as `ubuntu` user, file owned by `htp`.
+
+**Fix**: Use sudo:
+```bash
+sudo chmod +x /app/deploy.sh
+sudo chown htp:htp /app/deploy.sh
 ```
 
 ---

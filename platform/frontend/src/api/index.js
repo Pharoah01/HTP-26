@@ -95,6 +95,15 @@ export const superAdminApi = {
   auditLogs: (params) => api.get('/super-admin/audit-logs', { params }),
 };
 
+export const rsvpApi = {
+  respond: (data) => api.post('/rsvp/respond', data),
+  trigger: (data) => api.post('/rsvp/trigger', data),
+  metrics: (eventId) => api.get(`/rsvp/metrics/${eventId}`),
+  promote: (data) => api.post('/rsvp/promote', data),
+  forceStatus: (data) => api.post('/rsvp/force-status', data),
+  exportCsv: (eventId) => `/rsvp/export/${eventId}`,
+};
+
 export const monitorApi = {
   overview:     ()       => api.get('/monitor/overview'),
   participants: (params) => api.get('/monitor/participants', { params }),

@@ -1,15 +1,15 @@
 import { prisma } from '../config/db.js';
 import { ok, created, notFound, conflict, forbidden } from '../utils/response.js';
 import { audit } from '../services/audit.js';
-import { generateTempHtpId } from '../utils/htpId.js';
+import { generateTempHtpId, generateHtpId } from '../utils/htpId.js';
 import { sendReplacementApproved } from '../services/email.js';
 import { notifyAdmin, notifyOps } from '../services/notifications.js';
 
 export async function request(req, res) {
   const { eventId, originalUserId, replacementEmail, reason } = req.body;
 
-  // Only ADMIN or OWASPHTP26 (MODS) can request replacements
-  if (req.user.role !== 'ADMIN' && req.user.role !== 'OWASPHTP26') {
+  // Only SUPER_ADMIN, ADMIN, or OWASPHTP26 (MODS) can request replacements
+  if (!['SUPER_ADMIN', 'ADMIN', 'OWASPHTP26'].includes(req.user.role)) {
     return forbidden(res, 'Only MODS or ADMIN can request replacements');
   }
 
@@ -81,15 +81,16 @@ export async function approve(req, res) {
       // Existing user — link them directly
       replacementUserId = user.id;
     } else {
-      // New walk-in: create a temp user account with generated HTP-TEMP-ID
+      // New walk-in: create user with a proper HTP-ID, track temp ID in Replacement table
       isTempId = true;
       tempHtpId = await generateTempHtpId();
+      const permanentId = await generateHtpId();
 
-      // Create the user account
+      // Create the user account with a valid permanent HTP-ID
       user = await prisma.user.create({
         data: {
           email: req.body.replacementEmail,
-          htpId: tempHtpId,
+          htpId: permanentId,
           role: 'PARTICIPANT',
           emailVerified: false,
           profileComplete: false,
@@ -104,16 +105,26 @@ export async function approve(req, res) {
       const collegePart = reason.match(/College:\s*([^|]+)/)?.[1]?.trim();
 
       if (namePart) {
-        await prisma.profile.create({
-          data: {
-            userId: user.id,
-            fullName: namePart,
-            phone: phonePart || null,
-            collegeName: collegePart || null,
-            userType: 'STUDENT',
-          },
-        });
-        await prisma.user.update({ where: { id: user.id }, data: { profileComplete: true } });
+        try {
+          await prisma.profile.create({
+            data: {
+              userId: user.id,
+              fullName: namePart,
+              phone: phonePart || null,
+              collegeName: collegePart || null,
+              userType: 'STUDENT',
+            },
+          });
+          await prisma.user.update({ where: { id: user.id }, data: { profileComplete: true } });
+        } catch (profileErr) {
+          // Phone might be duplicate — create profile without phone
+          if (profileErr.code === 'P2002') {
+            await prisma.profile.create({
+              data: { userId: user.id, fullName: namePart, collegeName: collegePart || null, userType: 'STUDENT' },
+            }).catch(() => {});
+            await prisma.user.update({ where: { id: user.id }, data: { profileComplete: true } }).catch(() => {});
+          }
+        }
       }
 
       // Email the replacement participant — login via Google OAuth

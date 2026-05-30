@@ -5,21 +5,27 @@ import { useToast } from '../../hooks/useToast.js';
 import UserInspector from '../../components/admin/UserInspector.jsx';
 
 const PAGE_SIZE = 30;
+const USER_TYPE_TABS = [
+  { value: '', label: 'All' },
+  { value: 'STUDENT', label: 'Students' },
+  { value: 'PROFESSIONAL', label: 'Professionals' },
+];
 
 export default function AdminUsers() {
   const [users, setUsers]   = useState([]);
   const [total, setTotal]   = useState(0);
   const [search, setSearch] = useState('');
+  const [userType, setUserType] = useState('');
   const [page, setPage]     = useState(1);
   const [loading, setLoading] = useState(true);
   const [inspectId, setInspectId] = useState(null);
   const { error: toastError } = useToast();
   const debounceRef = useRef(null);
 
-  async function load(q = search, p = page) {
+  async function load(q = search, p = page, type = userType) {
     setLoading(true);
     try {
-      const r = await adminApi.users({ search: q || undefined, limit: PAGE_SIZE, page: p });
+      const r = await adminApi.users({ search: q || undefined, userType: type || undefined, limit: PAGE_SIZE, page: p });
       setUsers(r.data.data.users);
       setTotal(r.data.meta.total);
     } catch (e) {
@@ -28,12 +34,17 @@ export default function AdminUsers() {
     setLoading(false);
   }
 
-  useEffect(() => { load(search, page); }, [page]);
+  useEffect(() => { load(search, page, userType); }, [page, userType]);
 
   function handleSearch(val) {
     setSearch(val);
     clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => { setPage(1); load(val, 1); }, 300);
+    debounceRef.current = setTimeout(() => { setPage(1); load(val, 1, userType); }, 300);
+  }
+
+  function handleTabChange(type) {
+    setUserType(type);
+    setPage(1);
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -51,6 +62,24 @@ export default function AdminUsers() {
           value={search}
           onChange={(e) => handleSearch(e.target.value)}
         />
+      </div>
+
+      {/* User Type Tabs */}
+      <div className="flex gap-2">
+        {USER_TYPE_TABS.map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            onClick={() => handleTabChange(tab.value)}
+            className={`text-xs px-3 py-2.5 border font-pixel transition-colors ${
+              userType === tab.value
+                ? 'border-purple text-purple bg-[rgba(111,53,255,0.12)]'
+                : 'border-border-accent text-muted hover:border-purple-2 hover:text-text'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {loading ? <div className="skeleton h-64" /> : (
