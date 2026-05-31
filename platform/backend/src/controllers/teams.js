@@ -175,7 +175,11 @@ export async function respondInvite(req, res) {
 export async function leaveTeam(req, res) {
   const team = await prisma.team.findUnique({ where: { id: req.params.id }, include: { members: true } });
   if (!team) return notFound(res, 'Team not found');
-  if (team.leaderId === req.user.id) return conflict(res, 'CONFLICT', 'Leader cannot leave. Dissolve the team instead.');
+
+  // If leader leaves, disband the entire team (Edge Case 1)
+  if (team.leaderId === req.user.id) {
+    return dissolve(req, res);
+  }
 
   const membership = await prisma.teamMember.findUnique({
     where: { teamId_userId: { teamId: team.id, userId: req.user.id } },
@@ -183,7 +187,23 @@ export async function leaveTeam(req, res) {
   if (!membership) return notFound(res, 'Not a member of this team');
 
   await prisma.teamMember.delete({ where: { teamId_userId: { teamId: team.id, userId: req.user.id } } });
+
+  // Cancel this member's registration for the team event
+  await prisma.registration.updateMany({
+    where: { userId: req.user.id, teamId: team.id, status: { notIn: ['CANCELLED', 'REJECTED'] } },
+    data: { status: 'CANCELLED', cancelledAt: new Date() },
+  });
+
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'leave' }, req });
+
+  // Edge Case 4: Partial team detection
+  const remainingMembers = team.members.length - 1;
+  const event = await prisma.event.findUnique({ where: { id: team.eventId }, select: { teamMinSize: true, name: true } });
+  if (event?.teamMinSize && remainingMembers < event.teamMinSize) {
+    // Notify team leader about partial team
+    notifyParticipant(team.leaderId, 'Team Below Minimum Size', `Your team now has ${remainingMembers} member(s), below the minimum of ${event.teamMinSize} for ${event.name}. Recruit replacements or withdraw.`, 'registration', { teamId: team.id, currentSize: remainingMembers, minSize: event.teamMinSize });
+  }
+
   return ok(res, {}, 'Left team');
 }
 
@@ -201,11 +221,12 @@ export async function removeMember(req, res) {
 export async function dissolve(req, res) {
   const team = await prisma.team.findFirst({
     where: { id: req.params.id, leaderId: req.user.id },
-    include: { members: { select: { userId: true } } },
+    include: { members: { select: { userId: true, user: { select: { email: true, profile: { select: { fullName: true } } } } } } },
   });
   if (!team) return forbidden(res, 'Not authorized');
 
   const memberIds = team.members.map((m) => m.userId);
+  const memberEmails = team.members.map((m) => ({ email: m.user.email, name: m.user.profile?.fullName }));
 
   await prisma.$transaction(async (tx) => {
     // Revoke active QR tokens for all members for this event
@@ -214,9 +235,9 @@ export async function dissolve(req, res) {
       data: { status: 'REVOKED', revokedAt: new Date(), revokeReason: 'Team disbanded' },
     });
 
-    // Cancel team registrations for this event
+    // Cancel ALL team registrations (including RSVP statuses)
     await tx.registration.updateMany({
-      where: { teamId: team.id, status: { in: ['CONFIRMED', 'PENDING'] } },
+      where: { teamId: team.id, status: { notIn: ['CANCELLED', 'REJECTED'] } },
       data: { status: 'CANCELLED', cancelledAt: new Date() },
     });
 
@@ -230,9 +251,18 @@ export async function dissolve(req, res) {
     await tx.team.delete({ where: { id: team.id } });
   });
 
+  // Waitlist promotion after cancellation (fire-and-forget)
+  const { promoteFromWaitlist } = await import('./rsvp.js');
+  promoteFromWaitlist(team.eventId).catch(() => {});
+
+  // Notify all team members
+  for (const member of memberEmails) {
+    notifyParticipant(memberIds[memberEmails.indexOf(member)], 'Team Disbanded', `Your team has been disbanded by the leader. Your registration has been cancelled.`, 'registration', { teamId: team.id });
+  }
+
   await audit({
     actorId: req.user.id, action: 'DELETE', resource: 'team', resourceId: team.id,
-    metadata: { action: 'disband', memberCount: memberIds.length }, req,
+    metadata: { action: 'disband', memberCount: memberIds.length, reason: 'leader_dissolved' }, req,
   });
   return ok(res, {}, 'Team disbanded');
 }

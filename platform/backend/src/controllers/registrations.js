@@ -134,46 +134,25 @@ export async function myRegistrations(req, res) {
 export async function cancel(req, res) {
   const reg = await prisma.registration.findFirst({
     where: { id: req.params.id, userId: req.user.id },
+    include: { event: { select: { id: true, isLocked: true, capacity: true } } },
   });
   if (!reg) return notFound(res, 'Registration not found');
   if (reg.status === 'CANCELLED') return conflict(res, 'CONFLICT', 'Already cancelled');
 
+  // Edge Case 19: Block cancellation after event is locked
+  if (reg.event.isLocked) return locked(res, 'Event is locked — cancellation not allowed');
+
+  const previousStatus = reg.status;
   await prisma.registration.update({
     where: { id: req.params.id },
     data: { status: 'CANCELLED', cancelledAt: new Date() },
   });
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { status: 'CANCELLED' }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { previousStatus, newStatus: 'CANCELLED' }, req });
 
-  // ── Waitlist auto-promotion ───────────────────────────────────────────────
-  // After a cancellation, promote the oldest WAITLISTED registration to CONFIRMED
-  // if capacity allows (team events: promote by team, individual: promote one slot)
+  // Waitlist auto-promotion using the RSVP module
   try {
-    const event = await prisma.event.findUnique({
-      where: { id: reg.eventId },
-      select: { id: true, day: true, capacity: true, isOpen: true },
-    });
-    if (event?.isOpen) {
-      const maxCapacity = event.capacity;
-      const confirmed = await prisma.registration.count({
-        where: { eventId: reg.eventId, status: { in: ['CONFIRMED', 'PENDING'] } },
-      });
-      if (confirmed < maxCapacity) {
-        const next = await prisma.registration.findFirst({
-          where: { eventId: reg.eventId, status: 'WAITLISTED' },
-          orderBy: { registeredAt: 'asc' },
-        });
-        if (next) {
-          await prisma.registration.update({
-            where: { id: next.id },
-            data: { status: 'CONFIRMED', confirmedAt: new Date() },
-          });
-          await audit({ actorId: null, action: 'UPDATE', resource: 'registration', resourceId: next.id, metadata: { status: 'CONFIRMED', promotedFromWaitlist: true }, req });
-
-          // Waitlist promotion — notification only, no email
-          notifyParticipant(next.userId, 'Waitlist Promoted', 'A slot opened up and your registration has been confirmed.', 'registration', { registrationId: next.id });
-        }
-      }
-    }
+    const { promoteFromWaitlist } = await import('./rsvp.js');
+    await promoteFromWaitlist(reg.eventId, reg.event.capacity);
   } catch { /* promotion failure must never break the cancel response */ }
 
   return ok(res, {}, 'Registration cancelled');

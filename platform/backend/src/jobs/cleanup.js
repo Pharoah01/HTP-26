@@ -19,11 +19,33 @@ async function expireQrTokens() {
   if (count > 0) logger.info(`Cleanup: expired ${count} QR tokens`);
 }
 
+// Edge Case 20: No-Show Tracking
+// After an event is locked, mark FINAL_CONFIRMED participants who didn't check in as NO_SHOW
+async function detectNoShows() {
+  // Find locked events (event day has passed, attendance locked)
+  const lockedEvents = await prisma.event.findMany({
+    where: { isLocked: true },
+    select: { id: true, name: true },
+  });
+
+  for (const event of lockedEvents) {
+    const { count } = await prisma.registration.updateMany({
+      where: {
+        eventId: event.id,
+        status: { in: ['FINAL_CONFIRMED', 'RSVP_CONFIRMED', 'CONFIRMED'] },
+        attendance: { is: null }, // No attendance record = didn't check in
+      },
+      data: { status: 'NO_SHOW' },
+    });
+    if (count > 0) logger.info(`No-show detection: ${count} participants marked NO_SHOW for ${event.name}`);
+  }
+}
+
 export function startCleanupJobs() {
   // Run immediately on startup, then on interval
   async function run() {
     try {
-      await Promise.all([cleanExpiredSessions(), expireQrTokens()]);
+      await Promise.all([cleanExpiredSessions(), expireQrTokens(), detectNoShows()]);
     } catch (err) {
       logger.error('Cleanup job failed', { error: err.message });
     }
