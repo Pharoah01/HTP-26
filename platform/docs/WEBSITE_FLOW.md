@@ -131,17 +131,17 @@ Option B: HTP-ID Invite (leader sends)
 
 ---
 
-## 4. Registration Flow
+## 4. Registration Flow (RSVP-Driven Architecture)
 
 ### Individual Event Registration
 
 ```
 1. Participant visits event detail page
 2. Clicks "Register"
-3. Backend checks: event open, capacity available, no duplicate
-4. Registration created as PENDING
-5. Participant sees "PENDING" badge on dashboard
-6. Waits for SUPER_ADMIN approval
+3. Backend checks: event open, not paused, no duplicate
+4. If under capacity → CONFIRMED (immediate, email sent)
+5. If over capacity → WAITLISTED (with position)
+6. Participant sees status on dashboard
 ```
 
 ### Team Event Registration
@@ -150,49 +150,63 @@ Option B: HTP-ID Invite (leader sends)
 1. Team leader creates team + members join
 2. Leader clicks "Register Team"
 3. Backend validates: team exists, leader is registering, team size valid
-4. All team members get PENDING registrations atomically
+4. All team members get CONFIRMED or WAITLISTED registrations atomically
 5. Team invite code locked (no new members)
 6. All pending invites expired
-7. Waits for SUPER_ADMIN approval
 ```
 
-### Registration Approval (SUPER_ADMIN only)
+### RSVP Confirmation (SUPER_ADMIN triggers manually)
 
 ```
-1. SUPER_ADMIN goes to /admin/events
-2. Expands event → sees per-event registration panel
-3. Filter tabs: PENDING, CONFIRMED, REJECTED, WAITLISTED, CANCELLED
-4. Clicks "Confirm" on a registration
-5. Status changes to CONFIRMED
-6. Confirmation email sent to participant
-7. Participant notified: "Your registration has been confirmed"
-8. QR ticket becomes available on dashboard
+RSVP Round 1 (Attendance Intent):
+1. SUPER_ADMIN goes to /admin/rsvp
+2. Selects event → clicks "Trigger RSVP Round 1"
+3. All CONFIRMED → RSVP_PENDING
+4. Participants receive "Attendance Confirmation" email
+5. Dashboard shows "Action Required" with "I Will Attend" / "Cannot Attend"
+6. Confirm → RSVP_CONFIRMED
+7. Decline → RSVP_DECLINED → waitlist auto-promotes
+
+RSVP Round 2 (Final Commitment):
+1. SUPER_ADMIN clicks "Trigger RSVP Round 2"
+2. All RSVP_CONFIRMED → FINAL_PENDING
+3. Same participant-facing flow
+4. Confirm → FINAL_CONFIRMED (QR generated)
+5. Decline → FINAL_DECLINED → waitlist auto-promotes
 ```
 
-### Status Changes (SUPER_ADMIN can change at any time)
+### Participant-Facing Language
+- No internal jargon shown to participants
+- "Action Required" instead of "RSVP"
+- "I Will Attend" / "Cannot Attend" instead of "Confirm/Decline"
+- No mention of rounds, waitlists, or capacity
 
-- PENDING → CONFIRMED (approve)
-- PENDING → REJECTED (deny)
-- PENDING → WAITLISTED (capacity full)
-- WAITLISTED → CONFIRMED (slot opens)
-- CONFIRMED → CANCELLED (admin cancels)
-- Any status is re-editable by SUPER_ADMIN
+### Status Changes (SUPER_ADMIN can force at any time)
+- Any status → Any status via `/admin/rsvp` force-status
+- Per-event registration panel on `/admin/events` with all status filter tabs
 
 ### Waitlist Auto-Promotion
 
 ```
-When a registration is cancelled:
-1. System checks if capacity allows
-2. Finds oldest WAITLISTED registration
-3. Promotes to CONFIRMED automatically
-4. Participant notified via in-app notification
+Triggered when:
+- Participant declines RSVP
+- Participant cancels registration
+- Participant is banned (cascade)
+- Event capacity is increased by SUPER_ADMIN
+
+Flow:
+1. System counts active confirmed slots
+2. Finds oldest WAITLISTED registration(s)
+3. Promotes to CONFIRMED
+4. Participant notified + email sent
 ```
 
-### Capacity Enforcement
-
-- Server-authoritative capacities per day (DAY1-5: 160/160/80/160/160)
-- Counts CONFIRMED + PENDING against capacity
-- Returns 409 if at capacity
+### Capacity Model
+- Registrations NEVER close automatically
+- Under capacity → CONFIRMED
+- Over capacity → WAITLISTED
+- SUPER_ADMIN can pause/resume registrations manually
+- Capacity changes auto-promote waitlisted participants
 
 ---
 

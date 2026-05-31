@@ -117,8 +117,8 @@ Email is sent via `src/services/email.js` using one of two transports:
 
 The service auto-selects Gmail API if `GMAIL_CLIENT_ID` is set, otherwise falls back to SMTP.
 
-**10 email templates:**
-`welcome` · `registration_confirmed` · `registration_cancelled` · `waitlist_promoted` · `team_created` · `team_invite` · `team_member_joined` · `attendance_confirmed` · `certificate_issued` · `replacement_approved`
+**11 email templates:**
+`welcome` · `registration_confirmed` · `registration_cancelled` · `waitlist_promoted` · `rsvp_request` · `team_created` · `team_invite` · `team_member_joined` · `attendance_confirmed` · `certificate_issued` · `replacement_approved`
 
 All sent emails are logged to the `EmailLog` database table and viewable at `/admin/email-logs`.
 

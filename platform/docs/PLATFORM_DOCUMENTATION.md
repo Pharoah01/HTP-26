@@ -2,7 +2,7 @@
 
 **Stack:** Node.js/Express · Prisma/PostgreSQL · Redis · React/Vite · Zustand  
 **Roles:** `SUPER_ADMIN` · `ADMIN` · `OWASPHTP26` (Mods) · `PARTICIPANT`  
-**Last updated:** 2026-05-19 (Session 5)
+**Last updated:** 2026-05-31 (RSVP Architecture + Edge Cases)
 
 ---
 
@@ -173,30 +173,91 @@ Each session stores: IP address, User-Agent, creation timestamp. Users can view 
 
 ---
 
-## 5. Registration System
+## 5. Registration System (RSVP-Driven Architecture)
+
+### Philosophy
+- Registration does NOT equal attendance
+- Registration expresses interest
+- Actual attendance is determined through RSVP confirmation phases
+- Registrations never close automatically — waitlist absorbs overflow
 
 ### Flow
 1. Participant views event detail page
 2. For TEAM events: must create or join a team first
 3. Clicks "Register" → `POST /registrations` with `{ eventId, teamId? }`
-4. Backend checks: event open, capacity, no duplicate, team required for TEAM format
-5. Registration created with `status: PENDING` — awaits SUPER_ADMIN approval
+4. Backend checks: event open, not paused, no duplicate, team required for TEAM format
+5. If `confirmed_count < capacity` → status = `CONFIRMED` (immediate)
+6. If `confirmed_count >= capacity` → status = `WAITLISTED` (with position)
+7. Confirmation email sent immediately for CONFIRMED registrations
 
-### Capacity enforcement
-- Counts `CONFIRMED + PENDING` registrations against `event.capacity`
-- Returns 409 if at capacity
+### Capacity Model
+- Registrations NEVER close due to capacity
+- Under capacity → CONFIRMED
+- Over capacity → WAITLISTED (with `waitlistPosition`)
+- `registrationPaused` flag allows SUPER_ADMIN to temporarily halt registrations
 
-### Registration statuses
-`PENDING` → `CONFIRMED` → `CANCELLED` / `REJECTED` / `WAITLISTED`
+### Registration Statuses (Full Lifecycle)
+```
+CONFIRMED → RSVP_PENDING → RSVP_CONFIRMED → FINAL_PENDING → FINAL_CONFIRMED → CHECKED_IN → ATTENDED
+                          → RSVP_DECLINED
+                                                             → FINAL_DECLINED
+WAITLISTED → (promoted) → CONFIRMED → ...
+CANCELLED (participant withdrew)
+REJECTED (admin action)
+NO_SHOW (post-event: confirmed but didn't check in)
+```
 
-### Approval workflow
-- Only SUPER_ADMIN can approve registrations (PENDING → CONFIRMED)
-- Confirmation email sent only on approval (not on registration)
-- SUPER_ADMIN can change status at any time (re-confirm from waitlist, reject, etc.)
-- Per-event expandable approval panel on Admin Events page
+### RSVP System (Manual, SUPER_ADMIN Only)
+RSVP rounds are triggered manually by SUPER_ADMIN from `/admin/rsvp`:
 
-### Waitlist auto-promotion
-When a registration is cancelled, the system automatically promotes the oldest `WAITLISTED` registration to `CONFIRMED`. A waitlist promotion email is sent to the promoted participant via the email notification service.
+**Round 1 (Attendance Intent):**
+- SUPER_ADMIN clicks "Trigger RSVP Round 1"
+- All CONFIRMED → `RSVP_PENDING`
+- Participants receive "Attendance Confirmation" email (no internal jargon)
+- Participant dashboard shows "Action Required" with "I Will Attend" / "Cannot Attend"
+- Decline → `RSVP_DECLINED` → auto-promotes from waitlist
+
+**Round 2 (Final Commitment):**
+- SUPER_ADMIN clicks "Trigger RSVP Round 2"
+- All RSVP_CONFIRMED → `FINAL_PENDING`
+- Same participant-facing flow
+- Confirm → `FINAL_CONFIRMED` (QR generated at this stage)
+- Decline → `FINAL_DECLINED` → auto-promotes from waitlist
+
+### Participant-Facing Language
+Participants never see: "RSVP", "Round 1/2", "waitlist", "capacity"
+They see: "Action Required", "I Will Attend", "Cannot Attend", "Your registration will be confirmed"
+
+### RSVP Deadlines
+- Configurable per event via admin panel (`rsvpDeadline1`, `rsvpDeadline2`)
+- Displayed in admin RSVP metrics panel
+- Non-response handling is manual (SUPER_ADMIN decides)
+
+### Waitlist Auto-Promotion
+Triggered automatically when:
+- A participant declines RSVP
+- A participant cancels registration
+- A participant is banned (cascade)
+- Event capacity is increased
+
+### Admin RSVP Panel (`/admin/rsvp`)
+- Event selector tabs
+- 12-metric grid: capacity, registered, confirmed, waitlisted, RSVP states, expected attendance
+- RSVP round info (triggered dates, deadlines)
+- Actions (SUPER_ADMIN only): Trigger Round 1, Trigger Round 2, Promote Waitlist, Export CSV
+
+### CSV Export
+`GET /rsvp/export/:eventId` — downloads full registration data including:
+HTP_ID, Name, Email, Phone, Type, College, Department, Year, Team, Status, Registered_At, RSVP1, RSVP2, Waitlist_Position, Attendance
+
+### Event Capacities
+| Event | Capacity |
+|-------|----------|
+| Expert Talk | 160 participants |
+| Masterclass | 160 participants |
+| CSS Battle | 40 teams (80 participants) |
+| CTF | 40 teams (160 participants) |
+| Hackathon | 40 teams (160 participants) |
 
 ---
 
@@ -635,6 +696,8 @@ Every significant action is logged with:
 | `/admin/monitor` | ADMIN | Monitoring dashboard (7 tabs: overview, participants, teams, QR, OPS activity, analytics, export) |
 | `/admin/incidents` | ADMIN | Incident management |
 | `/admin/email-logs` | ADMIN | Email log viewer (paginated 50/page, filterable) |
+| `/admin/rsvp` | ADMIN | RSVP management: metrics, trigger rounds, promote waitlist, export CSV |
+| `/admin/sponsors` | SUPER_ADMIN | Sponsor management (CRUD) |
 | `/admin/reset` | SUPER_ADMIN | Platform reset (3 levels + notification reset) |
 
 ---
@@ -701,6 +764,13 @@ Runs on server startup and every 1 hour via `setInterval`.
 |-----|--------|
 | `cleanExpiredSessions` | Deletes sessions where `expiresAt < now` OR `revokedAt IS NOT NULL` |
 | `expireQrTokens` | Updates `QrToken.status` from `ACTIVE` → `EXPIRED` where `expiresAt < now` |
+| `detectNoShows` | For locked events: marks `FINAL_CONFIRMED`/`CONFIRMED` with no attendance as `NO_SHOW` |
+
+**Available but not auto-run (manual SUPER_ADMIN trigger):**
+
+| Job | Action |
+|-----|--------|
+| `autoDeclineExpiredRsvp` | Declines `RSVP_PENDING`/`FINAL_PENDING` past deadline, promotes waitlist |
 
 **Wired in:** `server.js` calls `startCleanupJobs()` after Redis ping succeeds.
 

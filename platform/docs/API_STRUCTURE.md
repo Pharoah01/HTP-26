@@ -166,6 +166,18 @@ htpqr://<qrId>
 | GET | `/admin/email-logs` | ADMIN | Email log viewer (filter by type/status/search, paginated 50/page) |
 | GET | `/admin/notifications` | ADMIN | Notifications (role-scoped: SUPER_ADMIN sees all, ADMIN sees OPS+ADMIN+GLOBAL, OPS sees OPS+GLOBAL) |
 | PATCH | `/admin/notifications/read` | ADMIN | Mark notifications as read |
+| GET | `/admin/duplicates` | ADMIN | Duplicate participant detection (phone/name matches) |
+
+## RSVP Management
+
+| Method | Endpoint | Role | Description |
+|--------|----------|------|-------------|
+| POST | `/rsvp/respond` | AUTH | Participant responds to RSVP (confirmed/declined) |
+| POST | `/rsvp/trigger` | SUPER_ADMIN | Trigger RSVP round (1 or 2) for an event |
+| GET | `/rsvp/metrics/:eventId` | ADMIN | RSVP metrics for an event |
+| POST | `/rsvp/promote` | SUPER_ADMIN | Manually promote from waitlist |
+| POST | `/rsvp/force-status` | SUPER_ADMIN | Force registration status change |
+| GET | `/rsvp/export/:eventId` | ADMIN | Export registrations as CSV |
 
 ## Super Admin (SUPER_ADMIN only)
 
