@@ -406,7 +406,7 @@ export default function EventDetailPage() {
                 </div>
 
                 <p className="text-xs text-purple-2 text-center">You will be CONFIRMED instantly or WAITLISTED if capacity is full.</p>
-                <p className="text-xs text-muted text-center">📧 Check your spam/junk folder if you don't receive the confirmation email.</p>
+                <p className="text-xs text-muted text-center">Check your spam/junk folder if you don't receive the confirmation email.</p>
 
                 {/* Rules agreement */}
                 <label className="flex items-start gap-2 cursor-pointer">

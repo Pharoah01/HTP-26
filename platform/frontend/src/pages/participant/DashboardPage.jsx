@@ -140,30 +140,34 @@ export default function DashboardPage() {
                 {r.attendance && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
               </div>
               {/* Action buttons — full width on mobile */}
-              {/* RSVP Response buttons */}
+              {/* RSVP Response — professional layout */}
               {['RSVP_PENDING', 'FINAL_PENDING'].includes(r.status) && (
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs text-yellow-400">⚡ RSVP Required — Confirm your attendance</p>
+                <div className="border border-yellow-800 bg-[rgba(60,50,0,0.15)] p-3 flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">RSVP Required</p>
+                    <span className="text-xs text-muted">{r.status === 'RSVP_PENDING' ? 'Round 1' : 'Final Round'}</span>
+                  </div>
+                  <p className="text-xs text-muted">Confirm your attendance for {r.event.name}. Declining will release your slot to the waitlist.</p>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={async () => {
                         try {
                           await rsvpApi.respond({ registrationId: r.id, response: 'confirmed' });
-                          success('RSVP confirmed!');
+                          success('Attendance confirmed');
                           refresh();
                         } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
                       }}
                       className="btn-primary text-xs py-2.5 flex-1"
                     >
-                      Confirm
+                      Confirm Attendance
                     </button>
                     <button
                       type="button"
                       onClick={async () => {
                         try {
                           await rsvpApi.respond({ registrationId: r.id, response: 'declined' });
-                          warn('RSVP declined');
+                          warn('RSVP declined — slot released');
                           refresh();
                         } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
                       }}
