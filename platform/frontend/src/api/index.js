@@ -76,6 +76,7 @@ export const adminApi = {
   generateCerts: (eventId) => api.post('/admin/certificates/generate', { eventId }),
   certificates: (params) => api.get('/admin/certificates', { params }),
   emailLogs: (params) => api.get('/admin/email-logs', { params }),
+  duplicates: () => api.get('/admin/duplicates'),
 };
 
 export const sponsorsApi = {

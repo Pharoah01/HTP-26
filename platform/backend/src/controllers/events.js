@@ -93,8 +93,8 @@ export async function create(req, res) {
 }
 
 export async function update(req, res) {
-  // Get current event to detect capacity changes
-  const current = await prisma.event.findUnique({ where: { id: req.params.id }, select: { capacity: true } });
+  // Get current event to detect capacity/venue changes
+  const current = await prisma.event.findUnique({ where: { id: req.params.id }, select: { capacity: true, building: true, floor: true, room: true, venue: true, mapsUrl: true, name: true } });
   const event = await prisma.event.update({ where: { id: req.params.id }, data: req.body });
   await redis.del(KEYS.eventsListCache());
   await redis.del(KEYS.eventCache(event.slug));
@@ -108,6 +108,27 @@ export async function update(req, res) {
     if (promoted > 0) {
       logger.info('Capacity increase auto-promotion', { eventId: event.id, oldCapacity: current.capacity, newCapacity: req.body.capacity, promoted });
     }
+  }
+
+  // Edge Case 18: Venue change → notify confirmed participants
+  const venueChanged = current && (
+    (req.body.venue && req.body.venue !== current.venue) ||
+    (req.body.building && req.body.building !== current.building) ||
+    (req.body.floor && req.body.floor !== current.floor) ||
+    (req.body.room && req.body.room !== current.room)
+  );
+  if (venueChanged) {
+    // Notify all confirmed participants about venue change (fire-and-forget)
+    prisma.registration.findMany({
+      where: { eventId: event.id, status: { in: ['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'] } },
+      select: { userId: true },
+    }).then(async (regs) => {
+      const { notifyParticipant } = await import('../services/notifications.js');
+      for (const reg of regs) {
+        notifyParticipant(reg.userId, 'Venue Updated', `Venue for ${event.name} has been updated. Check your dashboard for new directions.`, 'registration', { eventId: event.id });
+      }
+      logger.info('Venue change notification sent', { eventId: event.id, notified: regs.length });
+    }).catch(() => {});
   }
 
   return ok(res, { event });

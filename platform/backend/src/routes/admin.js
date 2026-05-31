@@ -31,5 +31,6 @@ router.get('/email-logs', ctrl.emailLogs);
 
 router.get('/notifications', ctrl.notifications);
 router.post('/notifications/read', ctrl.markNotificationsRead);
+router.get('/duplicates', ctrl.duplicateSuspects);
 
 export default router;

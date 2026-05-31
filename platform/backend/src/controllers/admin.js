@@ -114,9 +114,46 @@ export async function deactivate(req, res) {
   const user = await prisma.user.findUnique({ where: { id: req.params.id } });
   if (!user) return notFound(res, 'User not found');
 
-  await prisma.user.update({ where: { id: req.params.id }, data: { isActive: false } });
-  await audit({ actorId: req.user.id, targetUserId: user.id, action: 'UPDATE', resource: 'user', resourceId: user.id, metadata: { isActive: false }, req });
-  return ok(res, {}, 'User deactivated');
+  // Edge Case 3: Banned Participant Cascade
+  await prisma.$transaction(async (tx) => {
+    // Deactivate user
+    await tx.user.update({ where: { id: req.params.id }, data: { isActive: false } });
+
+    // Cancel all active registrations
+    await tx.registration.updateMany({
+      where: { userId: req.params.id, status: { notIn: ['CANCELLED', 'REJECTED', 'NO_SHOW'] } },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+    });
+
+    // Revoke all active QR tokens
+    await tx.qrToken.updateMany({
+      where: { userId: req.params.id, status: 'ACTIVE' },
+      data: { status: 'REVOKED', revokedAt: new Date(), revokeReason: 'User banned' },
+    });
+
+    // Remove from all teams
+    await tx.teamMember.deleteMany({ where: { userId: req.params.id } });
+
+    // Revoke all sessions
+    await tx.session.updateMany({
+      where: { userId: req.params.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  });
+
+  // Trigger waitlist promotions for each event the user was registered in
+  const affectedEvents = await prisma.registration.findMany({
+    where: { userId: req.params.id, status: 'CANCELLED' },
+    select: { eventId: true },
+    distinct: ['eventId'],
+  });
+  for (const { eventId } of affectedEvents) {
+    const { promoteFromWaitlist } = await import('./rsvp.js');
+    promoteFromWaitlist(eventId).catch(() => {});
+  }
+
+  await audit({ actorId: req.user.id, targetUserId: user.id, action: 'UPDATE', resource: 'user', resourceId: user.id, metadata: { isActive: false, action: 'ban_cascade', affectedEvents: affectedEvents.length }, req });
+  return ok(res, {}, 'User banned — all registrations cancelled, QR revoked, sessions terminated');
 }
 
 export async function reactivate(req, res) {
@@ -352,4 +389,47 @@ export async function markNotificationsRead(req, res) {
   });
 
   return ok(res, {}, 'Notifications marked as read');
+}
+
+// Edge Case 2: Duplicate Participant Detection
+// Finds users with matching phone numbers or very similar names
+export async function duplicateSuspects(req, res) {
+  // Find profiles with duplicate phone numbers (shouldn't exist due to unique constraint, but check)
+  const profiles = await prisma.profile.findMany({
+    where: { phone: { not: null } },
+    select: { userId: true, fullName: true, phone: true, collegeName: true, user: { select: { htpId: true, email: true, isActive: true } } },
+  });
+
+  // Group by phone to find duplicates
+  const phoneMap = {};
+  for (const p of profiles) {
+    if (!p.phone) continue;
+    const normalized = p.phone.replace(/[\s\-\(\)]/g, '');
+    if (!phoneMap[normalized]) phoneMap[normalized] = [];
+    phoneMap[normalized].push(p);
+  }
+  const phoneDuplicates = Object.values(phoneMap).filter((g) => g.length > 1);
+
+  // Find similar names (exact match after normalization)
+  const nameMap = {};
+  for (const p of profiles) {
+    const normalized = p.fullName?.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!normalized) continue;
+    if (!nameMap[normalized]) nameMap[normalized] = [];
+    nameMap[normalized].push(p);
+  }
+  const nameDuplicates = Object.values(nameMap).filter((g) => g.length > 1);
+
+  return ok(res, {
+    phoneDuplicates: phoneDuplicates.map((group) => group.map((p) => ({
+      userId: p.userId, htpId: p.user.htpId, email: p.user.email,
+      name: p.fullName, phone: p.phone, college: p.collegeName, isActive: p.user.isActive,
+    }))),
+    nameDuplicates: nameDuplicates.map((group) => group.map((p) => ({
+      userId: p.userId, htpId: p.user.htpId, email: p.user.email,
+      name: p.fullName, phone: p.phone, college: p.collegeName, isActive: p.user.isActive,
+    }))),
+    totalPhoneDuplicates: phoneDuplicates.length,
+    totalNameDuplicates: nameDuplicates.length,
+  });
 }
