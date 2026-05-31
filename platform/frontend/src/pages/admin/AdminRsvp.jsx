@@ -210,7 +210,83 @@ export default function AdminRsvp() {
             </div>
           </div>
           )}
+
+          {/* Participant Details by Status */}
+          <ParticipantBreakdown eventId={selectedEvent.id} />
         </>
+      )}
+    </div>
+  );
+}
+
+function ParticipantBreakdown({ eventId }) {
+  const [regs, setRegs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState('ALL');
+
+  useEffect(() => {
+    if (!eventId) return;
+    setLoading(true);
+    api.get(`/registrations/admin?eventId=${eventId}&limit=500`)
+      .then((r) => setRegs(r.data.data?.registrations || []))
+      .catch(() => setRegs([]))
+      .finally(() => setLoading(false));
+  }, [eventId]);
+
+  const statuses = ['ALL', 'CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'FINAL_PENDING', 'FINAL_CONFIRMED', 'FINAL_DECLINED', 'NO_SHOW', 'CANCELLED'];
+  const filtered = filter === 'ALL' ? regs : regs.filter((r) => r.status === filter);
+
+  const STATUS_COLOR = {
+    CONFIRMED: 'text-green-400', WAITLISTED: 'text-muted', RSVP_PENDING: 'text-yellow-400',
+    RSVP_CONFIRMED: 'text-green-400', RSVP_DECLINED: 'text-red-400', FINAL_PENDING: 'text-yellow-400',
+    FINAL_CONFIRMED: 'text-green-400', FINAL_DECLINED: 'text-red-400', NO_SHOW: 'text-red-400',
+    CANCELLED: 'text-red-400',
+  };
+
+  if (loading) return <div className="skeleton h-32" />;
+
+  return (
+    <div className="card flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <p className="font-pixel text-xs text-purple-2">Participant Details ({filtered.length})</p>
+      </div>
+
+      {/* Status filter tabs */}
+      <div className="flex gap-1 flex-wrap">
+        {statuses.map((s) => {
+          const count = s === 'ALL' ? regs.length : regs.filter((r) => r.status === s).length;
+          if (s !== 'ALL' && count === 0) return null;
+          return (
+            <button
+              key={s}
+              onClick={() => setFilter(s)}
+              className={`text-xs px-2 py-1 border transition-colors ${filter === s ? 'border-purple text-purple-2' : 'border-border-accent text-muted hover:text-text'}`}
+            >
+              {s.replace('_', ' ')} ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Participant list */}
+      {filtered.length === 0 ? (
+        <p className="text-xs text-muted">No participants in this status.</p>
+      ) : (
+        <div className="flex flex-col gap-1 max-h-96 overflow-y-auto">
+          {filtered.map((r) => (
+            <div key={r.id} className="border border-border-accent p-2 flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <p className="text-xs truncate">{r.user?.profile?.fullName || r.user?.email || 'Unknown'}</p>
+                <p className="text-xs text-muted truncate">{r.user?.htpId} {r.team?.name ? `· Team: ${r.team.name}` : ''}</p>
+              </div>
+              <div className="flex flex-col items-end gap-0.5 shrink-0">
+                <span className={`text-xs ${STATUS_COLOR[r.status] || 'text-muted'}`}>{r.status.replace('_', ' ')}</span>
+                {r.rsvp1Response && <span className="text-xs text-muted">R1: {r.rsvp1Response}</span>}
+                {r.rsvp2Response && <span className="text-xs text-muted">R2: {r.rsvp2Response}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

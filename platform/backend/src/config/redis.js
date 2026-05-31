@@ -28,11 +28,9 @@ export const KEYS = {
   replacementQueue: (eventId) => `htp:replacement:queue:${eventId}`,
 };
 
-// --- Role-based session policy ---
-// idle: seconds of inactivity before session expires
-// absolute: max session lifetime regardless of activity
+
 export const SESSION_POLICY = {
-  SUPER_ADMIN: { idle: 5 * 60, absolute: 6 * 60 * 60 },       // 5 min idle, 6 hr max
+  SUPER_ADMIN: { idle: 60 * 60, absolute: 24 * 60 * 60 },       // 1 hr idle, 24 hr max
   ADMIN:       { idle: 15 * 60, absolute: 12 * 60 * 60 },      // 15 min idle, 12 hr max
   OWASPHTP26:  { idle: 20 * 60, absolute: 12 * 60 * 60 },      // 20 min idle, 12 hr max
   PARTICIPANT: { idle: 45 * 60, absolute: 24 * 60 * 60 },      // 45 min idle, 24 hr max
