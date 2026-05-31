@@ -10,15 +10,15 @@ const RESET_TYPES = [
   {
     id: 'PARTICIPANT_RESET',
     title: 'Participant Reset',
-    description: 'Remove all participant accounts, profiles, registrations, teams, attendance records, QR tokens, replacements, certificates, and email logs for participants.',
+    description: 'Remove all participant accounts, profiles, registrations, teams, attendance records, QR tokens, replacements, certificates, RSVP logs, and email logs for participants.',
     preserves: 'ADMIN users, OWASPHTP26 users, Event definitions, Uploaded assets',
-    deletes: 'Participant users, Profiles, Sessions, Registrations, Teams, Team members, Team invites, Attendance, QR tokens, Replacements, Certificates, Email logs, Related audit logs',
+    deletes: 'Participant users, Profiles, Sessions, Registrations, Teams, Team members, Team invites, Attendance, QR tokens, Replacements, Certificates, RSVP logs, Email logs, Related audit logs',
   },
   {
     id: 'OPERATIONAL_RESET',
     title: 'Operational Reset',
     description: 'Remove attendance records, incidents, QR scan history, and ops-related audit logs. Preserves all participant data, registrations, and teams.',
-    preserves: 'All users, Registrations, Teams, QR tokens, Certificates, Event definitions',
+    preserves: 'All users, Registrations, Teams, QR tokens, Certificates, RSVP logs, Event definitions',
     deletes: 'Attendance records, Incidents, Ops-related audit logs, Redis scan cache',
   },
   {
@@ -26,7 +26,7 @@ const RESET_TYPES = [
     title: 'Full Event Reset',
     description: 'Remove ALL participant data and operational data. This is a complete pre-launch flush of the platform.',
     preserves: 'ADMIN users, OWASPHTP26 users, Event definitions, Uploaded assets',
-    deletes: 'ALL participant users, Profiles, Sessions, Registrations, Teams, Team members, Team invites, Attendance, QR tokens, Replacements, Certificates, Email logs, Incidents, Related audit logs, All Redis cache',
+    deletes: 'ALL participant users, Profiles, Sessions, Registrations, Teams, Team members, Team invites, Attendance, QR tokens, Replacements, Certificates, RSVP logs, Email logs, Incidents, Related audit logs, All Redis cache',
   },
   {
     id: 'NOTIFICATION_RESET',

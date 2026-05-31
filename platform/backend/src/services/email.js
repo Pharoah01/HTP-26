@@ -6,7 +6,6 @@ import { prisma } from '../config/db.js';
 let _smtpTransport = null;
 
 async function buildTransport() {
-  // ── Mode 1: Gmail API via OAuth2 ──────────────────────────────────────────
   const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_USER } = process.env;
   if (GMAIL_CLIENT_ID && GMAIL_CLIENT_SECRET && GMAIL_REFRESH_TOKEN && GMAIL_USER) {
     try {
@@ -450,15 +449,29 @@ export async function sendWelcome(to, data, userId) {
 
 export async function sendRsvpRequest(to, data, userId) {
   const deadlineStr = data.deadline ? new Date(data.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-  const subject = `Action Required: Confirm Your Attendance - ${data.eventName} | HTP 2026`;
+  
+  const isRound1 = data.round === 1;
+  const subject = isRound1
+    ? `Confirm Your Registration - ${data.eventName} | HTP 2026`
+    : `Final Confirmation Required - ${data.eventName} | HTP 2026`;
+  
+  const heading = isRound1 ? 'Registration Confirmation' : 'Final Attendance Confirmation';
+  const body = isRound1
+    ? `You are registered for <strong>${data.eventName}</strong>. Please confirm that you are still planning to attend.`
+    : `This is your final confirmation for <strong>${data.eventName}</strong>. Once confirmed, your QR ticket will be generated and sent to you.`;
+  const footer = isRound1
+    ? `If your plans have changed, please decline so we can accommodate other participants.`
+    : `This is your last opportunity to confirm. If you do not respond, your spot may be released.`;
+  const btnLabel = isRound1 ? 'Confirm Registration' : 'Final Confirm — Generate My QR';
+
   const html = baseTemplate(`
-    <h2 style="color:#9b7dff;font-size:14px;margin:0 0 12px;">Attendance Confirmation</h2>
+    <h2 style="color:#9b7dff;font-size:14px;margin:0 0 12px;">${heading}</h2>
     <p style="margin:0 0 8px;">Hi ${data.name},</p>
-    <p style="margin:0 0 16px;">You are registered for <strong>${data.eventName}</strong>. Please confirm that you will be attending.</p>
+    <p style="margin:0 0 16px;">${body}</p>
     ${deadlineStr ? `<p style="margin:0 0 8px;color:#c6b8e8;">Please respond by: <strong>${deadlineStr}</strong></p>` : ''}
     <p style="margin:0 0 16px;color:#c6b8e8;">Log in to your dashboard to confirm or update your attendance status.</p>
-    <a href="${process.env.FRONTEND_URL}/dashboard" style="display:inline-block;background:#6f35ff;color:#fff;padding:12px 24px;text-decoration:none;font-weight:bold;margin:8px 0;">Confirm Attendance</a>
-    <p style="margin:16px 0 0;color:#c6b8e8;font-size:11px;">If you are unable to attend, please decline so we can accommodate other participants.</p>
+    <a href="${process.env.FRONTEND_URL}/dashboard" style="display:inline-block;background:#6f35ff;color:#fff;padding:12px 24px;text-decoration:none;font-weight:bold;margin:8px 0;">${btnLabel}</a>
+    <p style="margin:16px 0 0;color:#c6b8e8;font-size:11px;">${footer}</p>
   `);
   return sendEmail({ to, subject, html, type: 'rsvp_request', userId, metadata: { eventName: data.eventName, round: data.round } });
 }

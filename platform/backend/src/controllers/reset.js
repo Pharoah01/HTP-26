@@ -7,9 +7,7 @@ import { notifySuperAdmin } from '../services/notifications.js';
 
 const CONFIRM_PHRASE = 'HACK THE PLANET';
 
-/**
- * Delete Redis keys matching a pattern using SCAN (non-blocking).
- */
+
 async function deleteRedisPattern(pattern) {
   let cursor = '0';
   let totalDeleted = 0;
@@ -24,11 +22,7 @@ async function deleteRedisPattern(pattern) {
   return totalDeleted;
 }
 
-/**
- * PARTICIPANT_RESET — removes participant accounts, profiles, registrations,
- * teams, team members, team invites, attendance, QR tokens, replacements,
- * certificates, email logs for participants. Preserves ADMIN and OWASPHTP26 users.
- */
+
 async function participantReset(adminId, req) {
   const participantIds = (
     await prisma.user.findMany({
@@ -47,6 +41,10 @@ async function participantReset(adminId, req) {
     });
 
     const emailLogs = await tx.emailLog.deleteMany({
+      where: { userId: { in: participantIds } },
+    });
+
+    const rsvpLogs = await tx.rsvpLog.deleteMany({
       where: { userId: { in: participantIds } },
     });
 
@@ -107,6 +105,7 @@ async function participantReset(adminId, req) {
       replacements: replacements.count,
       certificates: certificates.count,
       emailLogs: emailLogs.count,
+      rsvpLogs: rsvpLogs.count,
       auditLogs: auditLogs.count,
     };
   });
@@ -205,6 +204,9 @@ async function fullEventReset(adminId, req) {
       where: { userId: { in: participantIds } },
     });
 
+    // 2b. RsvpLog
+    const rsvpLogs = await tx.rsvpLog.deleteMany({});
+
     // 3. Certificates
     const certificates = await tx.certificate.deleteMany({});
 
@@ -260,6 +262,7 @@ async function fullEventReset(adminId, req) {
       replacements: replacements.count,
       certificates: certificates.count,
       emailLogs: emailLogs.count,
+      rsvpLogs: rsvpLogs.count,
       auditLogs: auditLogs.count,
       incidents: incidents.count,
     };

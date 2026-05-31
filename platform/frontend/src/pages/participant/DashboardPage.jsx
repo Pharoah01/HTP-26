@@ -14,7 +14,7 @@ const STATUS_BADGE = {
   CHECKED_IN: 'badge-green', ATTENDED: 'badge-green', NO_SHOW: 'badge-red',
 };
 
-// Participant-friendly status labels (no internal jargon)
+
 const STATUS_LABEL = {
   CONFIRMED: 'Confirmed',
   PENDING: 'Pending',
@@ -162,22 +162,29 @@ export default function DashboardPage() {
               {['RSVP_PENDING', 'FINAL_PENDING'].includes(r.status) && (
                 <div className="border border-yellow-800 bg-[rgba(60,50,0,0.15)] p-3 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">Action Required</p>
+                    <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">
+                      {r.status === 'RSVP_PENDING' ? 'Confirm Registration' : 'Final Confirmation'}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted">Please confirm that you will be attending {r.event.name}. If you cannot attend, decline to free up your spot for others.</p>
+                  <p className="text-xs text-muted">
+                    {r.status === 'RSVP_PENDING'
+                      ? `Please confirm that you are still planning to attend ${r.event.name}.`
+                      : `This is your final confirmation for ${r.event.name}. Your QR ticket will be generated once confirmed.`
+                    }
+                  </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={async () => {
                         try {
                           await rsvpApi.respond({ registrationId: r.id, response: 'confirmed' });
-                          success('Attendance confirmed');
+                          success(r.status === 'FINAL_PENDING' ? 'Confirmed — QR ticket will be generated' : 'Registration confirmed');
                           refresh();
                         } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
                       }}
                       className="btn-primary text-xs py-2.5 flex-1"
                     >
-                      I Will Attend
+                      {r.status === 'RSVP_PENDING' ? 'I Will Attend' : 'Confirm and Generate QR'}
                     </button>
                     <button
                       type="button"
