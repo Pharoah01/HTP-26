@@ -449,16 +449,16 @@ export async function sendWelcome(to, data, userId) {
 }
 
 export async function sendRsvpRequest(to, data, userId) {
-  const deadlineStr = data.deadline ? new Date(data.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'soon';
-  const subject = `RSVP Required - ${data.eventName} | HTP 2026`;
+  const deadlineStr = data.deadline ? new Date(data.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const subject = `Action Required: Confirm Your Attendance - ${data.eventName} | HTP 2026`;
   const html = baseTemplate(`
-    <h2 style="color:#9b7dff;font-size:14px;margin:0 0 12px;">RSVP Round ${data.round}</h2>
+    <h2 style="color:#9b7dff;font-size:14px;margin:0 0 12px;">Attendance Confirmation</h2>
     <p style="margin:0 0 8px;">Hi ${data.name},</p>
-    <p style="margin:0 0 16px;">Please confirm your attendance for <strong>${data.eventName}</strong>.</p>
-    <p style="margin:0 0 8px;color:#c6b8e8;">Deadline: <strong>${deadlineStr}</strong></p>
-    <p style="margin:0 0 16px;color:#c6b8e8;">Log in to your dashboard and confirm or decline your RSVP.</p>
-    <a href="${process.env.FRONTEND_URL}/dashboard" style="display:inline-block;background:#6f35ff;color:#fff;padding:12px 24px;text-decoration:none;font-weight:bold;margin:8px 0;">Confirm RSVP →</a>
-    <p style="margin:16px 0 0;color:#c6b8e8;font-size:11px;">If you don't respond by the deadline, your spot may be given to someone on the waitlist.</p>
+    <p style="margin:0 0 16px;">You are registered for <strong>${data.eventName}</strong>. Please confirm that you will be attending.</p>
+    ${deadlineStr ? `<p style="margin:0 0 8px;color:#c6b8e8;">Please respond by: <strong>${deadlineStr}</strong></p>` : ''}
+    <p style="margin:0 0 16px;color:#c6b8e8;">Log in to your dashboard to confirm or update your attendance status.</p>
+    <a href="${process.env.FRONTEND_URL}/dashboard" style="display:inline-block;background:#6f35ff;color:#fff;padding:12px 24px;text-decoration:none;font-weight:bold;margin:8px 0;">Confirm Attendance</a>
+    <p style="margin:16px 0 0;color:#c6b8e8;font-size:11px;">If you are unable to attend, please decline so we can accommodate other participants.</p>
   `);
   return sendEmail({ to, subject, html, type: 'rsvp_request', userId, metadata: { eventName: data.eventName, round: data.round } });
 }

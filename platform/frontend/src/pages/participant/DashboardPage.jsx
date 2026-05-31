@@ -140,14 +140,13 @@ export default function DashboardPage() {
                 {r.attendance && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
               </div>
               {/* Action buttons — full width on mobile */}
-              {/* RSVP Response — professional layout */}
+              {/* Attendance Confirmation */}
               {['RSVP_PENDING', 'FINAL_PENDING'].includes(r.status) && (
                 <div className="border border-yellow-800 bg-[rgba(60,50,0,0.15)] p-3 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">RSVP Required</p>
-                    <span className="text-xs text-muted">{r.status === 'RSVP_PENDING' ? 'Round 1' : 'Final Round'}</span>
+                    <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">Action Required</p>
                   </div>
-                  <p className="text-xs text-muted">Confirm your attendance for {r.event.name}. Declining will release your slot to the waitlist.</p>
+                  <p className="text-xs text-muted">Please confirm that you will be attending {r.event.name}. If you cannot attend, decline to free up your spot for others.</p>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -160,20 +159,20 @@ export default function DashboardPage() {
                       }}
                       className="btn-primary text-xs py-2.5 flex-1"
                     >
-                      Confirm Attendance
+                      I Will Attend
                     </button>
                     <button
                       type="button"
                       onClick={async () => {
                         try {
                           await rsvpApi.respond({ registrationId: r.id, response: 'declined' });
-                          warn('RSVP declined — slot released');
+                          warn('You have declined attendance');
                           refresh();
                         } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
                       }}
                       className="btn-danger text-xs py-2.5 flex-1"
                     >
-                      Decline
+                      Cannot Attend
                     </button>
                   </div>
                 </div>
