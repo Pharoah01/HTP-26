@@ -116,18 +116,19 @@ export async function triggerRsvpRound(req, res) {
   if (!event) return notFound(res, 'Event not found');
 
   // Determine which registrations to send RSVP to
-  let targetStatus;
+  let targetStatuses;
   let newStatus;
   if (round === 1) {
-    targetStatus = 'CONFIRMED';
+    targetStatuses = ['CONFIRMED'];
     newStatus = 'RSVP_PENDING';
   } else {
-    targetStatus = 'RSVP_CONFIRMED';
+    // Round 2: include RSVP_CONFIRMED AND any late CONFIRMED joiners (who missed Round 1)
+    targetStatuses = ['RSVP_CONFIRMED', 'CONFIRMED'];
     newStatus = 'FINAL_PENDING';
   }
 
   const registrations = await prisma.registration.findMany({
-    where: { eventId, status: targetStatus },
+    where: { eventId, status: { in: targetStatuses } },
     include: {
       user: { select: { id: true, email: true, profile: { select: { fullName: true } } } },
       team: { select: { id: true, leaderId: true } },
@@ -136,7 +137,7 @@ export async function triggerRsvpRound(req, res) {
 
   // Batch update status
   await prisma.registration.updateMany({
-    where: { eventId, status: targetStatus },
+    where: { eventId, status: { in: targetStatuses } },
     data: { status: newStatus },
   });
 
@@ -172,7 +173,7 @@ export async function triggerRsvpRound(req, res) {
       eventId,
       round,
       response: 'sent',
-      previousStatus: targetStatus,
+      previousStatus: targetStatuses.join(','),
       newStatus,
     })),
   });
@@ -389,10 +390,13 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
     where: { eventId, status: 'WAITLISTED' },
     orderBy: [{ waitlistPosition: 'asc' }, { registeredAt: 'asc' }],
     take: slotsAvailable,
-    include: { user: { select: { email: true, profile: { select: { fullName: true } } } } },
+    include: { user: { select: { htpId: true, email: true, profile: { select: { fullName: true } } } } },
   });
 
   if (waitlisted.length === 0) return 0;
+
+  // Get event details for the email
+  const eventDetails = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true, day: true, date: true, venue: true, format: true } });
 
   const now = new Date();
   for (const reg of waitlisted) {
@@ -413,10 +417,17 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
       },
     });
 
-    // Notify promoted participant
-    const { sendWaitlistPromoted } = await import('../services/email.js');
-    sendWaitlistPromoted(reg.user.email, {
+    // Send regular confirmation email (participant doesn't need to know it was from waitlist)
+    const { sendRegistrationConfirmed } = await import('../services/email.js');
+    sendRegistrationConfirmed(reg.user.email, {
       name: reg.user.profile?.fullName || 'Participant',
+      htpId: reg.user.htpId,
+      eventName: eventDetails?.name || 'Event',
+      eventDay: eventDetails?.day || '',
+      eventDate: eventDetails?.date ? new Date(eventDetails.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
+      eventVenue: eventDetails?.venue || '',
+      format: eventDetails?.format || '',
+      frontendUrl: process.env.FRONTEND_URL,
     }, reg.userId).catch(() => {});
   }
 

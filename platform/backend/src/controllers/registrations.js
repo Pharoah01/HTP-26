@@ -16,7 +16,7 @@ export async function register(req, res) {
 
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, name: true, isOpen: true, registrationPaused: true, format: true, day: true, capacity: true, teamMinSize: true, teamMaxSize: true },
+    select: { id: true, name: true, isOpen: true, registrationPaused: true, format: true, day: true, date: true, venue: true, capacity: true, teamMinSize: true, teamMaxSize: true },
   });
   if (!event) return notFound(res, 'Event not found');
   if (!event.isOpen) return locked(res, 'Registration not yet open');
@@ -108,8 +108,13 @@ export async function register(req, res) {
   if (registration.status === 'CONFIRMED') {
     sendRegistrationConfirmed(req.user.email, {
       name: req.user.profile?.fullName || req.user.htpId,
+      htpId: req.user.htpId,
       eventName: event.name,
       eventDay: event.day,
+      eventDate: event.date ? new Date(event.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
+      eventVenue: event.venue,
+      format: event.format,
+      frontendUrl: process.env.FRONTEND_URL,
     }, req.user.id).catch(() => {});
   }
 
