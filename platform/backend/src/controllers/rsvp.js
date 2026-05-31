@@ -270,7 +270,7 @@ export async function forceStatus(req, res) {
 // ─── Admin: Export registrations as CSV ───────────────────────────────────────
 export async function exportCsv(req, res) {
   const { eventId } = req.params;
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true, slug: true } });
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true, slug: true, capacity: true } });
   if (!event) return notFound(res, 'Event not found');
 
   const registrations = await prisma.registration.findMany({
@@ -283,11 +283,41 @@ export async function exportCsv(req, res) {
     orderBy: { registeredAt: 'asc' },
   });
 
+  // Calculate summary counts
+  const statusCounts = {};
+  for (const r of registrations) {
+    statusCounts[r.status] = (statusCounts[r.status] || 0) + 1;
+  }
+  const promotedCount = registrations.filter(r => r.promotedFromWaitlistAt).length;
+
+  // Summary section
+  const summary = [
+    ['--- RSVP REPORT ---'],
+    [`Event: ${event.name}`],
+    [`Capacity: ${event.capacity}`],
+    [`Total Registered: ${registrations.length}`],
+    [''],
+    ['--- STATUS BREAKDOWN ---'],
+    [`Confirmed: ${statusCounts.CONFIRMED || 0}`],
+    [`Waitlisted: ${statusCounts.WAITLISTED || 0}`],
+    [`RSVP Pending: ${statusCounts.RSVP_PENDING || 0}`],
+    [`RSVP Confirmed: ${statusCounts.RSVP_CONFIRMED || 0}`],
+    [`RSVP Declined (Round 1): ${statusCounts.RSVP_DECLINED || 0}`],
+    [`Final Pending: ${statusCounts.FINAL_PENDING || 0}`],
+    [`Final Confirmed: ${statusCounts.FINAL_CONFIRMED || 0}`],
+    [`Final Declined (Round 2): ${statusCounts.FINAL_DECLINED || 0}`],
+    [`Cancelled: ${statusCounts.CANCELLED || 0}`],
+    [`No Show: ${statusCounts.NO_SHOW || 0}`],
+    [`Auto-Promoted from Waitlist: ${promotedCount}`],
+    [''],
+    ['--- PARTICIPANT DETAILS ---'],
+  ];
+
   // Build CSV
   const headers = [
     'HTP_ID', 'Name', 'Email', 'Phone', 'Type', 'College/Org', 'Department', 'Year',
-    'Team', 'Status', 'Registered_At', 'RSVP1', 'RSVP1_At', 'RSVP2', 'RSVP2_At',
-    'Waitlist_Position', 'Promoted_At', 'Attendance', 'Attendance_At',
+    'Team', 'Status', 'Registered_At', 'RSVP1_Response', 'RSVP1_At', 'RSVP2_Response', 'RSVP2_At',
+    'Waitlist_Position', 'Promoted_From_Waitlist_At', 'Attendance', 'Attendance_At',
   ];
 
   const rows = registrations.map((r) => [
@@ -312,12 +342,14 @@ export async function exportCsv(req, res) {
     r.attendance?.markedAt?.toISOString() || '',
   ]);
 
-  const csvContent = [headers, ...rows]
-    .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-    .join('\n');
+  const csvContent = [
+    ...summary.map((row) => row.join(',')),
+    headers.map((h) => `"${h}"`).join(','),
+    ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')),
+  ].join('\n');
 
   res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', `attachment; filename="${event.slug}-registrations.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="${event.slug}-rsvp-report.csv"`);
   return res.send(csvContent);
 }
 

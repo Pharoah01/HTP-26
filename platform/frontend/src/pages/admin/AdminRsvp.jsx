@@ -74,10 +74,21 @@ export default function AdminRsvp() {
     } finally { setActionLoading(null); }
   }
 
-  function exportCsv() {
+  async function exportCsv() {
     if (!selectedEvent) return;
-    const url = `${import.meta.env.VITE_API_URL}/rsvp/export/${selectedEvent.id}`;
-    window.open(url, '_blank');
+    try {
+      const response = await api.get(`/rsvp/export/${selectedEvent.id}`, { responseType: 'blob' });
+      const blob = new Blob([response.data], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${selectedEvent.slug}-registrations.csv`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      success('CSV downloaded');
+    } catch (e) {
+      toastError('Failed to export CSV');
+    }
   }
 
   if (loading) return <div className="skeleton h-64" />;
