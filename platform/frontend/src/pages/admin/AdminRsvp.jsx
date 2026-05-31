@@ -208,6 +208,55 @@ export default function AdminRsvp() {
                 {actionLoading === 'all_round2' ? '...' : 'Round 2 — All Events'}
               </button>
             </div>
+            <p className="text-xs text-muted mt-2">Reminders and Controls</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  setActionLoading('remind1');
+                  try {
+                    const r = await rsvpApi.sendReminders({ eventId: selectedEvent.id, round: 1 });
+                    success(`Reminder sent to ${r.data.data.reminded} participants (Round 1)`);
+                  } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+                  finally { setActionLoading(null); }
+                }}
+                disabled={!!actionLoading}
+                className="btn-secondary text-xs px-4 py-2.5"
+              >
+                {actionLoading === 'remind1' ? '...' : 'Send Reminders (R1)'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setActionLoading('remind2');
+                  try {
+                    const r = await rsvpApi.sendReminders({ eventId: selectedEvent.id, round: 2 });
+                    success(`Reminder sent to ${r.data.data.reminded} participants (Round 2)`);
+                  } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+                  finally { setActionLoading(null); }
+                }}
+                disabled={!!actionLoading}
+                className="btn-secondary text-xs px-4 py-2.5"
+              >
+                {actionLoading === 'remind2' ? '...' : 'Send Reminders (R2)'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setActionLoading('pause');
+                  try {
+                    const r = await rsvpApi.togglePause({ eventId: selectedEvent.id });
+                    success(r.data.data.registrationPaused ? 'Registration paused' : 'Registration resumed');
+                    loadMetrics(selectedEvent.id);
+                  } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+                  finally { setActionLoading(null); }
+                }}
+                disabled={!!actionLoading}
+                className="btn-secondary text-xs px-4 py-2.5"
+              >
+                {actionLoading === 'pause' ? '...' : 'Pause/Resume Registration'}
+              </button>
+            </div>
           </div>
           )}
 

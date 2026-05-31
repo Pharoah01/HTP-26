@@ -458,11 +458,11 @@ export async function sendRsvpRequest(to, data, userId) {
   const heading = isRound1 ? 'Registration Confirmation' : 'Final Attendance Confirmation';
   const body = isRound1
     ? `You are registered for <strong>${data.eventName}</strong>. Please confirm that you are still planning to attend.`
-    : `This is your final confirmation for <strong>${data.eventName}</strong>. Once confirmed, your QR ticket will be generated and sent to you.`;
+    : `This is your final attendance confirmation for <strong>${data.eventName}</strong>. Please confirm to secure your spot.`;
   const footer = isRound1
     ? `If your plans have changed, please decline so we can accommodate other participants.`
     : `This is your last opportunity to confirm. If you do not respond, your spot may be released.`;
-  const btnLabel = isRound1 ? 'Confirm Registration' : 'Final Confirm — Generate My QR';
+  const btnLabel = isRound1 ? 'Confirm Registration' : 'Confirm Final Attendance';
 
   const html = baseTemplate(`
     <h2 style="color:#9b7dff;font-size:14px;margin:0 0 12px;">${heading}</h2>

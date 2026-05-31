@@ -169,7 +169,7 @@ export default function DashboardPage() {
                   <p className="text-xs text-muted">
                     {r.status === 'RSVP_PENDING'
                       ? `Please confirm that you are still planning to attend ${r.event.name}.`
-                      : `This is your final confirmation for ${r.event.name}. Your QR ticket will be generated once confirmed.`
+                      : `This is your final attendance confirmation for ${r.event.name}. Please confirm to secure your spot.`
                     }
                   </p>
                   <div className="flex gap-2">
@@ -178,13 +178,13 @@ export default function DashboardPage() {
                       onClick={async () => {
                         try {
                           await rsvpApi.respond({ registrationId: r.id, response: 'confirmed' });
-                          success(r.status === 'FINAL_PENDING' ? 'Confirmed — QR ticket will be generated' : 'Registration confirmed');
+                          success(r.status === 'FINAL_PENDING' ? 'Attendance confirmed' : 'Registration confirmed');
                           refresh();
                         } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
                       }}
                       className="btn-primary text-xs py-2.5 flex-1"
                     >
-                      {r.status === 'RSVP_PENDING' ? 'I Will Attend' : 'Confirm and Generate QR'}
+                      {r.status === 'RSVP_PENDING' ? 'I Will Attend' : 'Confirm Attendance'}
                     </button>
                     <button
                       type="button"

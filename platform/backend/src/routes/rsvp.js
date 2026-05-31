@@ -11,6 +11,7 @@ router.post('/respond', authenticate,
   validate(z.object({
     registrationId: z.string().uuid(),
     response: z.enum(['confirmed', 'declined']),
+    absentMembers: z.array(z.string().uuid()).optional(),
   })),
   ctrl.respondRsvp
 );
@@ -52,5 +53,30 @@ router.post('/force-status', authenticate, isSuperAdmin,
 
 // Admin: export registrations as CSV
 router.get('/export/:eventId', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.exportCsv);
+
+// Admin: send reminders to non-responsive participants
+router.post('/reminders', authenticate, isSuperAdmin,
+  validate(z.object({
+    eventId: z.string().uuid(),
+    round: z.number().int().min(1).max(2),
+  })),
+  ctrl.sendReminders
+);
+
+// Admin: extend RSVP deadline
+router.post('/extend-deadline', authenticate, isSuperAdmin,
+  validate(z.object({
+    eventId: z.string().uuid(),
+    round: z.number().int().min(1).max(2),
+    newDeadline: z.string(),
+  })),
+  ctrl.extendDeadline
+);
+
+// Admin: pause/resume registrations
+router.post('/toggle-pause', authenticate, isSuperAdmin,
+  validate(z.object({ eventId: z.string().uuid() })),
+  ctrl.toggleRegistrationPause
+);
 
 export default router;

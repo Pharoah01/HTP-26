@@ -102,7 +102,10 @@ export const rsvpApi = {
   metrics: (eventId) => api.get(`/rsvp/metrics/${eventId}`),
   promote: (data) => api.post('/rsvp/promote', data),
   forceStatus: (data) => api.post('/rsvp/force-status', data),
-  exportCsv: (eventId) => `/rsvp/export/${eventId}`,
+  exportCsv: (eventId) => api.get(`/rsvp/export/${eventId}`, { responseType: 'blob' }),
+  sendReminders: (data) => api.post('/rsvp/reminders', data),
+  extendDeadline: (data) => api.post('/rsvp/extend-deadline', data),
+  togglePause: (data) => api.post('/rsvp/toggle-pause', data),
 };
 
 export const monitorApi = {

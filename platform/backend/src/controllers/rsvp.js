@@ -7,7 +7,7 @@ import { notifyAdmin } from '../services/notifications.js';
 
 // ─── Participant: Respond to RSVP ─────────────────────────────────────────────
 export async function respondRsvp(req, res) {
-  const { registrationId, response } = req.body; // response: "confirmed" | "declined"
+  const { registrationId, response, absentMembers } = req.body; // absentMembers: optional array of userIds who won't attend
   if (!['confirmed', 'declined'].includes(response)) {
     return badRequest(res, 'Response must be "confirmed" or "declined"');
   }
@@ -35,17 +35,9 @@ export async function respondRsvp(req, res) {
   let newStatus;
 
   if (round === 1) {
-    if (response === 'confirmed') {
-      newStatus = 'RSVP_CONFIRMED';
-    } else {
-      newStatus = 'RSVP_DECLINED';
-    }
+    newStatus = response === 'confirmed' ? 'RSVP_CONFIRMED' : 'RSVP_DECLINED';
   } else {
-    if (response === 'confirmed') {
-      newStatus = 'FINAL_CONFIRMED';
-    } else {
-      newStatus = 'FINAL_DECLINED';
-    }
+    newStatus = response === 'confirmed' ? 'FINAL_CONFIRMED' : 'FINAL_DECLINED';
   }
 
   // Update registration
@@ -60,12 +52,35 @@ export async function respondRsvp(req, res) {
 
   await prisma.registration.update({ where: { id: reg.id }, data: updateData });
 
-  // For team events: apply the same response to all team members
+  // For team events: handle partial attendance
   if (reg.teamId) {
-    await prisma.registration.updateMany({
-      where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id } },
-      data: updateData,
-    });
+    if (response === 'confirmed' && absentMembers && absentMembers.length > 0) {
+      // Partial attendance: confirm attending members, decline absent ones
+      await prisma.registration.updateMany({
+        where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id }, userId: { notIn: absentMembers } },
+        data: updateData,
+      });
+      // Mark absent members as declined
+      const declineData = { status: round === 1 ? 'RSVP_DECLINED' : 'FINAL_DECLINED' };
+      if (round === 1) { declineData.rsvp1Response = 'absent_member'; declineData.rsvp1At = now; }
+      else { declineData.rsvp2Response = 'absent_member'; declineData.rsvp2At = now; }
+      await prisma.registration.updateMany({
+        where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, userId: { in: absentMembers } },
+        data: declineData,
+      });
+    } else if (response === 'confirmed') {
+      // Full team attendance
+      await prisma.registration.updateMany({
+        where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id } },
+        data: updateData,
+      });
+    } else {
+      // Team declined entirely
+      await prisma.registration.updateMany({
+        where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id } },
+        data: updateData,
+      });
+    }
   }
 
   // Log RSVP response
@@ -407,4 +422,68 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
 
   logger.info('Waitlist promotion', { eventId, promoted: waitlisted.length });
   return waitlisted.length;
+}
+
+// ─── Admin: Send RSVP reminders to non-responsive participants ────────────────
+export async function sendReminders(req, res) {
+  const { eventId, round } = req.body;
+  if (![1, 2].includes(round)) return badRequest(res, 'Round must be 1 or 2');
+
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, name: true, rsvpDeadline1: true, rsvpDeadline2: true } });
+  if (!event) return notFound(res, 'Event not found');
+
+  const targetStatus = round === 1 ? 'RSVP_PENDING' : 'FINAL_PENDING';
+  const pending = await prisma.registration.findMany({
+    where: { eventId, status: targetStatus },
+    include: { user: { select: { id: true, email: true, profile: { select: { fullName: true } } } }, team: { select: { leaderId: true } } },
+  });
+
+  // For team events, only remind leaders
+  const { sendRsvpRequest } = await import('../services/email.js');
+  const reminded = new Set();
+  for (const reg of pending) {
+    if (reg.team && reg.team.leaderId !== reg.userId) continue;
+    if (reminded.has(reg.userId)) continue;
+    reminded.add(reg.userId);
+
+    sendRsvpRequest(reg.user.email, {
+      name: reg.user.profile?.fullName || 'Participant',
+      eventName: event.name,
+      round,
+      deadline: round === 1 ? event.rsvpDeadline1 : event.rsvpDeadline2,
+    }, reg.user.id).catch(() => {});
+  }
+
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: `rsvp_reminder_round_${round}`, reminded: reminded.size }, req });
+
+  return ok(res, { reminded: reminded.size, round });
+}
+
+// ─── Admin: Extend RSVP deadline ─────────────────────────────────────────────
+export async function extendDeadline(req, res) {
+  const { eventId, round, newDeadline } = req.body;
+  if (![1, 2].includes(round)) return badRequest(res, 'Round must be 1 or 2');
+
+  const field = round === 1 ? 'rsvpDeadline1' : 'rsvpDeadline2';
+  await prisma.event.update({ where: { id: eventId }, data: { [field]: new Date(newDeadline) } });
+
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'extend_deadline', round, newDeadline }, req });
+
+  return ok(res, { round, newDeadline });
+}
+
+// ─── Admin: Pause/Resume registrations ────────────────────────────────────────
+export async function toggleRegistrationPause(req, res) {
+  const { eventId } = req.body;
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { registrationPaused: true } });
+  if (!event) return notFound(res, 'Event not found');
+
+  const updated = await prisma.event.update({
+    where: { id: eventId },
+    data: { registrationPaused: !event.registrationPaused },
+  });
+
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { registrationPaused: updated.registrationPaused }, req });
+
+  return ok(res, { registrationPaused: updated.registrationPaused });
 }

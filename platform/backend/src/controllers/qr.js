@@ -147,7 +147,7 @@ export async function getMyQr(req, res) {
     where: { userId_eventId: { userId: req.user.id, eventId } },
     include: { event: { select: { name: true, format: true } }, team: { select: { name: true } } },
   });
-  if (!registration || registration.status !== 'CONFIRMED') {
+  if (!registration || !['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'].includes(registration.status)) {
     return notFound(res, 'Registration not confirmed');
   }
 
@@ -199,7 +199,7 @@ export async function getTeamQr(req, res) {
 
   // Verify team has a confirmed registration for this event
   const anyConfirmed = await prisma.registration.findFirst({
-    where: { teamId, eventId, status: 'CONFIRMED' },
+    where: { teamId, eventId, status: { in: ['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'] } },
   });
   if (!anyConfirmed) return notFound(res, 'Registration not confirmed');
 
@@ -256,7 +256,7 @@ export async function regenerate(req, res) {
   const registration = await prisma.registration.findUnique({
     where: { userId_eventId: { userId: req.user.id, eventId } },
   });
-  if (!registration || registration.status !== 'CONFIRMED') {
+  if (!registration || !['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'].includes(registration.status)) {
     return notFound(res, 'No confirmed registration');
   }
 
@@ -418,7 +418,7 @@ async function _handleIndividualQrScan({ qrRecord, event, req, res, deskLabel })
     },
   });
 
-  if (!registration || registration.status !== 'CONFIRMED') {
+  if (!registration || !['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'].includes(registration.status)) {
     return fail(res, 400, 'REGISTRATION_INVALID', 'No valid registration found');
   }
 
