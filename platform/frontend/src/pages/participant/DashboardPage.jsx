@@ -13,6 +13,24 @@ const STATUS_BADGE = {
   FINAL_PENDING: 'badge-yellow', FINAL_CONFIRMED: 'badge-green', FINAL_DECLINED: 'badge-red',
   CHECKED_IN: 'badge-green', ATTENDED: 'badge-green', NO_SHOW: 'badge-red',
 };
+
+// Participant-friendly status labels (no internal jargon)
+const STATUS_LABEL = {
+  CONFIRMED: 'Confirmed',
+  PENDING: 'Pending',
+  CANCELLED: 'Cancelled',
+  WAITLISTED: 'Registered',
+  REJECTED: 'Rejected',
+  RSVP_PENDING: 'Action Required',
+  RSVP_CONFIRMED: 'Confirmed',
+  RSVP_DECLINED: 'Declined',
+  FINAL_PENDING: 'Action Required',
+  FINAL_CONFIRMED: 'Confirmed',
+  FINAL_DECLINED: 'Declined',
+  CHECKED_IN: 'Checked In',
+  ATTENDED: 'Attended',
+  NO_SHOW: 'Absent',
+};
 const ATTEND_BADGE = { PRESENT: 'badge-green', ABSENT: 'badge-red', REPLACED: 'badge-yellow', EXCUSED: 'badge' };
 
 export default function DashboardPage() {
@@ -136,7 +154,7 @@ export default function DashboardPage() {
               </div>
               {/* Status + actions row */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className={`${STATUS_BADGE[r.status] || 'badge'} text-xs`}>{r.status}</span>
+                <span className={`${STATUS_BADGE[r.status] || 'badge'} text-xs`}>{STATUS_LABEL[r.status] || r.status}</span>
                 {r.attendance && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
               </div>
               {/* Action buttons — full width on mobile */}
