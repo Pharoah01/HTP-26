@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { rsvpApi, eventsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import { useAuthStore } from '../../store/authStore.js';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import api from '../../api/client.js';
 
 export default function AdminRsvp() {
@@ -13,6 +14,7 @@ export default function AdminRsvp() {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const [showCloseWaitlist, setShowCloseWaitlist] = useState(false);
   const { success, error: toastError, warn } = useToast();
 
   useEffect(() => {
@@ -258,16 +260,7 @@ export default function AdminRsvp() {
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  if (!confirm('This will reject all remaining waitlisted participants and notify them. Continue?')) return;
-                  setActionLoading('closeWaitlist');
-                  try {
-                    const r = await rsvpApi.closeWaitlist({ eventId: selectedEvent.id });
-                    success(`Waitlist closed — ${r.data.data.rejected} participants notified`);
-                    loadMetrics(selectedEvent.id);
-                  } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
-                  finally { setActionLoading(null); }
-                }}
+                onClick={() => setShowCloseWaitlist(true)}
                 disabled={!!actionLoading}
                 className="btn-danger text-xs px-4 py-2.5"
               >
@@ -279,6 +272,27 @@ export default function AdminRsvp() {
 
           {/* Participant Details by Status */}
           <ParticipantBreakdown eventId={selectedEvent.id} />
+
+          {/* Close Waitlist Confirmation */}
+          <ConfirmModal
+            open={showCloseWaitlist}
+            onConfirm={async () => {
+              setShowCloseWaitlist(false);
+              setActionLoading('closeWaitlist');
+              try {
+                const r = await rsvpApi.closeWaitlist({ eventId: selectedEvent.id });
+                success(`Waitlist closed — ${r.data.data.rejected} participants notified`);
+                loadMetrics(selectedEvent.id);
+              } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+              finally { setActionLoading(null); }
+            }}
+            onCancel={() => setShowCloseWaitlist(false)}
+            title="Close Waitlist"
+            message={`This will reject all remaining waitlisted participants for ${selectedEvent?.name} and send them a notification email. This action cannot be undone.`}
+            confirmLabel="Close Waitlist"
+            cancelLabel="Cancel"
+            variant="danger"
+          />
         </>
       )}
     </div>

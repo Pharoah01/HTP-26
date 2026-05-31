@@ -588,3 +588,40 @@ model RsvpLog {
   @@index([eventId])
   @@index([createdAt])
 }
+
+// --- Email Campaigns ---
+
+model EmailCampaign {
+  id             String   @id @default(uuid())
+  name           String
+  subject        String
+  body           String
+  status         String   @default("draft") // draft, scheduled, sending, sent, failed
+  filters        Json     @default("{}")
+  recipientCount Int      @default(0)
+  sentCount      Int      @default(0)
+  failedCount    Int      @default(0)
+  scheduledAt    DateTime?
+  sentAt         DateTime?
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdById])
+  @@index([createdAt])
+}
+
+model EmailTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  subject     String
+  body        String
+  category    String   @default("general") // general, registration, rsvp, venue, certificate, announcement
+  isSystem    Boolean  @default(false)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+}

@@ -29,10 +29,10 @@ export default function AdminDashboard() {
 
   const navLinks = [
     ['/admin/users', 'Users'], ['/admin/events', 'Events'],
-    ['/admin/rsvp', 'RSVP'], ['/admin/attendance', 'Attendance'],
-    ['/admin/replacements', 'Replacements'], ['/admin/incidents', 'Incidents'],
-    ['/admin/audit-logs', 'Audit Logs'], ['/admin/email-logs', 'Email Logs'],
-    ['/admin/monitor', 'Monitor'],
+    ['/admin/rsvp', 'RSVP'], ['/admin/campaigns', 'Campaigns'],
+    ['/admin/attendance', 'Attendance'], ['/admin/replacements', 'Replacements'],
+    ['/admin/incidents', 'Incidents'], ['/admin/audit-logs', 'Audit Logs'],
+    ['/admin/email-logs', 'Email Logs'], ['/admin/monitor', 'Monitor'],
   ];
 
   const opsLinks = [
