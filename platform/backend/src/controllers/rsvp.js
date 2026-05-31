@@ -498,3 +498,52 @@ export async function toggleRegistrationPause(req, res) {
 
   return ok(res, { registrationPaused: updated.registrationPaused });
 }
+
+// ─── Admin: Close waitlist — reject remaining waitlisted participants ─────────
+export async function closeWaitlist(req, res) {
+  const { eventId } = req.body;
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, name: true, day: true, date: true, venue: true } });
+  if (!event) return notFound(res, 'Event not found');
+
+  const waitlisted = await prisma.registration.findMany({
+    where: { eventId, status: 'WAITLISTED' },
+    include: { user: { select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } } } },
+  });
+
+  if (waitlisted.length === 0) return ok(res, { rejected: 0 });
+
+  // Bulk reject
+  await prisma.registration.updateMany({
+    where: { eventId, status: 'WAITLISTED' },
+    data: { status: 'REJECTED' },
+  });
+
+  // Send polite "spots filled" email to each
+  const { sendEmail } = await import('../services/email.js');
+  const { baseTemplate, card, row, badge } = await import('../services/email.js');
+  
+  for (const reg of waitlisted) {
+    const subject = `Update on Your Registration - ${event.name} | HTP 2026`;
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;padding:0;background:#0a0714;font-family:ui-monospace,monospace;">
+      <div style="max-width:600px;margin:0 auto;padding:32px 16px;">
+        <div style="text-align:center;margin-bottom:24px;">
+          <h1 style="color:#9b7dff;font-size:18px;letter-spacing:4px;margin:0;">HACK THE PLANET</h1>
+          <p style="color:#8b7ab8;font-size:10px;margin:4px 0 0;">OWASP STUDENT CHAPTER · SATHYABAMA INSTITUTE</p>
+        </div>
+        <div style="border:1px solid #2e2350;padding:20px;margin-bottom:16px;background:rgba(18,12,36,0.9);">
+          <p style="color:#c6b8e8;font-size:13px;margin:0 0 12px;">Hi ${reg.user.profile?.fullName || 'Participant'},</p>
+          <p style="color:#c6b8e8;font-size:13px;margin:0 0 12px;">Thank you for your interest in <strong style="color:#f4f0ff;">${event.name}</strong>.</p>
+          <p style="color:#c6b8e8;font-size:13px;margin:0 0 12px;">Unfortunately, all available spots for this event have been filled. We were unable to accommodate your registration at this time.</p>
+          <p style="color:#c6b8e8;font-size:13px;margin:0 0 12px;">We appreciate your enthusiasm and encourage you to check out our other events.</p>
+          <p style="color:#8b7ab8;font-size:11px;margin:16px 0 0;">— Team Hack The Planet</p>
+        </div>
+      </div>
+    </body></html>`;
+    
+    sendEmail({ to: reg.user.email, subject, html, type: 'waitlist_closed', userId: reg.user.id, metadata: { eventName: event.name } }).catch(() => {});
+  }
+
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'close_waitlist', rejected: waitlisted.length }, req });
+
+  return ok(res, { rejected: waitlisted.length, eventName: event.name });
+}

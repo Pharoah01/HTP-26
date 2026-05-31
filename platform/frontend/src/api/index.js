@@ -106,6 +106,7 @@ export const rsvpApi = {
   sendReminders: (data) => api.post('/rsvp/reminders', data),
   extendDeadline: (data) => api.post('/rsvp/extend-deadline', data),
   togglePause: (data) => api.post('/rsvp/toggle-pause', data),
+  closeWaitlist: (data) => api.post('/rsvp/close-waitlist', data),
 };
 
 export const monitorApi = {

@@ -256,6 +256,23 @@ export default function AdminRsvp() {
               >
                 {actionLoading === 'pause' ? '...' : 'Pause/Resume Registration'}
               </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!confirm('This will reject all remaining waitlisted participants and notify them. Continue?')) return;
+                  setActionLoading('closeWaitlist');
+                  try {
+                    const r = await rsvpApi.closeWaitlist({ eventId: selectedEvent.id });
+                    success(`Waitlist closed — ${r.data.data.rejected} participants notified`);
+                    loadMetrics(selectedEvent.id);
+                  } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
+                  finally { setActionLoading(null); }
+                }}
+                disabled={!!actionLoading}
+                className="btn-danger text-xs px-4 py-2.5"
+              >
+                {actionLoading === 'closeWaitlist' ? '...' : 'Close Waitlist'}
+              </button>
             </div>
           </div>
           )}

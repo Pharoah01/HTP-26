@@ -79,4 +79,10 @@ router.post('/toggle-pause', authenticate, isSuperAdmin,
   ctrl.toggleRegistrationPause
 );
 
+// Admin: close waitlist (reject remaining waitlisted)
+router.post('/close-waitlist', authenticate, isSuperAdmin,
+  validate(z.object({ eventId: z.string().uuid() })),
+  ctrl.closeWaitlist
+);
+
 export default router;

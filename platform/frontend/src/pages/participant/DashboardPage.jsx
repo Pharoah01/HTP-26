@@ -20,7 +20,7 @@ const STATUS_LABEL = {
   PENDING: 'Pending',
   CANCELLED: 'Cancelled',
   WAITLISTED: 'Registered',
-  REJECTED: 'Rejected',
+  REJECTED: 'Not Selected',
   RSVP_PENDING: 'Action Required',
   RSVP_CONFIRMED: 'Confirmed',
   RSVP_DECLINED: 'Declined',

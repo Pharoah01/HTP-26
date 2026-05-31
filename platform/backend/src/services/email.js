@@ -33,7 +33,7 @@ async function buildTransport() {
     }
   }
 
-  // ── Mode 2: Generic SMTP fallback ─────────────────────────────────────────
+
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
     if (!_smtpTransport) {
@@ -182,13 +182,12 @@ export const templates = {
         ${teamName ? row('Team', teamName, '#9b7dff') : ''}
         <div style="margin-top:16px;">${badge('CONFIRMED')}</div>
       `)}
-      ${card('Your QR Ticket', `
-        <p style="margin:0 0 4px;font-size:13px;color:#c6b8e8;">Access your QR ticket from the dashboard. Present it at the event entrance for check-in.</p>
-        ${btn('Open Dashboard', `${frontendUrl}/dashboard`)}
-        ${note('Keep your QR ticket ready on event day. Do not share it with others. Each QR is unique to your registration.')}
+      ${card('What Happens Next', `
+        <p style="margin:0 0 4px;font-size:13px;color:#c6b8e8;">You will receive a final attendance confirmation closer to the event date. Once confirmed, your QR ticket will be generated.</p>
+        ${btn('View Dashboard', `${frontendUrl}/dashboard`)}
       `)}
       ${card('Important', `
-        <p style="margin:0;font-size:12px;color:#c6b8e8;line-height:1.7;">Carry your College/Institution ID card along with your QR ticket. Walk-in participation is not permitted without prior registration.</p>
+        <p style="margin:0;font-size:12px;color:#c6b8e8;line-height:1.7;">Carry your College/Institution ID card on event day. Walk-in participation is not permitted without prior registration.</p>
       `)}
     `);
     return { subject, html };
