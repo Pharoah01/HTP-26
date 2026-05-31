@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { rsvpApi, eventsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
+import { useAuthStore } from '../../store/authStore.js';
 import api from '../../api/client.js';
 
 export default function AdminRsvp() {
+  const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [events, setEvents] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [metrics, setMetrics] = useState(null);
@@ -120,9 +123,10 @@ export default function AdminRsvp() {
             </div>
           </div>
 
-          {/* Actions */}
+          {/* Actions — SUPER_ADMIN only */}
+          {isSuperAdmin && (
           <div className="card flex flex-col gap-3">
-            <p className="font-pixel text-xs text-purple-2">Actions</p>
+            <p className="font-pixel text-xs text-purple-2">Actions (SUPER_ADMIN)</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -157,6 +161,7 @@ export default function AdminRsvp() {
               </button>
             </div>
           </div>
+          )}
         </>
       )}
     </div>

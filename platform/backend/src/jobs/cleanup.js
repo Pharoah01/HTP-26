@@ -87,7 +87,7 @@ export function startCleanupJobs() {
   // Run immediately on startup, then on interval
   async function run() {
     try {
-      await Promise.all([cleanExpiredSessions(), expireQrTokens(), detectNoShows(), autoDeclineExpiredRsvp()]);
+      await Promise.all([cleanExpiredSessions(), expireQrTokens(), detectNoShows()]);
     } catch (err) {
       logger.error('Cleanup job failed', { error: err.message });
     }

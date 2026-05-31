@@ -9,6 +9,15 @@ const STATUS_BADGE = {
   REJECTED: 'badge-red',
   WAITLISTED: 'badge',
   CANCELLED: 'badge-red',
+  RSVP_PENDING: 'badge-yellow',
+  RSVP_CONFIRMED: 'badge-green',
+  RSVP_DECLINED: 'badge-red',
+  FINAL_PENDING: 'badge-yellow',
+  FINAL_CONFIRMED: 'badge-green',
+  FINAL_DECLINED: 'badge-red',
+  CHECKED_IN: 'badge-green',
+  ATTENDED: 'badge-green',
+  NO_SHOW: 'badge-red',
 };
 
 export default function EventRegistrations({ eventId, eventName }) {
@@ -16,7 +25,7 @@ export default function EventRegistrations({ eventId, eventName }) {
   const [regs, setRegs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [filter, setFilter] = useState('PENDING');
+  const [filter, setFilter] = useState('CONFIRMED');
   const [actionId, setActionId] = useState(null);
   const { success, error: toastError } = useToast();
 
@@ -76,13 +85,13 @@ export default function EventRegistrations({ eventId, eventName }) {
         <div className="mt-3 flex flex-col gap-3">
           {/* Filter tabs */}
           <div className="flex gap-1 flex-wrap">
-            {['PENDING', 'CONFIRMED', 'REJECTED', 'WAITLISTED', 'CANCELLED'].map((s) => (
+            {['CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'FINAL_CONFIRMED', 'FINAL_DECLINED', 'NO_SHOW', 'CANCELLED'].map((s) => (
               <button
                 key={s}
                 onClick={() => setFilter(s)}
                 className={`text-xs px-2 py-1 border rounded-sm transition-colors ${filter === s ? 'border-purple-2 text-purple-2' : 'border-border-accent text-muted hover:text-text'}`}
               >
-                {s}
+                {s.replace('_', ' ')}
               </button>
             ))}
           </div>
@@ -119,7 +128,7 @@ export default function EventRegistrations({ eventId, eventName }) {
                   )}
                   <p className="text-xs text-muted">{new Date(reg.registeredAt).toLocaleString()}</p>
 
-                  {/* Quick actions - available for all statuses to allow re-confirmation */}
+                  {/* Quick actions */}
                   <div className="flex gap-2 flex-wrap">
                     {reg.status !== 'CONFIRMED' && (
                       <button
@@ -130,22 +139,31 @@ export default function EventRegistrations({ eventId, eventName }) {
                         Confirm
                       </button>
                     )}
-                    {reg.status !== 'REJECTED' && (
-                      <button
-                        onClick={() => handleAction(reg.id, 'REJECTED')}
-                        disabled={actionId === reg.id}
-                        className="text-xs border border-red-700 text-red-400 px-3 py-1.5 rounded-sm hover:bg-red-900/20 transition-colors"
-                      >
-                        Reject
-                      </button>
-                    )}
-                    {reg.status !== 'WAITLISTED' && (
+                    {reg.status !== 'WAITLISTED' && reg.status !== 'CANCELLED' && (
                       <button
                         onClick={() => handleAction(reg.id, 'WAITLISTED')}
                         disabled={actionId === reg.id}
                         className="text-xs border border-border-accent text-muted px-3 py-1.5 rounded-sm hover:text-text transition-colors"
                       >
                         Waitlist
+                      </button>
+                    )}
+                    {reg.status !== 'FINAL_CONFIRMED' && (
+                      <button
+                        onClick={() => handleAction(reg.id, 'FINAL_CONFIRMED')}
+                        disabled={actionId === reg.id}
+                        className="text-xs border border-purple text-purple-2 px-3 py-1.5 rounded-sm hover:bg-purple/10 transition-colors"
+                      >
+                        Final Confirm
+                      </button>
+                    )}
+                    {reg.status !== 'CANCELLED' && (
+                      <button
+                        onClick={() => handleAction(reg.id, 'CANCELLED')}
+                        disabled={actionId === reg.id}
+                        className="text-xs border border-red-700 text-red-400 px-3 py-1.5 rounded-sm hover:bg-red-900/20 transition-colors"
+                      >
+                        Cancel
                       </button>
                     )}
                   </div>
