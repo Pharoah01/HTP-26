@@ -60,6 +60,14 @@ export async function respondRsvp(req, res) {
 
   await prisma.registration.update({ where: { id: reg.id }, data: updateData });
 
+  // For team events: apply the same response to all team members
+  if (reg.teamId) {
+    await prisma.registration.updateMany({
+      where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id } },
+      data: updateData,
+    });
+  }
+
   // Log RSVP response
   await prisma.rsvpLog.create({
     data: {
@@ -105,7 +113,10 @@ export async function triggerRsvpRound(req, res) {
 
   const registrations = await prisma.registration.findMany({
     where: { eventId, status: targetStatus },
-    include: { user: { select: { id: true, email: true, profile: { select: { fullName: true } } } } },
+    include: {
+      user: { select: { id: true, email: true, profile: { select: { fullName: true } } } },
+      team: { select: { id: true, leaderId: true } },
+    },
   });
 
   // Batch update status
@@ -120,9 +131,15 @@ export async function triggerRsvpRound(req, res) {
     : { rsvpRound2At: new Date() };
   await prisma.event.update({ where: { id: eventId }, data: eventUpdate });
 
-  // Send RSVP emails (async, don't block response)
+  // Send RSVP emails — for team events, only email team leaders
   const { sendRsvpRequest } = await import('../services/email.js');
+  const emailedUserIds = new Set();
   for (const reg of registrations) {
+    // For team events: only email the team leader (they respond for the whole team)
+    if (reg.team && reg.team.leaderId !== reg.user.id) continue;
+    if (emailedUserIds.has(reg.user.id)) continue;
+    emailedUserIds.add(reg.user.id);
+
     sendRsvpRequest(reg.user.email, {
       name: reg.user.profile?.fullName || 'Participant',
       eventName: event.name,

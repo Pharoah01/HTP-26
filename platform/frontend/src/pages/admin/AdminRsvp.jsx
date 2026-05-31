@@ -38,10 +38,27 @@ export default function AdminRsvp() {
     setActionLoading(`round${round}`);
     try {
       const r = await rsvpApi.trigger({ eventId: selectedEvent.id, round });
-      success(`RSVP Round ${round} triggered — ${r.data.data.triggered} participants notified`);
+      success(`Round ${round} triggered — ${r.data.data.triggered} participants notified`);
       loadMetrics(selectedEvent.id);
     } catch (e) {
-      toastError(e.response?.data?.error?.message || 'Failed to trigger RSVP');
+      toastError(e.response?.data?.error?.message || 'Failed to trigger');
+    } finally { setActionLoading(null); }
+  }
+
+  async function triggerAllEvents(round) {
+    setActionLoading(`all_round${round}`);
+    let totalTriggered = 0;
+    try {
+      for (const ev of events) {
+        try {
+          const r = await rsvpApi.trigger({ eventId: ev.id, round });
+          totalTriggered += r.data.data.triggered;
+        } catch { /* skip events that fail (e.g., no confirmed registrations) */ }
+      }
+      success(`Round ${round} triggered for all events — ${totalTriggered} total participants notified`);
+      if (selectedEvent) loadMetrics(selectedEvent.id);
+    } catch (e) {
+      toastError('Failed to trigger for all events');
     } finally { setActionLoading(null); }
   }
 
@@ -127,6 +144,7 @@ export default function AdminRsvp() {
           {isSuperAdmin && (
           <div className="card flex flex-col gap-3">
             <p className="font-pixel text-xs text-purple-2">Actions (SUPER_ADMIN)</p>
+            <p className="text-xs text-muted">Per Event (selected: {selectedEvent?.name})</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -134,7 +152,7 @@ export default function AdminRsvp() {
                 disabled={!!actionLoading}
                 className="btn-primary text-xs px-4 py-2.5"
               >
-                {actionLoading === 'round1' ? '...' : 'Trigger RSVP Round 1'}
+                {actionLoading === 'round1' ? '...' : 'Round 1 — This Event'}
               </button>
               <button
                 type="button"
@@ -142,7 +160,7 @@ export default function AdminRsvp() {
                 disabled={!!actionLoading}
                 className="btn-primary text-xs px-4 py-2.5"
               >
-                {actionLoading === 'round2' ? '...' : 'Trigger RSVP Round 2'}
+                {actionLoading === 'round2' ? '...' : 'Round 2 — This Event'}
               </button>
               <button
                 type="button"
@@ -158,6 +176,25 @@ export default function AdminRsvp() {
                 className="btn-secondary text-xs px-4 py-2.5"
               >
                 Export CSV
+              </button>
+            </div>
+            <p className="text-xs text-muted mt-2">All Events (triggers for every event at once)</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => triggerAllEvents(1)}
+                disabled={!!actionLoading}
+                className="btn-primary text-xs px-4 py-2.5"
+              >
+                {actionLoading === 'all_round1' ? '...' : 'Round 1 — All Events'}
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerAllEvents(2)}
+                disabled={!!actionLoading}
+                className="btn-primary text-xs px-4 py-2.5"
+              >
+                {actionLoading === 'all_round2' ? '...' : 'Round 2 — All Events'}
               </button>
             </div>
           </div>

@@ -158,8 +158,8 @@ export default function DashboardPage() {
                 {r.attendance && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
               </div>
               {/* Action buttons — full width on mobile */}
-              {/* Attendance Confirmation */}
-              {['RSVP_PENDING', 'FINAL_PENDING'].includes(r.status) && (
+              {/* Attendance Confirmation — for team events, only leader responds */}
+              {['RSVP_PENDING', 'FINAL_PENDING'].includes(r.status) && isLeaderForReg(r) && (
                 <div className="border border-yellow-800 bg-[rgba(60,50,0,0.15)] p-3 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">
@@ -202,13 +202,28 @@ export default function DashboardPage() {
                   </div>
                 </div>
               )}
-              {/* QR + actions for confirmed registrations */}
-              {['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'].includes(r.status) && (
+              {/* QR + actions — QR only after FINAL_CONFIRMED */}
+              {['FINAL_CONFIRMED'].includes(r.status) && (
                 <div className="flex flex-col gap-2">
                   <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
                     QR Ticket
                   </Link>
                   {/* Venue directions — only for confirmed */}
+                  {r.event.mapsUrl && (
+                    <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors">
+                      Open Directions
+                    </a>
+                  )}
+                  {!r.attendance && isLeaderForReg(r) && (
+                    <button type="button" onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              )}
+              {/* Actions for confirmed but not yet final (no QR) */}
+              {['CONFIRMED', 'RSVP_CONFIRMED'].includes(r.status) && (
+                <div className="flex flex-col gap-2">
                   {r.event.mapsUrl && (
                     <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors">
                       Open Directions
