@@ -33,8 +33,8 @@ router.get('/eligibility/:eventId', authenticate, isAdmin, validateUuidParams('e
 // Admin: upload consent template
 router.post('/template/upload', authenticate, isSuperAdmin, upload.single('file'), ctrl.uploadTemplate);
 
-// Public: download consent template
-router.get('/template/:eventId', authenticate, ctrl.downloadTemplate);
+// Public: download consent template (no auth required — needed before registration)
+router.get('/template/:eventId', ctrl.downloadTemplate);
 
 // Admin: download submitted consent file
 router.get('/consent/download/:id', authenticate, isAdmin, validateUuidParams('id'), ctrl.downloadConsent);
