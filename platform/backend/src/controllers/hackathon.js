@@ -40,9 +40,12 @@ export async function uploadConsent(req, res) {
   if (req.file.size > MAX_FILE_SIZE) return badRequest(res, 'File too large (max 20MB)');
   if (req.file.mimetype !== 'application/pdf') return badRequest(res, 'Only PDF files allowed');
 
-  // Save file
+  // Save file with descriptive name: TeamName-LeaderHTPID-consent-timestamp.pdf
   await mkdir(CONSENT_DIR, { recursive: true });
-  const fileName = `${team.name.replace(/[^a-zA-Z0-9]/g, '-')}-consent-${randomUUID().slice(0, 8)}.pdf`;
+  const timestamp = new Date().toISOString().slice(0, 10);
+  const safeTeamName = team.name.replace(/[^a-zA-Z0-9]/g, '-').slice(0, 30);
+  const leaderHtpId = req.user.htpId || 'unknown';
+  const fileName = `${safeTeamName}-${leaderHtpId}-consent-${timestamp}.pdf`;
   const filePath = join(CONSENT_DIR, fileName);
   await writeFile(filePath, req.file.buffer);
 

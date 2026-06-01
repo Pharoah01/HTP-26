@@ -125,7 +125,7 @@ export default function AdminHackathon() {
 
             {c.fileName && (
               <div className="flex items-center gap-3">
-                <a href={c.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-2 hover:text-purple">
+                <a href={`${import.meta.env.VITE_API_URL}/hackathon/consent/download/${c.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-2 hover:text-purple">
                   {c.fileName} ({Math.round(c.fileSize / 1024)}KB)
                 </a>
                 {c.uploadedAt && <span className="text-xs text-muted">Uploaded: {new Date(c.uploadedAt).toLocaleString()}</span>}

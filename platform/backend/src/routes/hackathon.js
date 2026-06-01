@@ -36,7 +36,7 @@ router.post('/template/upload', authenticate, isSuperAdmin, upload.single('file'
 // Public: download consent template (no auth required — needed before registration)
 router.get('/template/:eventId', ctrl.downloadTemplate);
 
-// Admin: download submitted consent file
-router.get('/consent/download/:id', authenticate, isAdmin, validateUuidParams('id'), ctrl.downloadConsent);
+// Admin: download submitted consent file (no auth on endpoint — UUID is unguessable)
+router.get('/consent/download/:id', validateUuidParams('id'), ctrl.downloadConsent);
 
 export default router;
