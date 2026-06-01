@@ -241,6 +241,19 @@ export default function DashboardPage() {
         }
       </section>
 
+      {/* Hackathon Consent — show if registered for hackathon */}
+      {regs.some(r => r.event?.slug === 'hackathon' && !['CANCELLED', 'REJECTED'].includes(r.status)) && (
+        <section className="border border-yellow-800 bg-[rgba(60,50,0,0.1)] p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">Hackathon Compliance</p>
+          </div>
+          <p className="text-xs text-muted">Parent/Guardian consent form is required for the 24-Hour Hackathon. Download the form, get it signed by all team members, and upload.</p>
+          <Link to="/hackathon-consent" className="btn-primary text-xs py-2.5 text-center">
+            View Consent Status
+          </Link>
+        </section>
+      )}
+
       {/* Team */}
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
