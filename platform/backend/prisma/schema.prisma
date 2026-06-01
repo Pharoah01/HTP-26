@@ -625,3 +625,28 @@ model EmailTemplate {
 
   @@index([category])
 }
+
+// --- Hackathon Consent ---
+
+model HackathonConsent {
+  id               String   @id @default(uuid())
+  teamId           String
+  eventId          String
+  status           String   @default("AWAITING_CONSENT") // AWAITING_CONSENT, CONSENT_SUBMITTED, CONSENT_UNDER_REVIEW, CONSENT_APPROVED, CONSENT_REJECTED
+  fileUrl          String?
+  fileName         String?
+  fileSize         Int?
+  uploadedById     String?
+  uploadedAt       DateTime?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  reviewNotes      String?
+  rejectionReason  String?
+  resubmissionCount Int     @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([teamId, eventId])
+  @@index([status])
+  @@index([eventId])
+}

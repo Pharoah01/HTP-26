@@ -32,6 +32,7 @@ import healthRoutes from './routes/health.js';
 import sponsorRoutes from './routes/sponsors.js';
 import rsvpRoutes from './routes/rsvp.js';
 import campaignRoutes from './routes/campaigns.js';
+import hackathonRoutes from './routes/hackathon.js';
 
 const app = express();
 
@@ -162,11 +163,9 @@ app.use('/api/v1/monitor', monitorRoutes);
 app.use('/api/v1/sponsors', sponsorRoutes);
 app.use('/api/v1/rsvp', rsvpRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);
+app.use('/api/v1/hackathon', hackathonRoutes);
 
-// ─── Static Frontend (single-tunnel mode) ────────────────────────────────────
-// Set SERVE_FRONTEND=true in .env to serve the Vite build from Express.
-// Then one Cloudflare tunnel covers both frontend and backend.
-// Build first: cd platform/frontend && npm run build
+
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { existsSync } from 'fs';
