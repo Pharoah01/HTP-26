@@ -29,7 +29,7 @@ export default function HackathonConsentPage() {
       // Find hackathon team
       const teamsRes = await api.get('/teams/me');
       const teams = teamsRes.data.data.teams || [];
-      const hackathonTeam = teams.find(t => t.event?.slug === 'hackathon');
+      const hackathonTeam = teams.find(t => t.event?.day === 'DAY5' || t.event?.name?.toLowerCase().includes('hackathon'));
       if (!hackathonTeam) { setLoading(false); return; }
       setTeam(hackathonTeam);
 
@@ -134,11 +134,11 @@ export default function HackathonConsentPage() {
           </div>
         )}
 
-        {/* Upload Section — Leader Only */}
-        {isLeader && ['AWAITING_CONSENT', 'CONSENT_REJECTED'].includes(consent?.status || 'AWAITING_CONSENT') && (
+        {/* Upload Section — Leader Only, only during RSVP phase */}
+        {isLeader && ['RSVP_PENDING', 'FINAL_PENDING', 'AWAITING_CONSENT', 'CONSENT_REJECTED'].includes(consent?.status || 'AWAITING_CONSENT') && (
           <div className="border border-purple/30 p-4 flex flex-col gap-3">
             <p className="text-xs text-text">Upload Signed Consent Form</p>
-            <p className="text-xs text-muted">Single PDF containing consent forms for all 4 team members.</p>
+            <p className="text-xs text-muted">Single PDF containing consent forms for all 4 team members. Upload when you are ready to confirm your RSVP.</p>
             <label className="btn-primary text-xs px-4 py-2.5 text-center cursor-pointer">
               {uploading ? 'Uploading...' : 'Select PDF File'}
               <input type="file" accept=".pdf" onChange={handleUpload} className="hidden" disabled={uploading} />

@@ -519,6 +519,20 @@ export default function EventDetailPage() {
             </div>
           )}
 
+          {/* Hackathon consent notice - show download link on event page */}
+          {event?.consentRequired && (
+            <div className="border border-yellow-800 bg-[rgba(60,50,0,0.1)] p-3 flex flex-col gap-2">
+              <p className="font-pixel text-xs text-yellow-400">Consent Form Required</p>
+              <p className="text-xs text-muted">This event requires a signed Parent/Guardian consent form from all team members. Download the form now and get it signed before RSVP.</p>
+              {event.consentTemplateUrl && (
+                <a href={`${import.meta.env.VITE_API_URL}/hackathon/template/${event.id}`}
+                  className="btn-secondary text-xs px-3 py-2 text-center w-fit">
+                  Download Consent Form
+                </a>
+              )}
+            </div>
+          )}
+
           {/* Register button */}
           {error && !registered && <p className="text-red-400 text-xs">{error}</p>}
 

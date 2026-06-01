@@ -160,6 +160,16 @@ export async function cancel(req, res) {
     await promoteFromWaitlist(reg.eventId, reg.event.capacity);
   } catch { /* promotion failure must never break the cancel response */ }
 
+  // Unlock team so leader can modify roster and re-register
+  if (reg.teamId) {
+    await prisma.team.update({ where: { id: reg.teamId }, data: { isLocked: false } }).catch(() => {});
+    // Cancel all team members' registrations for this event
+    await prisma.registration.updateMany({
+      where: { teamId: reg.teamId, eventId: reg.eventId, status: { notIn: ['CANCELLED', 'REJECTED'] }, id: { not: reg.id } },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+    }).catch(() => {});
+  }
+
   return ok(res, {}, 'Registration cancelled');
 }
 

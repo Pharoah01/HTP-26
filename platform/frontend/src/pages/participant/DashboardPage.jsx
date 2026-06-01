@@ -155,7 +155,7 @@ export default function DashboardPage() {
               {/* Status + actions row */}
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={`${STATUS_BADGE[r.status] || 'badge'} text-xs`}>{STATUS_LABEL[r.status] || r.status}</span>
-                {r.attendance && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
+                {r.attendance && r.attendance.status !== 'ABSENT' && <span className={`${ATTEND_BADGE[r.attendance.status] || 'badge'} text-xs`}>{r.attendance.status}</span>}
               </div>
               {/* Action buttons — full width on mobile */}
               {/* Attendance Confirmation — for team events, only leader responds */}
@@ -241,13 +241,13 @@ export default function DashboardPage() {
         }
       </section>
 
-      {/* Hackathon Consent — show if registered for hackathon */}
-      {regs.some(r => r.event?.slug === 'hackathon' && !['CANCELLED', 'REJECTED'].includes(r.status)) && (
+      {/* Hackathon Consent — show immediately after registration */}
+      {regs.some(r => (r.event?.slug === 'hackathon' || r.event?.day === 'DAY5') && !['CANCELLED', 'REJECTED'].includes(r.status)) && (
         <section className="border border-yellow-800 bg-[rgba(60,50,0,0.1)] p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">Hackathon Compliance</p>
           </div>
-          <p className="text-xs text-muted">Parent/Guardian consent form is required for the 24-Hour Hackathon. Download the form, get it signed by all team members, and upload.</p>
+          <p className="text-xs text-muted">Parent/Guardian consent form is required for the 24-Hour Hackathon. Download the form now, get it signed by all team members. You will need to upload it during RSVP confirmation.</p>
           <Link to="/hackathon-consent" className="btn-primary text-xs py-2.5 text-center">
             View Consent Status
           </Link>
