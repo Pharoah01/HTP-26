@@ -473,6 +473,24 @@ async function _handleIndividualQrScan({ qrRecord, event, req, res, deskLabel })
     });
   }
 
+  // ── Hackathon consent check ─────────────────────────────────────────────────
+  // If event requires consent, verify it's approved before allowing check-in
+  const eventFull = await prisma.event.findUnique({ where: { id: eventId }, select: { consentRequired: true } });
+  if (eventFull?.consentRequired && registration.teamId) {
+    const { checkEligibility } = await import('./hackathon.js');
+    const eligibility = await checkEligibility(registration.teamId, eventId);
+    if (!eligibility.eligible) {
+      return ok(res, {
+        state: 'BLOCKED',
+        qrType: 'individual',
+        htpId: user.htpId,
+        fullName: user?.profile?.fullName,
+        reason: eligibility.reason,
+        message: 'Hackathon participation blocked — consent not approved',
+      });
+    }
+  }
+
   // ── Scan verified — update QR record only, do NOT mark attendance ────────
   // Attendance is marked explicitly by OPS via the "Mark Present" button.
   // The scan only verifies identity and registration status.

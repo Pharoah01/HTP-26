@@ -8,6 +8,7 @@ import { join } from 'path';
 import { randomUUID } from 'crypto';
 
 const CONSENT_DIR = join(process.cwd(), 'uploads', 'consent');
+const TEMPLATE_DIR = join(process.cwd(), 'uploads', 'consent-templates');
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
 // ─── Get consent status for a team ───────────────────────────────────────────
@@ -235,4 +236,43 @@ export async function checkEligibility(teamId, eventId) {
   }
 
   return { eligible: true };
+}
+
+// ─── Admin: Upload consent template ──────────────────────────────────────────
+export async function uploadTemplate(req, res) {
+  const { eventId } = req.body;
+  if (!req.file) return badRequest(res, 'PDF file required');
+  if (req.file.mimetype !== 'application/pdf') return badRequest(res, 'Only PDF files allowed');
+
+  await mkdir(TEMPLATE_DIR, { recursive: true });
+  const fileName = `consent-template-${eventId.slice(0, 8)}.pdf`;
+  const filePath = join(TEMPLATE_DIR, fileName);
+  await writeFile(filePath, req.file.buffer);
+
+  const templateUrl = `/uploads/consent-templates/${fileName}`;
+  await prisma.event.update({ where: { id: eventId }, data: { consentTemplateUrl: templateUrl, consentRequired: true } });
+
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'upload_consent_template', fileName }, req });
+
+  return ok(res, { templateUrl });
+}
+
+// ─── Public: Download consent template ───────────────────────────────────────
+export async function downloadTemplate(req, res) {
+  const { eventId } = req.params;
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { consentTemplateUrl: true, name: true } });
+  if (!event?.consentTemplateUrl) return notFound(res, 'No consent template available');
+
+  const filePath = join(process.cwd(), event.consentTemplateUrl);
+  res.download(filePath, `${event.name.replace(/\s+/g, '-')}-Consent-Form.pdf`);
+}
+
+// ─── Serve uploaded consent files (admin only) ───────────────────────────────
+export async function downloadConsent(req, res) {
+  const { id } = req.params;
+  const consent = await prisma.hackathonConsent.findUnique({ where: { id } });
+  if (!consent?.fileUrl) return notFound(res, 'File not found');
+
+  const filePath = join(process.cwd(), consent.fileUrl);
+  res.download(filePath, consent.fileName || 'consent.pdf');
 }

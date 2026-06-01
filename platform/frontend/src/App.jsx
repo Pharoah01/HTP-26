@@ -22,6 +22,7 @@ const DashboardPage = lazy(() => import('./pages/participant/DashboardPage.jsx')
 const MyQrPage = lazy(() => import('./pages/participant/MyQrPage.jsx'));
 const CertificatesPage = lazy(() => import('./pages/participant/CertificatesPage.jsx'));
 const TeamsPage = lazy(() => import('./pages/participant/TeamsPage.jsx'));
+const HackathonConsentPage = lazy(() => import('./pages/participant/HackathonConsentPage.jsx'));
 const ProfileEditPage = lazy(() => import('./pages/participant/ProfileEditPage.jsx'));
 const RulesRegulationsPage = lazy(() => import('./pages/participant/RulesRegulationsPage.jsx'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'));
@@ -93,6 +94,9 @@ export default function App() {
         } />
         <Route path="/certificates" element={
           <ProtectedRoute><CertificatesPage /></ProtectedRoute>
+        } />
+        <Route path="/hackathon-consent" element={
+          <ProtectedRoute><HackathonConsentPage /></ProtectedRoute>
         } />
         <Route path="/teams" element={
           <ProtectedRoute><TeamsPage /></ProtectedRoute>

@@ -30,4 +30,13 @@ router.patch('/consent/:id/review', authenticate, isSuperAdmin, validateUuidPara
 // Admin: eligibility dashboard
 router.get('/eligibility/:eventId', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.eligibilityDashboard);
 
+// Admin: upload consent template
+router.post('/template/upload', authenticate, isSuperAdmin, upload.single('file'), ctrl.uploadTemplate);
+
+// Public: download consent template
+router.get('/template/:eventId', authenticate, ctrl.downloadTemplate);
+
+// Admin: download submitted consent file
+router.get('/consent/download/:id', authenticate, isAdmin, validateUuidParams('id'), ctrl.downloadConsent);
+
 export default router;
