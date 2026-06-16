@@ -51,7 +51,7 @@ export async function register(req, res) {
   // Assign CONFIRMED if under capacity, WAITLISTED if over
   const registration = await prisma.$transaction(async (tx) => {
     const confirmedCount = await tx.registration.count({
-      where: { eventId, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'FINAL_PENDING', 'FINAL_CONFIRMED'] } },
+      where: { eventId, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
     });
 
     const underCapacity = confirmedCount < event.capacity;
@@ -255,7 +255,7 @@ export async function capacityInfo(req, res) {
 
   const [confirmed, waitlisted, totalRegistered] = await Promise.all([
     prisma.registration.count({
-      where: { eventId: event.id, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'FINAL_PENDING', 'FINAL_CONFIRMED'] } },
+      where: { eventId: event.id, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
     }),
     prisma.registration.count({
       where: { eventId: event.id, status: 'WAITLISTED' },

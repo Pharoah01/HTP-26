@@ -120,7 +120,7 @@ export async function update(req, res) {
   if (venueChanged) {
     // Notify all confirmed participants about venue change (fire-and-forget)
     prisma.registration.findMany({
-      where: { eventId: event.id, status: { in: ['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'] } },
+      where: { eventId: event.id, status: { in: ['CONFIRMED', 'RSVP_CONFIRMED'] } },
       select: { userId: true },
     }).then(async (regs) => {
       const { notifyParticipant } = await import('../services/notifications.js');

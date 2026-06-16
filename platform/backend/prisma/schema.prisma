@@ -234,10 +234,8 @@ model Event {
   isOpen       Boolean     @default(false)
   isLocked     Boolean     @default(false) // locks attendance
   registrationPaused Boolean @default(false)
-  rsvpRound1At DateTime?  // When RSVP Round 1 emails go out
-  rsvpRound2At DateTime?  // When RSVP Round 2 emails go out
-  rsvpDeadline1 DateTime? // Deadline to respond to Round 1
-  rsvpDeadline2 DateTime? // Deadline to respond to Round 2
+  rsvpTriggeredAt DateTime? // When RSVP was triggered
+  rsvpDeadline   DateTime? // Deadline to respond to RSVP
   posterUrl    String?
   bannerUrl    String?
   rules        Json?       // structured rules array
@@ -274,10 +272,8 @@ model Registration {
   notes        String?
 
   // RSVP tracking
-  rsvp1Response String?           // "confirmed" | "declined"
-  rsvp1At       DateTime?
-  rsvp2Response String?           // "confirmed" | "declined"
-  rsvp2At       DateTime?
+  rsvpResponse String?           // "confirmed" | "declined" | "expired"
+  rsvpAt       DateTime?
   promotedFromWaitlistAt DateTime?
   waitlistPosition Int?
 

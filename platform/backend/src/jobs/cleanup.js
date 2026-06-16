@@ -20,7 +20,7 @@ async function expireQrTokens() {
 }
 
 // Edge Case 20: No-Show Tracking
-// After an event is locked, mark FINAL_CONFIRMED participants who didn't check in as NO_SHOW
+// After an event is locked, mark RSVP_CONFIRMED participants who didn't check in as NO_SHOW
 async function detectNoShows() {
   const lockedEvents = await prisma.event.findMany({
     where: { isLocked: true },
@@ -31,7 +31,7 @@ async function detectNoShows() {
     const { count } = await prisma.registration.updateMany({
       where: {
         eventId: event.id,
-        status: { in: ['FINAL_CONFIRMED', 'RSVP_CONFIRMED', 'CONFIRMED'] },
+        status: { in: ['RSVP_CONFIRMED', 'CONFIRMED'] },
         attendance: { is: null },
       },
       data: { status: 'NO_SHOW' },
@@ -41,42 +41,24 @@ async function detectNoShows() {
 }
 
 // Edge Case 14: RSVP Non-Response Handling
-// Auto-decline participants who didn't respond by the deadline
-async function autoDeclineExpiredRsvp() {
+// Auto-expire participants who didn't respond by the deadline
+async function autoExpireRsvp() {
   const now = new Date();
 
-  // Round 1: deadline passed, still RSVP_PENDING → auto-decline
-  const round1Events = await prisma.event.findMany({
-    where: { rsvpDeadline1: { lt: now }, rsvpRound1At: { not: null } },
+  // Deadline passed, still RSVP_PENDING → RSVP_EXPIRED
+  const events = await prisma.event.findMany({
+    where: { rsvpDeadline: { lt: now }, rsvpTriggeredAt: { not: null } },
     select: { id: true, name: true },
   });
 
-  for (const event of round1Events) {
+  for (const event of events) {
     const { count } = await prisma.registration.updateMany({
       where: { eventId: event.id, status: 'RSVP_PENDING' },
-      data: { status: 'RSVP_DECLINED', rsvp1Response: 'auto_declined', rsvp1At: now },
+      data: { status: 'RSVP_EXPIRED', rsvpResponse: 'expired', rsvpAt: now },
     });
     if (count > 0) {
-      logger.info(`RSVP auto-decline: ${count} non-responsive participants for ${event.name} (Round 1)`);
+      logger.info(`RSVP expired: ${count} non-responsive participants for ${event.name}`);
       // Promote from waitlist
-      const { promoteFromWaitlist } = await import('../controllers/rsvp.js');
-      promoteFromWaitlist(event.id).catch(() => {});
-    }
-  }
-
-  // Round 2: deadline passed, still FINAL_PENDING → auto-decline
-  const round2Events = await prisma.event.findMany({
-    where: { rsvpDeadline2: { lt: now }, rsvpRound2At: { not: null } },
-    select: { id: true, name: true },
-  });
-
-  for (const event of round2Events) {
-    const { count } = await prisma.registration.updateMany({
-      where: { eventId: event.id, status: 'FINAL_PENDING' },
-      data: { status: 'FINAL_DECLINED', rsvp2Response: 'auto_declined', rsvp2At: now },
-    });
-    if (count > 0) {
-      logger.info(`RSVP auto-decline: ${count} non-responsive participants for ${event.name} (Round 2)`);
       const { promoteFromWaitlist } = await import('../controllers/rsvp.js');
       promoteFromWaitlist(event.id).catch(() => {});
     }
@@ -87,7 +69,7 @@ export function startCleanupJobs() {
   // Run immediately on startup, then on interval
   async function run() {
     try {
-      await Promise.all([cleanExpiredSessions(), expireQrTokens(), detectNoShows()]);
+      await Promise.all([cleanExpiredSessions(), expireQrTokens(), detectNoShows(), autoExpireRsvp()]);
     } catch (err) {
       logger.error('Cleanup job failed', { error: err.message });
     }

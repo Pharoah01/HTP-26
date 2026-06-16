@@ -201,9 +201,9 @@ export async function eligibilityDashboard(req, res) {
   for (const team of teams) {
     const statuses = teamRegMap[team.id] || [];
     const consent = consentMap[team.id];
-    const isConfirmed = statuses.some(s => ['CONFIRMED', 'RSVP_CONFIRMED', 'FINAL_CONFIRMED'].includes(s));
+    const isConfirmed = statuses.some(s => ['CONFIRMED', 'RSVP_CONFIRMED'].includes(s));
     const isWaitlisted = statuses.every(s => s === 'WAITLISTED');
-    const isRsvpConfirmed = statuses.some(s => ['RSVP_CONFIRMED', 'FINAL_CONFIRMED'].includes(s));
+    const isRsvpConfirmed = statuses.some(s => ['RSVP_CONFIRMED'].includes(s));
     const isConsentApproved = consent?.status === 'CONSENT_APPROVED';
     const isConsentPending = consent?.status === 'CONSENT_SUBMITTED' || consent?.status === 'CONSENT_UNDER_REVIEW';
 

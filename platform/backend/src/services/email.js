@@ -220,24 +220,23 @@ export const templates = {
     return { subject, html };
   },
 
-  // 3. Waitlist promoted (slot became available)
+  // 3. Waitlist promoted (slot became available — RSVP required)
   waitlistPromoted({ name, eventName, frontendUrl }) {
-    const subject = `Registration Confirmed - ${eventName} | HTP 2026`;
+    const subject = `Slot Available - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      ${card('Registration Confirmed', `
-        <p style="margin:0 0 12px;font-size:14px;color:#c6b8e8;">Good news.</p>
-        <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">A slot has become available for:</p>
+      ${card('Slot Available', `
+        <p style="margin:0 0 12px;font-size:14px;color:#22c55e;font-weight:600;">Good news!</p>
+        <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">A slot has become available for the event you registered for:</p>
         <p style="margin:0 0 16px;font-size:15px;font-weight:600;color:#f4f0ff;">${eventName}</p>
-        <p style="margin:0 0 16px;font-size:13px;color:#c6b8e8;">Your registration has now been confirmed.</p>
-        <p style="margin:0 0 16px;font-size:13px;color:#c6b8e8;">Please visit your dashboard and complete any pending RSVP requirements to secure your participation.</p>
-        ${btn('Open Dashboard', `${frontendUrl}/dashboard`)}
+        <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">We would like you to confirm your RSVP so we can secure your seat.</p>
+        <p style="margin:0 0 16px;font-size:13px;color:#c6b8e8;">If you are no longer able to attend, please decline so other participants get a chance.</p>
+        ${btn('Confirm or Decline', `${frontendUrl}/dashboard`)}
       `)}
-      ${card('Important Information', `
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• RSVP confirmation is mandatory for participation.</p>
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Review your dashboard for important updates and deadlines.</p>
-        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• Venue updates and event instructions will be shared through the platform.</p>
+      ${card('Important', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Please respond as soon as possible.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Your spot will be released if you do not respond before the deadline.</p>
+        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• Check your dashboard for the RSVP deadline.</p>
       `)}
-      ${note('Need help? Contact us at owasp@sist.sathyabama.ac.in')}
       <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };
@@ -468,28 +467,16 @@ export async function sendWelcome(to, data, userId) {
 export async function sendRsvpRequest(to, data, userId) {
   const deadlineStr = data.deadline ? new Date(data.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   
-  const isRound1 = data.round === 1;
-  const subject = isRound1
-    ? `Confirm Your Registration - ${data.eventName} | HTP 2026`
-    : `Final Confirmation Required - ${data.eventName} | HTP 2026`;
+  const subject = `RSVP Required - ${data.eventName} | HTP 2026`;
   
-  const heading = isRound1 ? 'Registration Confirmation' : 'Final Attendance Confirmation';
-  const body = isRound1
-    ? `You are registered for <strong>${data.eventName}</strong>. Please confirm that you are still planning to attend.`
-    : `This is your final attendance confirmation for <strong>${data.eventName}</strong>. Please confirm to secure your spot.`;
-  const footer = isRound1
-    ? `If your plans have changed, please decline so we can accommodate other participants.`
-    : `This is your last opportunity to confirm. If you do not respond, your spot may be released.`;
-  const btnLabel = isRound1 ? 'Confirm Registration' : 'Confirm Final Attendance';
-
   const html = baseTemplate(`
-    <h2 style="color:#9b7dff;font-size:14px;margin:0 0 12px;">${heading}</h2>
+    <h2 style="color:#9b7dff;font-size:14px;margin:0 0 12px;">Confirm Your Attendance</h2>
     <p style="margin:0 0 8px;">Hi ${data.name},</p>
-    <p style="margin:0 0 16px;">${body}</p>
+    <p style="margin:0 0 16px;">Please confirm your attendance for <strong>${data.eventName}</strong>.</p>
     ${deadlineStr ? `<p style="margin:0 0 8px;color:#c6b8e8;">Please respond by: <strong>${deadlineStr}</strong></p>` : ''}
-    <p style="margin:0 0 16px;color:#c6b8e8;">Log in to your dashboard to confirm or update your attendance status.</p>
-    <a href="${process.env.FRONTEND_URL}/dashboard" style="display:inline-block;background:#6f35ff;color:#fff;padding:12px 24px;text-decoration:none;font-weight:bold;margin:8px 0;">${btnLabel}</a>
-    <p style="margin:16px 0 0;color:#c6b8e8;font-size:11px;">${footer}</p>
+    <p style="margin:0 0 16px;color:#c6b8e8;">Log in to your dashboard to confirm or decline.</p>
+    <a href="${process.env.FRONTEND_URL}/dashboard" style="display:inline-block;background:#6f35ff;color:#fff;padding:12px 24px;text-decoration:none;font-weight:bold;margin:8px 0;">Confirm Attendance</a>
+    <p style="margin:16px 0 0;color:#c6b8e8;font-size:11px;">If your plans have changed, please decline so we can accommodate other participants.</p>
   `);
-  return sendEmail({ to, subject, html, type: 'rsvp_request', userId, metadata: { eventName: data.eventName, round: data.round } });
+  return sendEmail({ to, subject, html, type: 'rsvp_request', userId, metadata: { eventName: data.eventName } });
 }

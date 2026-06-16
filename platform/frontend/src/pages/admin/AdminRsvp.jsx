@@ -313,13 +313,13 @@ function ParticipantBreakdown({ eventId }) {
       .finally(() => setLoading(false));
   }, [eventId]);
 
-  const statuses = ['ALL', 'CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'FINAL_PENDING', 'FINAL_CONFIRMED', 'FINAL_DECLINED', 'NO_SHOW', 'CANCELLED'];
+  const statuses = ['ALL', 'CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'RSVP_EXPIRED', 'NO_SHOW', 'CANCELLED'];
   const filtered = filter === 'ALL' ? regs : regs.filter((r) => r.status === filter);
 
   const STATUS_COLOR = {
     CONFIRMED: 'text-green-400', WAITLISTED: 'text-muted', RSVP_PENDING: 'text-yellow-400',
-    RSVP_CONFIRMED: 'text-green-400', RSVP_DECLINED: 'text-red-400', FINAL_PENDING: 'text-yellow-400',
-    FINAL_CONFIRMED: 'text-green-400', FINAL_DECLINED: 'text-red-400', NO_SHOW: 'text-red-400',
+    RSVP_CONFIRMED: 'text-green-400', RSVP_DECLINED: 'text-red-400', RSVP_EXPIRED: 'text-red-400',
+    NO_SHOW: 'text-red-400',
     CANCELLED: 'text-red-400',
   };
 

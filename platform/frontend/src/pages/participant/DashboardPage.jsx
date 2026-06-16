@@ -11,7 +11,7 @@ const STATUS_BADGE = {
   CONFIRMED: 'badge-green', PENDING: 'badge-yellow', CANCELLED: 'badge-red',
   WAITLISTED: 'badge', REJECTED: 'badge-red',
   RSVP_PENDING: 'badge-yellow', RSVP_CONFIRMED: 'badge-green', RSVP_DECLINED: 'badge-red',
-  FINAL_PENDING: 'badge-yellow', FINAL_CONFIRMED: 'badge-green', FINAL_DECLINED: 'badge-red',
+  RSVP_EXPIRED: 'badge-red',
   CHECKED_IN: 'badge-green', ATTENDED: 'badge-green', NO_SHOW: 'badge-red',
 };
 
@@ -25,9 +25,7 @@ const STATUS_LABEL = {
   RSVP_PENDING: 'Action Required',
   RSVP_CONFIRMED: 'Confirmed',
   RSVP_DECLINED: 'Declined',
-  FINAL_PENDING: 'Action Required',
-  FINAL_CONFIRMED: 'Confirmed',
-  FINAL_DECLINED: 'Declined',
+  RSVP_EXPIRED: 'Expired',
   CHECKED_IN: 'Checked In',
   ATTENDED: 'Attended',
   NO_SHOW: 'Absent',
@@ -160,18 +158,15 @@ export default function DashboardPage() {
               </div>
               {/* Action buttons — full width on mobile */}
               {/* Attendance Confirmation — for team events, only leader responds */}
-              {['RSVP_PENDING', 'FINAL_PENDING'].includes(r.status) && isLeaderForReg(r) && (
+              {['RSVP_PENDING'].includes(r.status) && isLeaderForReg(r) && (
                 <div className="border border-yellow-800 bg-[rgba(60,50,0,0.15)] p-3 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">
-                      {r.status === 'RSVP_PENDING' ? 'Confirm Registration' : 'Final Confirmation'}
+                      Confirm Attendance
                     </p>
                   </div>
                   <p className="text-xs text-muted">
-                    {r.status === 'RSVP_PENDING'
-                      ? `Please confirm that you are still planning to attend ${r.event.name}.`
-                      : `This is your final attendance confirmation for ${r.event.name}. Please confirm to secure your spot.`
-                    }
+                    Please confirm that you are planning to attend {r.event.name}.
                   </p>
                   <div className="flex gap-2">
                     <button
@@ -179,13 +174,13 @@ export default function DashboardPage() {
                       onClick={async () => {
                         try {
                           await rsvpApi.respond({ registrationId: r.id, response: 'confirmed' });
-                          success(r.status === 'FINAL_PENDING' ? 'Attendance confirmed' : 'Registration confirmed');
+                          success('Attendance confirmed');
                           refresh();
                         } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
                       }}
                       className="btn-primary text-xs py-2.5 flex-1"
                     >
-                      {r.status === 'RSVP_PENDING' ? 'I Will Attend' : 'Confirm Attendance'}
+                      Confirm Attendance
                     </button>
                     <button
                       type="button"
@@ -198,13 +193,13 @@ export default function DashboardPage() {
                       }}
                       className="btn-danger text-xs py-2.5 flex-1"
                     >
-                      Cannot Attend
+                      Decline Participation
                     </button>
                   </div>
                 </div>
               )}
-              {/* QR + actions — QR only after FINAL_CONFIRMED */}
-              {['FINAL_CONFIRMED'].includes(r.status) && (
+              {/* QR + actions — QR only after RSVP_CONFIRMED */}
+              {['RSVP_CONFIRMED'].includes(r.status) && (
                 <div className="flex flex-col gap-2">
                   <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
                     QR Ticket
@@ -222,8 +217,8 @@ export default function DashboardPage() {
                   )}
                 </div>
               )}
-              {/* Actions for confirmed but not yet final (no QR) */}
-              {['CONFIRMED', 'RSVP_CONFIRMED'].includes(r.status) && (
+              {/* Actions for confirmed (pre-RSVP) */}
+              {['CONFIRMED'].includes(r.status) && (
                 <div className="flex flex-col gap-2">
                   {r.event.mapsUrl && (
                     <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors">

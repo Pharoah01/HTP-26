@@ -10,7 +10,7 @@ const STATUS_COLORS = {
   draft: 'text-muted', scheduled: 'text-yellow-400', sending: 'text-purple-2', sent: 'text-green-400', failed: 'text-red-400',
 };
 
-const FILTER_STATUSES = ['CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'FINAL_PENDING', 'FINAL_CONFIRMED', 'FINAL_DECLINED', 'NO_SHOW'];
+const FILTER_STATUSES = ['CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'RSVP_EXPIRED', 'NO_SHOW'];
 
 export default function AdminCampaigns() {
   const { user } = useAuthStore();

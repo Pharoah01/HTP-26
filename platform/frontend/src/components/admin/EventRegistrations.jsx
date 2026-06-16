@@ -12,13 +12,11 @@ const STATUS_BADGE = {
   RSVP_PENDING: 'badge-yellow',
   RSVP_CONFIRMED: 'badge-green',
   RSVP_DECLINED: 'badge-red',
-  FINAL_PENDING: 'badge-yellow',
-  FINAL_CONFIRMED: 'badge-green',
-  FINAL_DECLINED: 'badge-red',
+  RSVP_EXPIRED: 'badge-red',
   CHECKED_IN: 'badge-green',
   ATTENDED: 'badge-green',
   NO_SHOW: 'badge-red',
-};
+}
 
 export default function EventRegistrations({ eventId, eventName }) {
   const { user } = useAuthStore();
@@ -85,7 +83,7 @@ export default function EventRegistrations({ eventId, eventName }) {
         <div className="mt-3 flex flex-col gap-3">
           {/* Filter tabs */}
           <div className="flex gap-1 flex-wrap">
-            {['CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'FINAL_CONFIRMED', 'FINAL_DECLINED', 'NO_SHOW', 'CANCELLED'].map((s) => (
+            {['CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'RSVP_EXPIRED', 'NO_SHOW', 'CANCELLED'].map((s) => (
               <button
                 key={s}
                 onClick={() => setFilter(s)}
@@ -148,9 +146,9 @@ export default function EventRegistrations({ eventId, eventName }) {
                         Waitlist
                       </button>
                     )}
-                    {reg.status !== 'FINAL_CONFIRMED' && (
+                    {reg.status !== 'RSVP_CONFIRMED' && (
                       <button
-                        onClick={() => handleAction(reg.id, 'FINAL_CONFIRMED')}
+                        onClick={() => handleAction(reg.id, 'RSVP_CONFIRMED')}
                         disabled={actionId === reg.id}
                         className="text-xs border border-purple text-purple-2 px-3 py-1.5 rounded-sm hover:bg-purple/10 transition-colors"
                       >

@@ -16,19 +16,16 @@ router.post('/respond', authenticate,
   ctrl.respondRsvp
 );
 
-// Admin: trigger RSVP round for an event
+// Admin: trigger RSVP for an event
 router.post('/trigger', authenticate, isSuperAdmin,
-  validate(z.object({
-    eventId: z.string().uuid(),
-    round: z.number().int().min(1).max(2),
-  })),
-  ctrl.triggerRsvpRound
+  validate(z.object({ eventId: z.string().uuid() })),
+  ctrl.triggerRsvp
 );
 
-// Admin: get RSVP metrics for an event
+// Admin: get RSVP metrics
 router.get('/metrics/:eventId', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.rsvpMetrics);
 
-// Admin: promote from waitlist manually
+// Admin: promote from waitlist
 router.post('/promote', authenticate, isSuperAdmin,
   validate(z.object({
     eventId: z.string().uuid(),
@@ -43,31 +40,26 @@ router.post('/force-status', authenticate, isSuperAdmin,
     registrationId: z.string().uuid(),
     newStatus: z.enum([
       'PENDING', 'CONFIRMED', 'WAITLISTED', 'CANCELLED', 'REJECTED',
-      'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED',
-      'FINAL_PENDING', 'FINAL_CONFIRMED', 'FINAL_DECLINED',
+      'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'RSVP_EXPIRED',
       'CHECKED_IN', 'ATTENDED', 'NO_SHOW',
     ]),
   })),
   ctrl.forceStatus
 );
 
-// Admin: export registrations as CSV
+// Admin: export CSV
 router.get('/export/:eventId', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.exportCsv);
 
-// Admin: send reminders to non-responsive participants
+// Admin: send reminders
 router.post('/reminders', authenticate, isSuperAdmin,
-  validate(z.object({
-    eventId: z.string().uuid(),
-    round: z.number().int().min(1).max(2),
-  })),
+  validate(z.object({ eventId: z.string().uuid() })),
   ctrl.sendReminders
 );
 
-// Admin: extend RSVP deadline
+// Admin: extend deadline
 router.post('/extend-deadline', authenticate, isSuperAdmin,
   validate(z.object({
     eventId: z.string().uuid(),
-    round: z.number().int().min(1).max(2),
     newDeadline: z.string(),
   })),
   ctrl.extendDeadline
@@ -79,7 +71,7 @@ router.post('/toggle-pause', authenticate, isSuperAdmin,
   ctrl.toggleRegistrationPause
 );
 
-// Admin: close waitlist (reject remaining waitlisted)
+// Admin: close waitlist
 router.post('/close-waitlist', authenticate, isSuperAdmin,
   validate(z.object({ eventId: z.string().uuid() })),
   ctrl.closeWaitlist

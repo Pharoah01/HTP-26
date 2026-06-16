@@ -7,75 +7,54 @@ import { notifyAdmin } from '../services/notifications.js';
 
 // ─── Participant: Respond to RSVP ─────────────────────────────────────────────
 export async function respondRsvp(req, res) {
-  const { registrationId, response, absentMembers } = req.body; // absentMembers: optional array of userIds who won't attend
+  const { registrationId, response, absentMembers } = req.body;
   if (!['confirmed', 'declined'].includes(response)) {
     return badRequest(res, 'Response must be "confirmed" or "declined"');
   }
 
   const reg = await prisma.registration.findFirst({
     where: { id: registrationId, userId: req.user.id },
-    include: { event: { select: { id: true, name: true, rsvpDeadline1: true, rsvpDeadline2: true, capacity: true } } },
+    include: { event: { select: { id: true, name: true, rsvpDeadline: true, capacity: true } } },
   });
   if (!reg) return notFound(res, 'Registration not found');
 
-  // Determine which round we're in
-  const now = new Date();
-  let round = 0;
-  if (['RSVP_PENDING', 'CONFIRMED'].includes(reg.status)) round = 1;
-  else if (['FINAL_PENDING', 'RSVP_CONFIRMED'].includes(reg.status)) round = 2;
-  else return conflict(res, 'CONFLICT', 'Registration is not in an RSVP-eligible state');
+  // Must be in RSVP_PENDING state
+  if (!['RSVP_PENDING', 'CONFIRMED'].includes(reg.status)) {
+    return conflict(res, 'CONFLICT', 'Registration is not in an RSVP-eligible state');
+  }
 
   // Check deadline
-  const deadline = round === 1 ? reg.event.rsvpDeadline1 : reg.event.rsvpDeadline2;
-  if (deadline && now > deadline) {
+  if (reg.event.rsvpDeadline && new Date() > new Date(reg.event.rsvpDeadline)) {
     return conflict(res, 'DEADLINE_PASSED', 'RSVP deadline has passed');
   }
 
   const previousStatus = reg.status;
-  let newStatus;
-
-  if (round === 1) {
-    newStatus = response === 'confirmed' ? 'RSVP_CONFIRMED' : 'RSVP_DECLINED';
-  } else {
-    newStatus = response === 'confirmed' ? 'FINAL_CONFIRMED' : 'FINAL_DECLINED';
-  }
+  const newStatus = response === 'confirmed' ? 'RSVP_CONFIRMED' : 'RSVP_DECLINED';
 
   // Update registration
-  const updateData = { status: newStatus };
-  if (round === 1) {
-    updateData.rsvp1Response = response;
-    updateData.rsvp1At = now;
-  } else {
-    updateData.rsvp2Response = response;
-    updateData.rsvp2At = now;
-  }
-
+  const updateData = { status: newStatus, rsvpResponse: response, rsvpAt: new Date() };
   await prisma.registration.update({ where: { id: reg.id }, data: updateData });
 
-  // For team events: handle partial attendance
+  // For team events: handle team-wide response
   if (reg.teamId) {
     if (response === 'confirmed' && absentMembers && absentMembers.length > 0) {
-      // Partial attendance: confirm attending members, decline absent ones
+      // Partial: confirm attending, decline absent
       await prisma.registration.updateMany({
         where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id }, userId: { notIn: absentMembers } },
         data: updateData,
       });
-      // Mark absent members as declined
-      const declineData = { status: round === 1 ? 'RSVP_DECLINED' : 'FINAL_DECLINED' };
-      if (round === 1) { declineData.rsvp1Response = 'absent_member'; declineData.rsvp1At = now; }
-      else { declineData.rsvp2Response = 'absent_member'; declineData.rsvp2At = now; }
       await prisma.registration.updateMany({
         where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, userId: { in: absentMembers } },
-        data: declineData,
+        data: { status: 'RSVP_DECLINED', rsvpResponse: 'absent_member', rsvpAt: new Date() },
       });
     } else if (response === 'confirmed') {
-      // Full team attendance
+      // Full team confirms
       await prisma.registration.updateMany({
         where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id } },
         data: updateData,
       });
     } else {
-      // Team declined entirely
+      // Team declined
       await prisma.registration.updateMany({
         where: { teamId: reg.teamId, eventId: reg.eventId, status: previousStatus, id: { not: reg.id } },
         data: updateData,
@@ -83,13 +62,13 @@ export async function respondRsvp(req, res) {
     }
   }
 
-  // Log RSVP response
+  // Log
   await prisma.rsvpLog.create({
     data: {
       registrationId: reg.id,
       userId: req.user.id,
       eventId: reg.eventId,
-      round,
+      round: 1,
       response,
       previousStatus,
       newStatus,
@@ -102,56 +81,41 @@ export async function respondRsvp(req, res) {
   }
 
   await redis.del(KEYS.eventsListCache());
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { round, response, newStatus }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { response, newStatus }, req });
 
-  return ok(res, { status: newStatus, round, response });
+  return ok(res, { status: newStatus, response });
 }
 
-// ─── Admin: Trigger RSVP Round ────────────────────────────────────────────────
-export async function triggerRsvpRound(req, res) {
-  const { eventId, round } = req.body;
-  if (![1, 2].includes(round)) return badRequest(res, 'Round must be 1 or 2');
+// ─── Admin: Trigger RSVP for an event ─────────────────────────────────────────
+export async function triggerRsvp(req, res) {
+  const { eventId } = req.body;
 
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) return notFound(res, 'Event not found');
 
-  // Determine which registrations to send RSVP to
-  let targetStatuses;
-  let newStatus;
-  if (round === 1) {
-    targetStatuses = ['CONFIRMED'];
-    newStatus = 'RSVP_PENDING';
-  } else {
-    // Round 2: include RSVP_CONFIRMED AND any late CONFIRMED joiners (who missed Round 1)
-    targetStatuses = ['RSVP_CONFIRMED', 'CONFIRMED'];
-    newStatus = 'FINAL_PENDING';
-  }
-
+  // Move all CONFIRMED registrations to RSVP_PENDING
   const registrations = await prisma.registration.findMany({
-    where: { eventId, status: { in: targetStatuses } },
+    where: { eventId, status: 'CONFIRMED' },
     include: {
       user: { select: { id: true, email: true, profile: { select: { fullName: true } } } },
       team: { select: { id: true, leaderId: true } },
     },
   });
 
-  // Batch update status
+  if (registrations.length === 0) return ok(res, { triggered: 0, eventName: event.name });
+
   await prisma.registration.updateMany({
-    where: { eventId, status: { in: targetStatuses } },
-    data: { status: newStatus },
+    where: { eventId, status: 'CONFIRMED' },
+    data: { status: 'RSVP_PENDING' },
   });
 
   // Update event RSVP timestamp
-  const eventUpdate = round === 1
-    ? { rsvpRound1At: new Date() }
-    : { rsvpRound2At: new Date() };
-  await prisma.event.update({ where: { id: eventId }, data: eventUpdate });
+  await prisma.event.update({ where: { id: eventId }, data: { rsvpTriggeredAt: new Date() } });
 
   // Send RSVP emails — for team events, only email team leaders
   const { sendRsvpRequest } = await import('../services/email.js');
   const emailedUserIds = new Set();
   for (const reg of registrations) {
-    // For team events: only email the team leader (they respond for the whole team)
     if (reg.team && reg.team.leaderId !== reg.user.id) continue;
     if (emailedUserIds.has(reg.user.id)) continue;
     emailedUserIds.add(reg.user.id);
@@ -159,8 +123,7 @@ export async function triggerRsvpRound(req, res) {
     sendRsvpRequest(reg.user.email, {
       name: reg.user.profile?.fullName || 'Participant',
       eventName: event.name,
-      round,
-      deadline: round === 1 ? event.rsvpDeadline1 : event.rsvpDeadline2,
+      deadline: event.rsvpDeadline,
     }, reg.user.id).catch(() => {});
   }
 
@@ -171,24 +134,24 @@ export async function triggerRsvpRound(req, res) {
       registrationId: r.id,
       userId: r.userId,
       eventId,
-      round,
+      round: 1,
       response: 'sent',
-      previousStatus: targetStatuses.join(','),
-      newStatus,
+      previousStatus: 'CONFIRMED',
+      newStatus: 'RSVP_PENDING',
     })),
   });
 
   await redis.del(KEYS.eventsListCache());
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: `rsvp_round_${round}_triggered`, count: registrations.length }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'rsvp_triggered', count: registrations.length }, req });
 
   notifyAdmin(
-    `RSVP Round ${round} Triggered`,
+    'RSVP Triggered',
     `${event.name}: ${registrations.length} participants notified`,
     'registration',
-    { eventId, round, count: registrations.length }
+    { eventId, count: registrations.length }
   );
 
-  return ok(res, { triggered: registrations.length, round, eventName: event.name });
+  return ok(res, { triggered: registrations.length, eventName: event.name });
 }
 
 // ─── Admin: Get RSVP metrics for an event ─────────────────────────────────────
@@ -211,14 +174,12 @@ export async function rsvpMetrics(req, res) {
   const rsvpPending = statusMap.RSVP_PENDING || 0;
   const rsvpConfirmed = statusMap.RSVP_CONFIRMED || 0;
   const rsvpDeclined = statusMap.RSVP_DECLINED || 0;
-  const finalPending = statusMap.FINAL_PENDING || 0;
-  const finalConfirmed = statusMap.FINAL_CONFIRMED || 0;
-  const finalDeclined = statusMap.FINAL_DECLINED || 0;
+  const rsvpExpired = statusMap.RSVP_EXPIRED || 0;
   const checkedIn = statusMap.CHECKED_IN || 0;
   const attended = statusMap.ATTENDED || 0;
   const noShow = statusMap.NO_SHOW || 0;
 
-  const expectedAttendance = finalConfirmed + rsvpConfirmed + confirmed;
+  const expectedAttendance = rsvpConfirmed + confirmed;
 
   return ok(res, {
     capacity: event.capacity,
@@ -228,23 +189,14 @@ export async function rsvpMetrics(req, res) {
     rsvpPending,
     rsvpConfirmed,
     rsvpDeclined,
-    finalPending,
-    finalConfirmed,
-    finalDeclined,
+    rsvpExpired,
     checkedIn,
     attended,
     noShow,
     expectedAttendance,
-    rsvpRound1At: event.rsvpRound1At,
-    rsvpRound2At: event.rsvpRound2At,
-    rsvpDeadline1: event.rsvpDeadline1,
-    rsvpDeadline2: event.rsvpDeadline2,
+    rsvpTriggeredAt: event.rsvpTriggeredAt,
+    rsvpDeadline: event.rsvpDeadline,
   });
-
-  // Edge Case 15: Team RSVP Partial Attendance is inherently tracked
-  // Each team member has their own registration status.
-  // The metrics above already reflect individual member states.
-  // Admin/OPS dashboards can filter by teamId to see per-team breakdown.
 }
 
 // ─── Admin: Promote from waitlist manually ────────────────────────────────────
@@ -299,14 +251,12 @@ export async function exportCsv(req, res) {
     orderBy: { registeredAt: 'asc' },
   });
 
-  // Calculate summary counts
   const statusCounts = {};
   for (const r of registrations) {
     statusCounts[r.status] = (statusCounts[r.status] || 0) + 1;
   }
   const promotedCount = registrations.filter(r => r.promotedFromWaitlistAt).length;
 
-  // Summary section
   const summary = [
     ['--- RSVP REPORT ---'],
     [`Event: ${event.name}`],
@@ -318,21 +268,20 @@ export async function exportCsv(req, res) {
     [`Waitlisted: ${statusCounts.WAITLISTED || 0}`],
     [`RSVP Pending: ${statusCounts.RSVP_PENDING || 0}`],
     [`RSVP Confirmed: ${statusCounts.RSVP_CONFIRMED || 0}`],
-    [`RSVP Declined (Round 1): ${statusCounts.RSVP_DECLINED || 0}`],
-    [`Final Pending: ${statusCounts.FINAL_PENDING || 0}`],
-    [`Final Confirmed: ${statusCounts.FINAL_CONFIRMED || 0}`],
-    [`Final Declined (Round 2): ${statusCounts.FINAL_DECLINED || 0}`],
-    [`Cancelled: ${statusCounts.CANCELLED || 0}`],
+    [`RSVP Declined: ${statusCounts.RSVP_DECLINED || 0}`],
+    [`RSVP Expired: ${statusCounts.RSVP_EXPIRED || 0}`],
+    [`Checked In: ${statusCounts.CHECKED_IN || 0}`],
+    [`Attended: ${statusCounts.ATTENDED || 0}`],
     [`No Show: ${statusCounts.NO_SHOW || 0}`],
+    [`Cancelled: ${statusCounts.CANCELLED || 0}`],
     [`Auto-Promoted from Waitlist: ${promotedCount}`],
     [''],
     ['--- PARTICIPANT DETAILS ---'],
   ];
 
-  // Build CSV
   const headers = [
     'HTP_ID', 'Name', 'Email', 'Phone', 'Type', 'College/Org', 'Department', 'Year',
-    'Team', 'Status', 'Registered_At', 'RSVP1_Response', 'RSVP1_At', 'RSVP2_Response', 'RSVP2_At',
+    'Team', 'Status', 'Registered_At', 'RSVP_Response', 'RSVP_At',
     'Waitlist_Position', 'Promoted_From_Waitlist_At', 'Attendance', 'Attendance_At',
   ];
 
@@ -348,10 +297,8 @@ export async function exportCsv(req, res) {
     r.team?.name || '',
     r.status,
     r.registeredAt?.toISOString() || '',
-    r.rsvp1Response || '',
-    r.rsvp1At?.toISOString() || '',
-    r.rsvp2Response || '',
-    r.rsvp2At?.toISOString() || '',
+    r.rsvpResponse || '',
+    r.rsvpAt?.toISOString() || '',
     r.waitlistPosition ?? '',
     r.promotedFromWaitlistAt?.toISOString() || '',
     r.attendance?.status || '',
@@ -369,15 +316,14 @@ export async function exportCsv(req, res) {
   return res.send(csvContent);
 }
 
-// ─── Promote participants from waitlist (exported for use by other controllers) ──
+// ─── Promote participants from waitlist ───────────────────────────────────────
 export async function promoteFromWaitlist(eventId, capacity, count) {
   if (!capacity) {
     const event = await prisma.event.findUnique({ where: { id: eventId }, select: { capacity: true } });
     capacity = event?.capacity || 0;
   }
 
-  // Count current confirmed (non-declined, non-cancelled)
-  const activeStatuses = ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'FINAL_PENDING', 'FINAL_CONFIRMED', 'CHECKED_IN', 'ATTENDED'];
+  const activeStatuses = ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'CHECKED_IN', 'ATTENDED'];
   const activeCount = await prisma.registration.count({
     where: { eventId, status: { in: activeStatuses } },
   });
@@ -385,7 +331,6 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
   const slotsAvailable = count || Math.max(0, capacity - activeCount);
   if (slotsAvailable <= 0) return 0;
 
-  // Get waitlisted registrations ordered by position (or registeredAt)
   const waitlisted = await prisma.registration.findMany({
     where: { eventId, status: 'WAITLISTED' },
     orderBy: [{ waitlistPosition: 'asc' }, { registeredAt: 'asc' }],
@@ -395,14 +340,13 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
 
   if (waitlisted.length === 0) return 0;
 
-  // Get event details for the email
-  const eventDetails = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true, day: true, date: true, venue: true, format: true } });
+  const eventDetails = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true } });
 
   const now = new Date();
   for (const reg of waitlisted) {
     await prisma.registration.update({
       where: { id: reg.id },
-      data: { status: 'CONFIRMED', promotedFromWaitlistAt: now, confirmedAt: now },
+      data: { status: 'RSVP_PENDING', promotedFromWaitlistAt: now, confirmedAt: now },
     });
 
     await prisma.rsvpLog.create({
@@ -413,11 +357,11 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
         round: 0,
         response: 'promoted',
         previousStatus: 'WAITLISTED',
-        newStatus: 'CONFIRMED',
+        newStatus: 'RSVP_PENDING',
       },
     });
 
-    // Send promotion-aware confirmation email
+    // Send RSVP request — promoted participant must confirm or decline
     const { sendWaitlistPromoted } = await import('../services/email.js');
     sendWaitlistPromoted(reg.user.email, {
       name: reg.user.profile?.fullName || 'Participant',
@@ -430,21 +374,18 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
   return waitlisted.length;
 }
 
-// ─── Admin: Send RSVP reminders to non-responsive participants ────────────────
+// ─── Admin: Send RSVP reminders ───────────────────────────────────────────────
 export async function sendReminders(req, res) {
-  const { eventId, round } = req.body;
-  if (![1, 2].includes(round)) return badRequest(res, 'Round must be 1 or 2');
+  const { eventId } = req.body;
 
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, name: true, rsvpDeadline1: true, rsvpDeadline2: true } });
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, name: true, rsvpDeadline: true } });
   if (!event) return notFound(res, 'Event not found');
 
-  const targetStatus = round === 1 ? 'RSVP_PENDING' : 'FINAL_PENDING';
   const pending = await prisma.registration.findMany({
-    where: { eventId, status: targetStatus },
+    where: { eventId, status: 'RSVP_PENDING' },
     include: { user: { select: { id: true, email: true, profile: { select: { fullName: true } } } }, team: { select: { leaderId: true } } },
   });
 
-  // For team events, only remind leaders
   const { sendRsvpRequest } = await import('../services/email.js');
   const reminded = new Set();
   for (const reg of pending) {
@@ -455,27 +396,24 @@ export async function sendReminders(req, res) {
     sendRsvpRequest(reg.user.email, {
       name: reg.user.profile?.fullName || 'Participant',
       eventName: event.name,
-      round,
-      deadline: round === 1 ? event.rsvpDeadline1 : event.rsvpDeadline2,
+      deadline: event.rsvpDeadline,
     }, reg.user.id).catch(() => {});
   }
 
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: `rsvp_reminder_round_${round}`, reminded: reminded.size }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'rsvp_reminder', reminded: reminded.size }, req });
 
-  return ok(res, { reminded: reminded.size, round });
+  return ok(res, { reminded: reminded.size });
 }
 
 // ─── Admin: Extend RSVP deadline ─────────────────────────────────────────────
 export async function extendDeadline(req, res) {
-  const { eventId, round, newDeadline } = req.body;
-  if (![1, 2].includes(round)) return badRequest(res, 'Round must be 1 or 2');
+  const { eventId, newDeadline } = req.body;
 
-  const field = round === 1 ? 'rsvpDeadline1' : 'rsvpDeadline2';
-  await prisma.event.update({ where: { id: eventId }, data: { [field]: new Date(newDeadline) } });
+  await prisma.event.update({ where: { id: eventId }, data: { rsvpDeadline: new Date(newDeadline) } });
 
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'extend_deadline', round, newDeadline }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'extend_deadline', newDeadline }, req });
 
-  return ok(res, { round, newDeadline });
+  return ok(res, { newDeadline });
 }
 
 // ─── Admin: Pause/Resume registrations ────────────────────────────────────────
@@ -494,10 +432,10 @@ export async function toggleRegistrationPause(req, res) {
   return ok(res, { registrationPaused: updated.registrationPaused });
 }
 
-// ─── Admin: Close waitlist — reject remaining waitlisted participants ─────────
+// ─── Admin: Close waitlist ────────────────────────────────────────────────────
 export async function closeWaitlist(req, res) {
   const { eventId } = req.body;
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, name: true, day: true, date: true, venue: true } });
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, name: true } });
   if (!event) return notFound(res, 'Event not found');
 
   const waitlisted = await prisma.registration.findMany({
@@ -507,16 +445,12 @@ export async function closeWaitlist(req, res) {
 
   if (waitlisted.length === 0) return ok(res, { rejected: 0 });
 
-  // Bulk reject
   await prisma.registration.updateMany({
     where: { eventId, status: 'WAITLISTED' },
     data: { status: 'REJECTED' },
   });
 
-  // Send polite "spots filled" email to each
   const { sendEmail } = await import('../services/email.js');
-  const { baseTemplate, card, row, badge } = await import('../services/email.js');
-  
   for (const reg of waitlisted) {
     const subject = `Update on Your Registration - ${event.name} | HTP 2026`;
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;padding:0;background:#0a0714;font-family:ui-monospace,monospace;">
@@ -534,7 +468,6 @@ export async function closeWaitlist(req, res) {
         </div>
       </div>
     </body></html>`;
-    
     sendEmail({ to: reg.user.email, subject, html, type: 'waitlist_closed', userId: reg.user.id, metadata: { eventName: event.name } }).catch(() => {});
   }
 
