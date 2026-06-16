@@ -10,6 +10,7 @@ import { configurePassport } from './config/passport.js';
 import { globalRateLimiter } from './middleware/rateLimiter.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestId } from './middleware/requestId.js';
+import { checkPlatformMode } from './middleware/platformMode.js';
 import { logger } from './utils/logger.js';
 
 // Routes
@@ -33,6 +34,7 @@ import sponsorRoutes from './routes/sponsors.js';
 import rsvpRoutes from './routes/rsvp.js';
 import campaignRoutes from './routes/campaigns.js';
 import hackathonRoutes from './routes/hackathon.js';
+import platformRoutes from './routes/platform.js';
 
 const app = express();
 
@@ -143,6 +145,14 @@ app.use('/api/', globalRateLimiter);
 
 // --- Health (no auth, no rate limit — for load balancer / monitoring) ---
 app.use('/', healthRoutes);
+
+// --- Platform Status (public, no auth) ---
+app.use('/api/v1/platform', platformRoutes);
+
+// --- Platform Mode Enforcement ---
+// Applied after auth routes are mounted but before protected routes.
+// SUPER_ADMIN always bypasses. Auth routes are excluded via path allowlist.
+app.use('/api/', checkPlatformMode);
 
 // --- Routes ---
 app.use('/api/v1/auth', authRoutes);

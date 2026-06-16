@@ -26,6 +26,10 @@ export const KEYS = {
   eventsListCache: () => 'htp:events:list',
   otpState: (userId) => `htp:otp:${userId}`,
   replacementQueue: (eventId) => `htp:replacement:queue:${eventId}`,
+  // Platform operational modes
+  platformMaintenance: () => 'htp:platform:maintenance',
+  platformRegistrationFreeze: () => 'htp:platform:registration_freeze',
+  platformEmergencyLockdown: () => 'htp:platform:emergency_lockdown',
 };
 
 

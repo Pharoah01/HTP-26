@@ -79,9 +79,15 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* SUPER_ADMIN only — Sponsors + Platform Reset */}
+      {/* SUPER_ADMIN only — Sponsors + Platform Controls + Reset */}
       {user?.role === 'SUPER_ADMIN' && (
         <div className="border-t border-border-accent pt-4 flex flex-col gap-3">
+          <Link
+            to="/admin/platform"
+            className="card border-yellow-800/50 hover:border-yellow-600 transition-colors text-center py-3 cursor-pointer block"
+          >
+            <p className="font-pixel text-xs text-yellow-400">Platform Controls</p>
+          </Link>
           <Link
             to="/admin/sponsors"
             className="card border-purple/50 hover:border-purple transition-colors text-center py-3 cursor-pointer block"

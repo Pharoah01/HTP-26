@@ -5,6 +5,7 @@ import { useAuthStore } from '../../store/authStore.js';
 import { useParticipantStore } from '../../store/participantStore.js';
 import { useToast } from '../../hooks/useToast.js';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import api from '../../api/client.js';
 
 const STATUS_BADGE = {
   CONFIRMED: 'badge-green', PENDING: 'badge-yellow', CANCELLED: 'badge-red',
@@ -241,17 +242,9 @@ export default function DashboardPage() {
         }
       </section>
 
-      {/* Hackathon Consent — show immediately after registration */}
+      {/* Hackathon Consent — integrated into registration flow */}
       {regs.some(r => (r.event?.slug === 'hackathon' || r.event?.day === 'DAY5') && !['CANCELLED', 'REJECTED'].includes(r.status)) && (
-        <section className="border border-yellow-800 bg-[rgba(60,50,0,0.1)] p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">Hackathon Compliance</p>
-          </div>
-          <p className="text-xs text-muted">Parent/Guardian consent form is required for the 24-Hour Hackathon. Download the form now, get it signed by all team members. You will need to upload it during RSVP confirmation.</p>
-          <Link to="/hackathon-consent" className="btn-primary text-xs py-2.5 text-center">
-            View Consent Status
-          </Link>
-        </section>
+        <HackathonConsentCard user={user} />
       )}
 
       {/* Team */}
@@ -300,5 +293,146 @@ export default function DashboardPage() {
       </section>
 
     </div>
+  );
+}
+
+function HackathonConsentCard({ user }) {
+  const [consent, setConsent] = useState(null);
+  const [team, setTeam] = useState(null);
+  const [event, setEvent] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const { success, error: toastError } = useToast();
+
+  useEffect(() => { loadConsent(); }, []);
+
+  async function loadConsent() {
+    try {
+      const teamsRes = await api.get('/teams/me');
+      const teams = teamsRes.data.data.teams || [];
+      const hackathonTeam = teams.find(t => t.event?.day === 'DAY5' || t.event?.name?.toLowerCase().includes('hackathon'));
+      if (!hackathonTeam) { setLoaded(true); return; }
+      setTeam(hackathonTeam);
+
+      const evRes = await api.get(`/events/${hackathonTeam.eventId}`);
+      setEvent(evRes.data.data.event);
+
+      const consentRes = await api.get(`/hackathon/consent/${hackathonTeam.id}/${hackathonTeam.eventId}`);
+      setConsent(consentRes.data.data.consent);
+    } catch { }
+    setLoaded(true);
+  }
+
+  async function handleUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf') { toastError('Only PDF files are accepted'); return; }
+    if (file.size > 20 * 1024 * 1024) { toastError('File too large (max 20MB)'); return; }
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('teamId', team.id);
+    formData.append('eventId', team.eventId);
+
+    try {
+      await api.post('/hackathon/consent/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+      success('Consent form submitted successfully');
+      loadConsent();
+    } catch (err) {
+      toastError(err.response?.data?.error?.message || 'Upload failed');
+    }
+    setUploading(false);
+  }
+
+  if (!loaded || !team) return null;
+
+  const isLeader = team.leaderId === user.id;
+  const status = consent?.status || 'AWAITING_CONSENT';
+
+  // Status display config — participant-friendly
+  const statusConfig = {
+    AWAITING_CONSENT: { label: 'Action Required', dot: 'bg-yellow-400', text: 'text-yellow-400' },
+    CONSENT_SUBMITTED: { label: 'Under Review', dot: 'bg-purple-400 animate-pulse', text: 'text-purple-2' },
+    CONSENT_UNDER_REVIEW: { label: 'Under Review', dot: 'bg-purple-400 animate-pulse', text: 'text-purple-2' },
+    CONSENT_APPROVED: { label: 'Approved', dot: 'bg-green-400', text: 'text-green-400' },
+    CONSENT_REJECTED: { label: 'Action Required', dot: 'bg-red-400', text: 'text-red-400' },
+  };
+  const display = statusConfig[status] || statusConfig.AWAITING_CONSENT;
+
+  return (
+    <section className="card p-4 space-y-4">
+      {/* Header — event info + status */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-0.5">
+          <p className="font-pixel text-xs text-text">{event?.name || 'Zero X Hackathon'}</p>
+          <p className="text-xs text-muted">Team: {team.name}</p>
+          {event?.venue && <p className="text-xs text-muted">{event.venue}</p>}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className={`w-2 h-2 rounded-full ${display.dot}`} />
+          <span className={`text-xs font-pixel ${display.text}`}>{display.label}</span>
+        </div>
+      </div>
+
+      {/* State-specific content */}
+      {(status === 'AWAITING_CONSENT' || status === 'CONSENT_REJECTED') && (
+        <div className="space-y-3">
+          {status === 'CONSENT_REJECTED' && consent?.rejectionReason && (
+            <div className="border border-red-800/50 bg-red-900/10 p-3">
+              <p className="text-xs text-red-300">Your submission requires correction: {consent.rejectionReason}</p>
+            </div>
+          )}
+
+          <p className="text-xs text-muted leading-relaxed">
+            {status === 'AWAITING_CONSENT'
+              ? 'All team members must submit signed consent forms before participation.'
+              : 'Please review the feedback and upload a corrected document.'
+            }
+          </p>
+
+          {/* Actions */}
+          <div className="flex flex-col gap-2">
+            {event?.consentTemplateUrl && (
+              <a
+                href={`${import.meta.env.VITE_API_URL}/hackathon/template/${event.id}`}
+                className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors"
+              >
+                Download Consent Form
+              </a>
+            )}
+            {isLeader ? (
+              <label className="btn-primary text-xs py-2.5 text-center cursor-pointer">
+                {uploading ? 'Uploading...' : status === 'CONSENT_REJECTED' ? 'Upload Corrected PDF' : 'Upload Consent PDF'}
+                <input type="file" accept=".pdf" onChange={handleUpload} className="hidden" disabled={uploading} />
+              </label>
+            ) : (
+              <p className="text-xs text-muted border border-border-accent p-2.5 text-center">
+                Your team leader will upload the consent form.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {(status === 'CONSENT_SUBMITTED' || status === 'CONSENT_UNDER_REVIEW') && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted leading-relaxed">
+            Your consent documents have been submitted. Our team is currently reviewing your submission. You will receive a notification once the review is complete.
+          </p>
+        </div>
+      )}
+
+      {status === 'CONSENT_APPROVED' && (
+        <div className="space-y-2">
+          <p className="text-xs text-green-400/80 leading-relaxed">
+            Your consent documents have been approved. You are cleared for hackathon participation.
+          </p>
+          <Link to="/hackathon-consent" className="text-xs text-purple-2 hover:text-muted">
+            View Details →
+          </Link>
+        </div>
+      )}
+    </section>
   );
 }

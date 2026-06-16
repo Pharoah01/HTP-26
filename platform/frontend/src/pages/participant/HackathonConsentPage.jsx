@@ -4,14 +4,6 @@ import api from '../../api/client.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useToast } from '../../hooks/useToast.js';
 
-const STATUS_DISPLAY = {
-  AWAITING_CONSENT: { label: 'Consent Required', color: 'text-yellow-400', icon: '!' },
-  CONSENT_SUBMITTED: { label: 'Under Review', color: 'text-purple-2', icon: '...' },
-  CONSENT_UNDER_REVIEW: { label: 'Under Review', color: 'text-purple-2', icon: '...' },
-  CONSENT_APPROVED: { label: 'Approved', color: 'text-green-400', icon: '' },
-  CONSENT_REJECTED: { label: 'Rejected — Resubmit', color: 'text-red-400', icon: '' },
-};
-
 export default function HackathonConsentPage() {
   const { user } = useAuthStore();
   const [team, setTeam] = useState(null);
@@ -26,18 +18,15 @@ export default function HackathonConsentPage() {
   async function load() {
     setLoading(true);
     try {
-      // Find hackathon team
       const teamsRes = await api.get('/teams/me');
       const teams = teamsRes.data.data.teams || [];
       const hackathonTeam = teams.find(t => t.event?.day === 'DAY5' || t.event?.name?.toLowerCase().includes('hackathon'));
       if (!hackathonTeam) { setLoading(false); return; }
       setTeam(hackathonTeam);
 
-      // Get event
       const evRes = await api.get(`/events/${hackathonTeam.eventId}`);
       setEvent(evRes.data.data.event);
 
-      // Get consent status
       const consentRes = await api.get(`/hackathon/consent/${hackathonTeam.id}/${hackathonTeam.eventId}`);
       setConsent(consentRes.data.data.consent);
     } catch { }
@@ -47,7 +36,7 @@ export default function HackathonConsentPage() {
   async function handleUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type !== 'application/pdf') { toastError('Only PDF files allowed'); return; }
+    if (file.type !== 'application/pdf') { toastError('Only PDF files are accepted'); return; }
     if (file.size > 20 * 1024 * 1024) { toastError('File too large (max 20MB)'); return; }
 
     setUploading(true);
@@ -58,7 +47,7 @@ export default function HackathonConsentPage() {
 
     try {
       await api.post('/hackathon/consent/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-      success('Consent form submitted for review');
+      success('Consent form submitted successfully');
       load();
     } catch (err) {
       toastError(err.response?.data?.error?.message || 'Upload failed');
@@ -70,10 +59,10 @@ export default function HackathonConsentPage() {
 
   if (!team) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 max-w-lg mx-auto px-4 py-8">
         <Link to="/dashboard" className="text-xs text-purple-2">← Dashboard</Link>
         <div className="card p-6 text-center">
-          <p className="text-muted">You are not part of a hackathon team.</p>
+          <p className="text-muted text-sm">You are not part of a hackathon team.</p>
           <Link to="/events" className="btn-primary text-xs mt-4 inline-block px-4 py-2.5">Browse Events</Link>
         </div>
       </div>
@@ -81,101 +70,74 @@ export default function HackathonConsentPage() {
   }
 
   const isLeader = team.leaderId === user.id;
-  const status = STATUS_DISPLAY[consent?.status] || STATUS_DISPLAY.AWAITING_CONSENT;
+  const consentStatus = consent?.status || 'AWAITING_CONSENT';
+
+  // Determine participant-facing state
+  const state = getParticipantState(consentStatus);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 max-w-lg mx-auto px-4 py-8">
       <Link to="/dashboard" className="text-xs text-purple-2">← Dashboard</Link>
 
-      <section className="card relative p-5">
+      {/* Event Card */}
+      <section className="card relative p-5 space-y-4">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
         <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
-        <p className="kicker">24-Hour Hackathon</p>
-        <h1 className="glow-title text-xl mt-2">Consent Compliance</h1>
-        <p className="text-muted text-xs mt-2">Parent/Guardian consent is required for all team members before participation.</p>
-      </section>
 
-      {/* Progress Tracker */}
-      <section className="card flex flex-col gap-3 p-4">
-        <p className="font-pixel text-xs text-purple-2">Hackathon Progress</p>
-        <div className="flex flex-col gap-2">
-          <ProgressItem done={true} label="Registration Confirmed" />
-          <ProgressItem done={true} label="Team RSVP Confirmed" />
-          <ProgressItem done={consent?.status === 'CONSENT_APPROVED'} pending={consent?.status === 'CONSENT_SUBMITTED' || consent?.status === 'CONSENT_UNDER_REVIEW'} label="Consent Approved" />
-          <ProgressItem done={consent?.status === 'CONSENT_APPROVED'} label="Eligible For Check-In" />
-        </div>
-      </section>
-
-      {/* Consent Status */}
-      <section className="card flex flex-col gap-4 p-4">
-        <div className="flex items-center justify-between">
-          <p className="font-pixel text-xs text-purple-2">Consent Status</p>
-          <span className={`text-xs font-pixel ${status.color}`}>{status.label}</span>
+        {/* Event Info */}
+        <div className="space-y-1">
+          <h1 className="font-pixel text-sm text-text">{event?.name || 'Zero X Hackathon'}</h1>
+          <p className="text-xs text-muted">{team.name} · {event?.venue || 'Venue TBA'}</p>
         </div>
 
-        {consent?.rejectionReason && (
-          <div className="border border-red-800 bg-[rgba(60,0,0,0.15)] p-3">
-            <p className="text-xs text-red-400">Reason: {consent.rejectionReason}</p>
-            <p className="text-xs text-muted mt-1">Please fix the issue and resubmit.</p>
-          </div>
+        {/* Status */}
+        <div className="flex items-center gap-2">
+          <span className={`w-2 h-2 rounded-full ${state.dotColor}`} />
+          <span className={`text-xs font-pixel ${state.textColor}`}>{state.label}</span>
+        </div>
+
+        {/* Content based on state */}
+        {consentStatus === 'AWAITING_CONSENT' && (
+          <ConsentRequired
+            event={event}
+            isLeader={isLeader}
+            uploading={uploading}
+            onUpload={handleUpload}
+          />
         )}
 
-        {/* Download Template */}
-        {event?.consentTemplateUrl && (
-          <div className="border border-border-accent p-3 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-text">Consent Form Template</p>
-              <p className="text-xs text-muted">Download, fill for all 4 members, scan and upload as single PDF.</p>
-            </div>
-            <a href={`${import.meta.env.VITE_API_URL}/hackathon/template/${event.id}`}
-              className="btn-secondary text-xs px-3 py-2 shrink-0">
-              Download
-            </a>
-          </div>
+        {consentStatus === 'CONSENT_SUBMITTED' && (
+          <ConsentUnderReview />
         )}
 
-        {/* Upload Section — Leader Only, only during RSVP phase */}
-        {isLeader && ['RSVP_PENDING', 'FINAL_PENDING', 'AWAITING_CONSENT', 'CONSENT_REJECTED'].includes(consent?.status || 'AWAITING_CONSENT') && (
-          <div className="border border-purple/30 p-4 flex flex-col gap-3">
-            <p className="text-xs text-text">Upload Signed Consent Form</p>
-            <p className="text-xs text-muted">Single PDF containing consent forms for all 4 team members. Upload when you are ready to confirm your RSVP.</p>
-            <label className="btn-primary text-xs px-4 py-2.5 text-center cursor-pointer">
-              {uploading ? 'Uploading...' : 'Select PDF File'}
-              <input type="file" accept=".pdf" onChange={handleUpload} className="hidden" disabled={uploading} />
-            </label>
-          </div>
+        {consentStatus === 'CONSENT_UNDER_REVIEW' && (
+          <ConsentUnderReview />
         )}
 
-        {/* Submitted — waiting */}
-        {consent?.status === 'CONSENT_SUBMITTED' && (
-          <div className="border border-purple/30 p-3">
-            <p className="text-xs text-muted">Your consent form is being reviewed. You will be notified once approved.</p>
-          </div>
+        {consentStatus === 'CONSENT_APPROVED' && (
+          <ConsentApproved />
         )}
 
-        {/* Approved */}
-        {consent?.status === 'CONSENT_APPROVED' && (
-          <div className="border border-green-800 bg-[rgba(0,60,0,0.1)] p-3">
-            <p className="text-xs text-green-400">Consent approved. Your team is eligible for the hackathon.</p>
-          </div>
-        )}
-
-        {/* Non-leader message */}
-        {!isLeader && ['AWAITING_CONSENT', 'CONSENT_REJECTED'].includes(consent?.status || 'AWAITING_CONSENT') && (
-          <div className="border border-border-accent p-3">
-            <p className="text-xs text-muted">Your team leader needs to upload the consent form. Contact your team leader.</p>
-          </div>
+        {consentStatus === 'CONSENT_REJECTED' && (
+          <ConsentRejected
+            reason={consent?.rejectionReason}
+            event={event}
+            isLeader={isLeader}
+            uploading={uploading}
+            onUpload={handleUpload}
+          />
         )}
       </section>
 
       {/* Team Members */}
-      <section className="card flex flex-col gap-3 p-4">
-        <p className="font-pixel text-xs text-purple-2">Team: {team.name}</p>
-        <div className="flex flex-col gap-1">
+      <section className="card p-4 space-y-3">
+        <p className="text-xs text-muted font-pixel">Team Members</p>
+        <div className="space-y-1.5">
           {team.members?.map((m, i) => (
-            <p key={i} className="text-xs text-muted">
-              {m.user?.profile?.fullName || m.user?.htpId} {m.userId === team.leaderId ? '(Leader)' : ''}
-            </p>
+            <div key={i} className="flex items-center gap-2 text-xs text-muted">
+              <span className="text-text">{m.user?.profile?.fullName || m.user?.htpId}</span>
+              {m.userId === team.leaderId && <span className="text-purple-2">(Leader)</span>}
+            </div>
           ))}
         </div>
       </section>
@@ -183,13 +145,115 @@ export default function HackathonConsentPage() {
   );
 }
 
-function ProgressItem({ done, pending, label }) {
+function getParticipantState(status) {
+  switch (status) {
+    case 'AWAITING_CONSENT':
+      return { label: 'Action Required', dotColor: 'bg-yellow-400', textColor: 'text-yellow-400' };
+    case 'CONSENT_SUBMITTED':
+    case 'CONSENT_UNDER_REVIEW':
+      return { label: 'Under Review', dotColor: 'bg-purple-400 animate-pulse', textColor: 'text-purple-2' };
+    case 'CONSENT_APPROVED':
+      return { label: 'Approved', dotColor: 'bg-green-400', textColor: 'text-green-400' };
+    case 'CONSENT_REJECTED':
+      return { label: 'Action Required', dotColor: 'bg-red-400', textColor: 'text-red-400' };
+    default:
+      return { label: 'Pending', dotColor: 'bg-muted', textColor: 'text-muted' };
+  }
+}
+
+function ConsentRequired({ event, isLeader, uploading, onUpload }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className={`w-4 h-4 border flex items-center justify-center text-xs ${done ? 'border-green-600 text-green-400' : pending ? 'border-yellow-600 text-yellow-400' : 'border-border-accent text-muted'}`}>
-        {done ? '+' : pending ? '~' : ''}
-      </span>
-      <p className={`text-xs ${done ? 'text-green-400' : pending ? 'text-yellow-400' : 'text-muted'}`}>{label}</p>
+    <div className="space-y-4 pt-2">
+      <div className="space-y-2">
+        <p className="text-sm text-text">Consent Form Required</p>
+        <p className="text-xs text-muted leading-relaxed">
+          All team members must submit signed consent forms before participation.
+        </p>
+      </div>
+
+      {/* Download template */}
+      {event?.consentTemplateUrl && (
+        <a
+          href={`${import.meta.env.VITE_API_URL}/hackathon/template/${event.id}`}
+          className="block border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors"
+        >
+          Download Consent Form
+        </a>
+      )}
+
+      {/* Upload — leader only */}
+      {isLeader ? (
+        <label className="block btn-primary text-xs py-2.5 text-center cursor-pointer">
+          {uploading ? 'Uploading...' : 'Upload Consent PDF'}
+          <input type="file" accept=".pdf" onChange={onUpload} className="hidden" disabled={uploading} />
+        </label>
+      ) : (
+        <p className="text-xs text-muted border border-border-accent p-3">
+          Your team leader will upload the consent form on behalf of the team.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ConsentUnderReview() {
+  return (
+    <div className="space-y-3 pt-2">
+      <p className="text-sm text-text">Consent submitted successfully</p>
+      <p className="text-xs text-muted leading-relaxed">
+        Our team is currently reviewing your submission. You will receive a notification once the review is complete.
+      </p>
+    </div>
+  );
+}
+
+function ConsentApproved() {
+  return (
+    <div className="space-y-3 pt-2">
+      <p className="text-sm text-green-400">Consent approved</p>
+      <p className="text-xs text-muted leading-relaxed">
+        Your consent documents have been approved. You are cleared for hackathon participation.
+      </p>
+    </div>
+  );
+}
+
+function ConsentRejected({ reason, event, isLeader, uploading, onUpload }) {
+  return (
+    <div className="space-y-4 pt-2">
+      <div className="space-y-2">
+        <p className="text-sm text-text">Consent requires correction</p>
+        {reason && (
+          <div className="border border-red-800/50 bg-red-900/10 p-3">
+            <p className="text-xs text-red-300">{reason}</p>
+          </div>
+        )}
+        <p className="text-xs text-muted leading-relaxed">
+          Please review the feedback and upload a corrected document.
+        </p>
+      </div>
+
+      {/* Download template again */}
+      {event?.consentTemplateUrl && (
+        <a
+          href={`${import.meta.env.VITE_API_URL}/hackathon/template/${event.id}`}
+          className="block border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors"
+        >
+          Download Consent Form
+        </a>
+      )}
+
+      {/* Re-upload — leader only */}
+      {isLeader ? (
+        <label className="block btn-primary text-xs py-2.5 text-center cursor-pointer">
+          {uploading ? 'Uploading...' : 'Upload Corrected PDF'}
+          <input type="file" accept=".pdf" onChange={onUpload} className="hidden" disabled={uploading} />
+        </label>
+      ) : (
+        <p className="text-xs text-muted border border-border-accent p-3">
+          Your team leader will upload the corrected consent form.
+        </p>
+      )}
     </div>
   );
 }

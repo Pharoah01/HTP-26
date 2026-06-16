@@ -1,9 +1,11 @@
-import { Routes, Route, useSearchParams, useNavigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { useAuthStore } from './store/authStore.js';
 import { authApi } from './api/index.js';
 import { useInactivityTimeout } from './hooks/useInactivityTimeout.js';
+import { usePlatformStatus } from './hooks/usePlatformStatus.js';
 import SessionWarningModal from './components/auth/SessionWarningModal.jsx';
+import PlatformModeBanner from './components/common/PlatformModeBanner.jsx';
 import RootLayout from './components/layout/RootLayout.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 
@@ -17,6 +19,7 @@ import AuthErrorPage from './pages/public/AuthErrorPage.jsx';
 // Lazy-loaded pages
 const ContactPage = lazy(() => import('./pages/public/ContactPage.jsx'));
 const SponsorsPage = lazy(() => import('./pages/public/SponsorsPage.jsx'));
+const MaintenancePage = lazy(() => import('./pages/public/MaintenancePage.jsx'));
 const ProfileCompletePage = lazy(() => import('./pages/participant/ProfileCompletePage.jsx'));
 const DashboardPage = lazy(() => import('./pages/participant/DashboardPage.jsx'));
 const MyQrPage = lazy(() => import('./pages/participant/MyQrPage.jsx'));
@@ -39,6 +42,7 @@ const AdminSponsors = lazy(() => import('./pages/admin/AdminSponsors.jsx'));
 const AdminRsvp = lazy(() => import('./pages/admin/AdminRsvp.jsx'));
 const AdminCampaigns = lazy(() => import('./pages/admin/AdminCampaigns.jsx'));
 const AdminHackathon = lazy(() => import('./pages/admin/AdminHackathon.jsx'));
+const AdminPlatformControls = lazy(() => import('./pages/admin/AdminPlatformControls.jsx'));
 const OpsDashboard = lazy(() => import('./pages/ops/OpsDashboard.jsx'));
 const OpsQrScanner = lazy(() => import('./pages/ops/OpsQrScanner.jsx'));
 const OpsLookup = lazy(() => import('./pages/ops/OpsLookup.jsx'));
@@ -48,6 +52,9 @@ export default function App() {
 
   // Role-based session timeout with warning modal
   const { showWarning, countdown, handleStayLoggedIn, handleLogout, setPolicy } = useInactivityTimeout();
+
+  // Fetch platform operational status (maintenance, freeze, lockdown)
+  usePlatformStatus();
 
   // Restore session on mount
   useEffect(() => {
@@ -64,6 +71,7 @@ export default function App() {
 
   return (
     <RootLayout>
+      <PlatformModeBanner />
       {showWarning && (
         <SessionWarningModal
           countdown={countdown}
@@ -79,6 +87,7 @@ export default function App() {
         <Route path="/events/:id" element={<EventDetailPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/sponsors" element={<SponsorsPage />} />
+        <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/auth/error" element={<AuthErrorPage />} />
 
@@ -148,6 +157,9 @@ export default function App() {
         } />
         <Route path="/admin/hackathon" element={
           <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminHackathon /></ProtectedRoute>
+        } />
+        <Route path="/admin/platform" element={
+          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminPlatformControls /></ProtectedRoute>
         } />
 
         {/* Ops */}

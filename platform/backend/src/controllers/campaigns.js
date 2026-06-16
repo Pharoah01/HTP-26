@@ -4,7 +4,7 @@ import { audit } from '../services/audit.js';
 import { sendEmail } from '../services/email.js';
 import { logger } from '../utils/logger.js';
 
-// ─── List campaigns ──────────────────────────────────────────────────────────
+
 export async function list(req, res) {
   const { status, page = 1, limit = 20 } = req.query;
   const where = {};
@@ -23,7 +23,7 @@ export async function list(req, res) {
   return ok(res, { campaigns }, null, { page: Number(page), limit: Number(limit), total });
 }
 
-// ─── Create campaign (draft) ─────────────────────────────────────────────────
+
 export async function create(req, res) {
   const { name, subject, body, filters, scheduledAt } = req.body;
 
@@ -43,7 +43,7 @@ export async function create(req, res) {
   return created(res, { campaign });
 }
 
-// ─── Update campaign ─────────────────────────────────────────────────────────
+
 export async function update(req, res) {
   const campaign = await prisma.emailCampaign.findUnique({ where: { id: req.params.id } });
   if (!campaign) return notFound(res, 'Campaign not found');
@@ -66,7 +66,7 @@ export async function update(req, res) {
   return ok(res, { campaign: updated });
 }
 
-// ─── Preview recipients (count + sample) ─────────────────────────────────────
+
 export async function previewRecipients(req, res) {
   const { filters } = req.body;
   const recipients = await resolveRecipients(filters);
@@ -76,7 +76,7 @@ export async function previewRecipients(req, res) {
   });
 }
 
-// ─── Send campaign ───────────────────────────────────────────────────────────
+
 export async function send(req, res) {
   const campaign = await prisma.emailCampaign.findUnique({ where: { id: req.params.id } });
   if (!campaign) return notFound(res, 'Campaign not found');
@@ -104,7 +104,7 @@ export async function send(req, res) {
   return ok(res, { status: 'sending', recipientCount: recipients.length });
 }
 
-// ─── Delete campaign ─────────────────────────────────────────────────────────
+
 export async function remove(req, res) {
   const campaign = await prisma.emailCampaign.findUnique({ where: { id: req.params.id } });
   if (!campaign) return notFound(res, 'Campaign not found');
@@ -115,7 +115,7 @@ export async function remove(req, res) {
   return ok(res, {}, 'Campaign deleted');
 }
 
-// ─── Templates CRUD ──────────────────────────────────────────────────────────
+
 export async function listTemplates(req, res) {
   const templates = await prisma.emailTemplate.findMany({ orderBy: { createdAt: 'desc' } });
   return ok(res, { templates });
@@ -150,7 +150,7 @@ export async function deleteTemplate(req, res) {
   return ok(res, {}, 'Template deleted');
 }
 
-// ─── Internal: Resolve recipients based on filters ───────────────────────────
+
 async function resolveRecipients(filters) {
   const where = { isActive: true, profileComplete: true };
   const registrationWhere = {};
@@ -230,7 +230,7 @@ async function resolveRecipients(filters) {
   });
 }
 
-// ─── Internal: Send emails in batches ────────────────────────────────────────
+
 async function sendBatch(campaign, recipients) {
   const BATCH_SIZE = 50;
   const BATCH_DELAY_MS = 2000; // 2 seconds between batches
@@ -283,7 +283,7 @@ async function sendBatch(campaign, recipients) {
   logger.info('Campaign sent', { campaignId: campaign.id, sentCount, failedCount });
 }
 
-// ─── Internal: Replace template variables ────────────────────────────────────
+
 function replaceVariables(text, recipient) {
   return text
     .replace(/\{\{name\}\}/g, recipient.name || 'Participant')

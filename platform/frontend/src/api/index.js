@@ -96,6 +96,14 @@ export const superAdminApi = {
   auditLogs: (params) => api.get('/super-admin/audit-logs', { params }),
 };
 
+export const platformApi = {
+  status: () => api.get('/platform/status'),
+  fullStatus: () => api.get('/platform/status/full'),
+  toggleMaintenance: (data) => api.post('/platform/maintenance', data),
+  toggleFreeze: (data) => api.post('/platform/freeze', data),
+  toggleLockdown: (data) => api.post('/platform/lockdown', data),
+};
+
 export const rsvpApi = {
   respond: (data) => api.post('/rsvp/respond', data),
   trigger: (data) => api.post('/rsvp/trigger', data),

@@ -124,7 +124,7 @@ export async function participants(req, res) {
   return ok(res, { participants: users }, null, { page: Number(page), limit: Number(limit), total });
 }
 
-// ── Team monitoring ───────────────────────────────────────────────────────────
+// --- Team monitoring ---
 export async function teams(req, res) {
   const { search, eventId, page = 1, limit = 50 } = req.query;
 
@@ -176,7 +176,7 @@ export async function teams(req, res) {
   return ok(res, { teams: enrichedTeams }, null, { page: Number(page), limit: Number(limit), total });
 }
 
-// ── QR monitoring ─────────────────────────────────────────────────────────────
+// --- QR monitoring ---
 export async function qrMonitor(req, res) {
   const { eventId } = req.query;
 
