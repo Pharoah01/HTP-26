@@ -16,9 +16,9 @@ export function useInactivityTimeout() {
     if (policyRef.current?.idleTimeout) return policyRef.current.idleTimeout * 1000;
     // Fallback defaults by role
     const role = user?.role;
-    if (role === 'SUPER_ADMIN') return 5 * 60 * 1000;
-    if (role === 'ADMIN') return 15 * 60 * 1000;
-    if (role === 'OWASPHTP26') return 20 * 60 * 1000;
+    if (role === 'SUPER_ADMIN') return 90 * 60 * 1000;
+    if (role === 'ADMIN') return 45 * 60 * 1000;
+    if (role === 'OWASPHTP26') return 50 * 60 * 1000;
     return 45 * 60 * 1000; // PARTICIPANT
   }, [user?.role]);
 

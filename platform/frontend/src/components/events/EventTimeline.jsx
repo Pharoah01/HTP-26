@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 
 const TIMELINE_DATA = [
-  { day: 'DAY 1', title: 'Expert Talk', date: 'June 22', time: '10:00 AM - 3:00 PM', venue: 'Soundarabai Auditorium', desc: 'Industry expert cybersecurity session with Q&A.', color: 'border-cyan-600', dot: 'bg-cyan-400', glow: 'shadow-[0_0_12px_rgba(34,197,94,0.4)]' },
-  { day: 'DAY 2', title: 'Masterclass', date: 'June 23', time: '9:30 AM - 3:00 PM', venue: 'Soundarabai Auditorium', desc: 'Advanced cybersecurity masterclass for students.', color: 'border-purple', dot: 'bg-purple', glow: 'shadow-[0_0_12px_rgba(111,53,255,0.4)]' },
-  { day: 'DAY 3', title: 'CSS Battle', date: 'June 24', time: '10:00 AM - 3:00 PM', venue: 'Career Nexus Hub', desc: 'Recreate visual targets using only HTML/CSS. Team of 1-2.', color: 'border-lime-500', dot: 'bg-lime-400', glow: 'shadow-[0_0_12px_rgba(56,189,248,0.4)]' },
-  { day: 'DAY 4', title: 'Wargames CTF', date: 'June 25', time: '9:30 AM - 6:00 PM', venue: 'Career Nexus Hub', desc: 'Web, crypto, forensics, OSINT challenges. Team of 2-4.', color: 'border-red-500', dot: 'bg-red-400', glow: 'shadow-[0_0_12px_rgba(234,179,8,0.4)]' },
-  { day: 'DAY 5', title: 'Zero X Hackathon', date: 'June 26', time: '8:00 AM - 8:00 AM+1', venue: 'Career Nexus Hub', desc: '24-hour build sprint to prototype solutions. Team of 2-4.', color: 'border-amber-500', dot: 'bg-amber-400', glow: 'shadow-[0_0_12px_rgba(239,68,68,0.4)]' },
+  { day: 'DAY 1', title: 'Expert Talk', date: 'July 4', time: '9:00 AM - 4:30 PM', venue: 'Soundarabai Auditorium', desc: 'Industry expert cybersecurity session with Q&A.', color: 'border-cyan-600', dot: 'bg-cyan-400', glow: 'shadow-[0_0_12px_rgba(34,197,94,0.4)]' },
+  { day: 'DAY 2', title: 'Cybersecurity Masterclass', date: 'July 6', time: '9:00 AM - 4:30 PM', venue: 'Soundarabai Auditorium', desc: 'Advanced cybersecurity masterclass for students.', color: 'border-purple', dot: 'bg-purple', glow: 'shadow-[0_0_12px_rgba(111,53,255,0.4)]' },
+  { day: 'DAY 3', title: 'CSS Battle', date: 'July 7', time: '9:00 AM - 4:30 PM', venue: 'Career Nexus Hub', desc: 'Recreate visual targets using only HTML/CSS. Team of 1-2.', color: 'border-lime-500', dot: 'bg-lime-400', glow: 'shadow-[0_0_12px_rgba(56,189,248,0.4)]' },
+  { day: 'DAY 4', title: 'Wargames CTF', date: 'July 8', time: '9:00 AM - 4:30 PM', venue: 'Career Nexus Hub', desc: 'Web, crypto, forensics, OSINT challenges. Team of 2-4.', color: 'border-red-500', dot: 'bg-red-400', glow: 'shadow-[0_0_12px_rgba(234,179,8,0.4)]' },
+  { day: 'DAY 5', title: 'Zero X Hackathon', date: 'July 9', time: 'From 9:00 AM onwards', venue: 'Career Nexus Hub', desc: '24-hour build sprint to prototype solutions. Team of 2-4.', color: 'border-amber-500', dot: 'bg-amber-400', glow: 'shadow-[0_0_12px_rgba(239,68,68,0.4)]' },
 ];
 
 function TimelineCard({ item, index }) {
@@ -55,7 +55,7 @@ export default function EventTimeline() {
       <div className="text-center">
         <p className="kicker">Event Schedule</p>
         <h2 className="mt-1">5 Days of Cyber Events</h2>
-        <p className="text-muted text-xs sm:text-sm mt-2">June 22 - 26, 2026 | Sathyabama Institute of Science and Technology</p>
+        <p className="text-muted text-xs sm:text-sm mt-2">July 4 - 9, 2026 | Sathyabama Institute of Science and Technology</p>
       </div>
 
       {/* Timeline container */}

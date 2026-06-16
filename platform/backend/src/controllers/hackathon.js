@@ -277,5 +277,11 @@ export async function downloadConsent(req, res) {
   if (!consent?.fileUrl) return notFound(res, 'File not found');
 
   const filePath = join(process.cwd(), consent.fileUrl);
-  res.download(filePath, consent.fileName || 'consent.pdf');
+  const fileName = consent.fileName || 'consent.pdf';
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+
+  const { createReadStream } = await import('fs');
+  createReadStream(filePath).pipe(res);
 }

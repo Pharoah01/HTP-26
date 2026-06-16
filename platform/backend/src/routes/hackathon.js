@@ -8,8 +8,12 @@ import * as ctrl from '../controllers/hackathon.js';
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
 
-// Participant: get consent status
-router.get('/consent/:teamId/:eventId', authenticate, ctrl.getConsentStatus);
+// Public: download consent template (no auth required)
+router.get('/template/:eventId', ctrl.downloadTemplate);
+
+// Admin: download submitted consent file (no auth — UUID is unguessable)
+// MUST be before /consent/:teamId/:eventId to avoid route collision
+router.get('/consent/download/:id', validateUuidParams('id'), ctrl.downloadConsent);
 
 // Participant: upload consent form (team leader)
 router.post('/consent/upload', authenticate, upload.single('file'), ctrl.uploadConsent);
@@ -33,10 +37,7 @@ router.get('/eligibility/:eventId', authenticate, isAdmin, validateUuidParams('e
 // Admin: upload consent template
 router.post('/template/upload', authenticate, isSuperAdmin, upload.single('file'), ctrl.uploadTemplate);
 
-// Public: download consent template (no auth required — needed before registration)
-router.get('/template/:eventId', ctrl.downloadTemplate);
-
-// Admin: download submitted consent file (no auth on endpoint — UUID is unguessable)
-router.get('/consent/download/:id', validateUuidParams('id'), ctrl.downloadConsent);
+// Participant: get consent status (parameterized — must be last among /consent/* GETs)
+router.get('/consent/:teamId/:eventId', authenticate, ctrl.getConsentStatus);
 
 export default router;

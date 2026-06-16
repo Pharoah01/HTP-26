@@ -34,16 +34,16 @@ export const KEYS = {
 
 
 export const SESSION_POLICY = {
-  SUPER_ADMIN: { idle: 60 * 60, absolute: 24 * 60 * 60 },       // 1 hr idle, 24 hr max
-  ADMIN:       { idle: 15 * 60, absolute: 12 * 60 * 60 },      // 15 min idle, 12 hr max
-  OWASPHTP26:  { idle: 20 * 60, absolute: 12 * 60 * 60 },      // 20 min idle, 12 hr max
+  SUPER_ADMIN: { idle: 90 * 60, absolute: 24 * 60 * 60 },       // 1.5 hr idle, 24 hr max
+  ADMIN:       { idle: 45 * 60, absolute: 12 * 60 * 60 },      // 45 min idle, 12 hr max
+  OWASPHTP26:  { idle: 50 * 60, absolute: 12 * 60 * 60 },      // 50 min idle, 12 hr max
   PARTICIPANT: { idle: 45 * 60, absolute: 24 * 60 * 60 },      // 45 min idle, 24 hr max
 };
 
 export const TTL = {
-  session: 60 * 60 * 24,          // 24 hours (max possible — role policy enforces tighter)
+  session: 60 * 60 * 24,          
   qrScan: 60 * 60 * 24,           // 24 hours
-  qrActiveScan: 5,                 // 5 seconds — race condition window
+  qrActiveScan: 5,                 // 5 seconds
   eventCache: 60 * 5,             // 5 minutes
   attendanceCache: 60 * 2,        // 2 minutes
   otpState: 60 * 10,              // 10 minutes

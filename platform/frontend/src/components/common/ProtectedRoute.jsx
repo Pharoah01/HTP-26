@@ -4,7 +4,7 @@ import { usePlatformStore } from '../../store/platformStore.js';
 
 export default function ProtectedRoute({ children, roles }) {
   const { user, isLoading } = useAuthStore();
-  const { maintenance, emergencyLockdown, registrationFreeze } = usePlatformStore();
+  const { maintenance, emergencyLockdown } = usePlatformStore();
 
   if (isLoading) {
     return (

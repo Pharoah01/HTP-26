@@ -31,7 +31,7 @@ export default function RootLayout({ children }) {
           <img
             src="/dome_bama.PNG"
             alt="Sathyabama University"
-            className="h-8 sm:h-10 object-contain opacity-80"
+            className="h-8 sm:h-10 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.3)]"
             draggable="false"
           />
         </div>

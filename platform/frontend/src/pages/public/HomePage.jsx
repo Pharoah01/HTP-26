@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore.js';
 import EventTimeline from '../../components/events/EventTimeline.jsx';
 
-const FEST_START = '2026-06-22T09:30:00+05:30';
+const FEST_START = '2026-07-04T09:00:00+05:30';
 
 function useCountdown(target) {
   const [diff, setDiff] = useState(new Date(target) - Date.now());
@@ -54,6 +54,16 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Event Poster */}
+      <section className="border border-border-accent overflow-hidden rounded-sm">
+        <img
+          src="/htp-poster.png"
+          alt="Hack The Planet 2026 — 5 Day Cybersecurity Event"
+          className="w-full h-auto object-cover"
+          draggable="false"
+        />
+      </section>
+
       {/* Countdown */}
       <section className="card relative overflow-hidden flex flex-col gap-4 p-4 sm:p-6">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />
@@ -61,7 +71,7 @@ export default function HomePage() {
         <div>
           <h2>Live Countdown</h2>
           <p className="text-muted text-xs mt-1">Current: {nowStr}</p>
-          <p className="text-muted text-xs">Target: June 22, 2026 | 09:30 AM IST</p>
+          <p className="text-muted text-xs">Target: July 4, 2026 | 09:00 AM IST</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[['Days', cd.days], ['Hours', cd.hours], ['Minutes', cd.minutes], ['Seconds', cd.seconds]].map(([label, val]) => (

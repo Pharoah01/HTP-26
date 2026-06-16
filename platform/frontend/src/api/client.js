@@ -32,10 +32,6 @@ api.interceptors.response.use(
           registrationFreeze: usePlatformStore.getState().registrationFreeze,
           emergencyLockdown: usePlatformStore.getState().emergencyLockdown,
         });
-        // Redirect to maintenance page if not already there
-        if (window.location.pathname !== '/maintenance') {
-          window.location.href = '/maintenance';
-        }
       } else if (code === 'EMERGENCY_LOCKDOWN') {
         usePlatformStore.getState().setStatus({
           maintenance: usePlatformStore.getState().maintenance,
