@@ -417,16 +417,11 @@ export async function promoteFromWaitlist(eventId, capacity, count) {
       },
     });
 
-    // Send regular confirmation email (participant doesn't need to know it was from waitlist)
-    const { sendRegistrationConfirmed } = await import('../services/email.js');
-    sendRegistrationConfirmed(reg.user.email, {
+    // Send promotion-aware confirmation email
+    const { sendWaitlistPromoted } = await import('../services/email.js');
+    sendWaitlistPromoted(reg.user.email, {
       name: reg.user.profile?.fullName || 'Participant',
-      htpId: reg.user.htpId,
       eventName: eventDetails?.name || 'Event',
-      eventDay: eventDetails?.day || '',
-      eventDate: eventDetails?.date ? new Date(eventDetails.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
-      eventVenue: eventDetails?.venue || '',
-      format: eventDetails?.format || '',
       frontendUrl: process.env.FRONTEND_URL,
     }, reg.userId).catch(() => {});
   }

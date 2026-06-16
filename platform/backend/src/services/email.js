@@ -166,29 +166,39 @@ function badge(text, color = '#22c55e') {
 
 export const templates = {
 
-  // 1. Registration confirmation + QR ticket
+  // 1. Registration confirmation
   registrationConfirmed({ name, htpId, eventName, eventDate, eventVenue, eventDay, format, teamName, frontendUrl }) {
     const subject = `Registration Confirmed - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
       ${card('Registration Confirmed', `
         <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">Your registration for ${eventName} has been confirmed.</p>
+      `)}
+      ${card('Registration Details', `
         ${row('Participant', name)}
         ${row('HTP-ID', htpId, '#6f35ff')}
         ${row('Event', eventName)}
-        ${row('Day', eventDay)}
         ${row('Date', eventDate)}
+        ${row('Day', eventDay)}
         ${row('Venue', eventVenue)}
         ${row('Participation', format)}
         ${teamName ? row('Team', teamName, '#9b7dff') : ''}
         <div style="margin-top:16px;">${badge('CONFIRMED')}</div>
       `)}
-      ${card('What Happens Next', `
-        <p style="margin:0 0 4px;font-size:13px;color:#c6b8e8;">You will receive a final attendance confirmation closer to the event date. Once confirmed, your QR ticket will be generated.</p>
-        ${btn('View Dashboard', `${frontendUrl}/dashboard`)}
+      ${card('Next Steps', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">Monitor your registration from the participant dashboard.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">RSVP confirmation will be required before event day.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">For team events, ensure your team remains complete and active.</p>
+        <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">Important updates including venue changes, event instructions, and announcements will be communicated through the platform and email.</p>
+        ${btn('Open Dashboard', `${frontendUrl}/dashboard`)}
       `)}
-      ${card('Important', `
-        <p style="margin:0;font-size:12px;color:#c6b8e8;line-height:1.7;">Carry your College/Institution ID card on event day. Walk-in participation is not permitted without prior registration.</p>
+      ${card('Important Information', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Carry a valid College/Institution ID card on event day.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• RSVP confirmation is mandatory for participation.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Team registrations must maintain valid team membership throughout the event lifecycle.</p>
+        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• Follow official platform notifications for updates regarding event schedules, venue information, and reporting instructions.</p>
       `)}
+      ${note('Need help? Contact us at owasp@sist.sathyabama.ac.in')}
+      <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };
   },
@@ -210,20 +220,25 @@ export const templates = {
     return { subject, html };
   },
 
-  // 3. Waitlist promoted
-  waitlistPromoted({ name, htpId, eventName, eventDate, eventVenue, frontendUrl }) {
-    const subject = `You're In! Waitlist Promoted - ${eventName} | HTP 2026`;
+  // 3. Waitlist promoted (slot became available)
+  waitlistPromoted({ name, eventName, frontendUrl }) {
+    const subject = `Registration Confirmed - ${eventName} | HTP 2026`;
     const html = baseTemplate(`
-      ${card('Waitlist Promoted', `
-        <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">A slot opened up and you have been promoted from the waitlist.</p>
-        ${row('Participant', name)}
-        ${row('HTP-ID', htpId, '#6f35ff')}
-        ${row('Event', eventName)}
-        ${row('Date', eventDate)}
-        ${row('Venue', eventVenue)}
-        <div style="margin-top:16px;">${badge('CONFIRMED')}</div>
-        ${btn('Get Your QR Ticket', `${frontendUrl}/dashboard`)}
+      ${card('Registration Confirmed', `
+        <p style="margin:0 0 12px;font-size:14px;color:#c6b8e8;">Good news.</p>
+        <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">A slot has become available for:</p>
+        <p style="margin:0 0 16px;font-size:15px;font-weight:600;color:#f4f0ff;">${eventName}</p>
+        <p style="margin:0 0 16px;font-size:13px;color:#c6b8e8;">Your registration has now been confirmed.</p>
+        <p style="margin:0 0 16px;font-size:13px;color:#c6b8e8;">Please visit your dashboard and complete any pending RSVP requirements to secure your participation.</p>
+        ${btn('Open Dashboard', `${frontendUrl}/dashboard`)}
       `)}
+      ${card('Important Information', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• RSVP confirmation is mandatory for participation.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Review your dashboard for important updates and deadlines.</p>
+        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• Venue updates and event instructions will be shared through the platform.</p>
+      `)}
+      ${note('Need help? Contact us at owasp@sist.sathyabama.ac.in')}
+      <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };
   },
@@ -341,19 +356,23 @@ export const templates = {
   welcome({ name, htpId, frontendUrl }) {
     const subject = `Welcome to Hack The Planet 2026`;
     const html = baseTemplate(`
-      ${card('Welcome to Hack The Planet', `
-        <p style="margin:0 0 16px;font-size:14px;color:#c6b8e8;">Hi <strong style="color:#f4f0ff;">${name}</strong>, your profile is complete. You can now register for events.</p>
-        <p style="margin:0 0 8px;font-size:11px;color:#8b7ab8;text-transform:uppercase;letter-spacing:0.08em;text-align:center;">Your Participant ID</p>
+      ${card('Welcome', `
+        <p style="margin:0 0 12px;font-size:14px;color:#c6b8e8;">Hi <strong style="color:#f4f0ff;">${name}</strong>,</p>
+        <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">Welcome to Hack The Planet 2026.</p>
+        <p style="margin:0 0 16px;font-size:13px;color:#c6b8e8;">Your profile has been successfully completed and your participant account is now active.</p>
+        <p style="margin:0 0 8px;font-size:11px;color:#8b7ab8;text-transform:uppercase;letter-spacing:0.08em;">Participant ID</p>
         ${htpIdBlock(htpId)}
-        <p style="margin:0;font-size:11px;color:#8b7ab8;text-align:center;">Keep this ID safe. You will need it at the event.</p>
+        <p style="margin:0 0 0;font-size:11px;color:#8b7ab8;">Please keep this ID safe. It will be used throughout the event for registrations, attendance verification, and support.</p>
       `)}
-      ${card('Next Steps', `
-        ${row('1', 'Browse events and register')}
-        ${row('2', 'Create or join a team (for team events)')}
-        ${row('3', 'Get your QR ticket from the dashboard')}
-        ${row('4', 'Present QR at event entrance')}
-        ${btn('Browse Events', `${frontendUrl}/events`)}
+      ${card('What You Can Do Next', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">1. Explore available events</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">2. Register for events that interest you</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">3. Create or join a team for team-based competitions</p>
+        <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">4. Complete any required RSVP actions before event day</p>
+        ${btn('Explore Events', `${frontendUrl}/events`)}
       `)}
+      ${note("We're excited to have you as part of Hack The Planet 2026. See you at the event.")}
+      <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };
   },
