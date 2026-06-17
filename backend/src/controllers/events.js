@@ -18,7 +18,7 @@ export async function list(req, res) {
         venueInstructions: true, mapsUrl: true, reportingTime: true,
         format: true, capacity: true, teamMinSize: true, teamMaxSize: true,
         isOpen: true, isLocked: true, registrationPaused: true,
-        rsvpRound1At: true, rsvpRound2At: true, rsvpDeadline1: true, rsvpDeadline2: true,
+        rsvpTriggeredAt: true, rsvpDeadline: true,
         posterUrl: true, tags: true, rules: true,
         _count: { select: { registrations: true } },
       },
