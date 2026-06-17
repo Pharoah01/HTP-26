@@ -85,9 +85,9 @@ export default function HackathonConsentPage() {
         <span className="frame-corner frame-bl" /><span className="frame-corner frame-br" />
 
         {/* Event Info */}
-        <div className="space-y-1">
-          <h1 className="font-pixel text-sm text-text">{event?.name || 'Zero X Hackathon'}</h1>
-          <p className="text-xs text-muted">{team.name} · {event?.venue || 'Venue TBA'}</p>
+        <div className="space-y-1 min-w-0">
+          <h1 className="font-pixel text-sm text-text break-words">{event?.name || 'Zero X Hackathon'}</h1>
+          <p className="text-xs text-muted truncate">{team.name} · {event?.venue || 'Venue TBA'}</p>
         </div>
 
         {/* Status */}

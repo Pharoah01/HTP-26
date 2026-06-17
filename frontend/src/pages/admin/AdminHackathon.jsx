@@ -68,9 +68,9 @@ export default function AdminHackathon() {
   if (loading) return <div className="skeleton h-64" />;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 px-2 sm:px-0">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
-      <h1 className="glow-title text-2xl">Hackathon Consent Management</h1>
+      <h1 className="glow-title text-lg sm:text-2xl">Hackathon Consent Management</h1>
 
       {/* Event selector */}
       <div className="flex flex-wrap gap-2">
@@ -111,24 +111,24 @@ export default function AdminHackathon() {
         {consents.length === 0 && <p className="text-muted text-sm">No consent submissions found.</p>}
         {consents.map(c => (
           <div key={c.id} className="card flex flex-col gap-3 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-pixel text-xs">{c.team?.name || 'Unknown Team'}</p>
-                <p className="text-xs text-muted mt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-pixel text-xs truncate">{c.team?.name || 'Unknown Team'}</p>
+                <p className="text-xs text-muted mt-1 break-words">
                   {c.team?.members?.map(m => m.name || m.htpId).join(', ')}
                 </p>
               </div>
-              <span className={`text-xs font-pixel ${c.status === 'CONSENT_APPROVED' ? 'text-green-400' : c.status === 'CONSENT_REJECTED' ? 'text-red-400' : 'text-yellow-400'}`}>
+              <span className={`text-xs font-pixel shrink-0 ${c.status === 'CONSENT_APPROVED' ? 'text-green-400' : c.status === 'CONSENT_REJECTED' ? 'text-red-400' : 'text-yellow-400'}`}>
                 {c.status.replace('CONSENT_', '')}
               </span>
             </div>
 
             {c.fileName && (
-              <div className="flex items-center gap-3">
-                <a href={`${import.meta.env.VITE_API_URL}/hackathon/consent/download/${c.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-2 hover:text-purple">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+                <a href={`${import.meta.env.VITE_API_URL}/hackathon/consent/download/${c.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-2 hover:text-purple truncate">
                   {c.fileName} ({Math.round(c.fileSize / 1024)}KB)
                 </a>
-                {c.uploadedAt && <span className="text-xs text-muted">Uploaded: {new Date(c.uploadedAt).toLocaleString()}</span>}
+                {c.uploadedAt && <span className="text-xs text-muted shrink-0">Uploaded: {new Date(c.uploadedAt).toLocaleString()}</span>}
               </div>
             )}
 
@@ -138,11 +138,11 @@ export default function AdminHackathon() {
 
             {/* Actions */}
             {(c.status === 'CONSENT_SUBMITTED' || c.status === 'CONSENT_UNDER_REVIEW') && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => { setReviewTarget(c); setReviewAction('approve'); }}
-                  className="text-xs border border-green-700 text-green-400 px-3 py-2 hover:bg-green-900/20">Approve</button>
+                  className="text-xs border border-green-700 text-green-400 px-3 py-2 hover:bg-green-900/20 flex-1 sm:flex-none">Approve</button>
                 <button type="button" onClick={() => { setReviewTarget(c); setReviewAction('reject'); }}
-                  className="text-xs border border-red-700 text-red-400 px-3 py-2 hover:bg-red-900/20">Reject</button>
+                  className="text-xs border border-red-700 text-red-400 px-3 py-2 hover:bg-red-900/20 flex-1 sm:flex-none">Reject</button>
               </div>
             )}
           </div>
@@ -151,8 +151,8 @@ export default function AdminHackathon() {
 
       {/* Review Modal */}
       {reviewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={() => setReviewTarget(null)}>
-          <div className="card w-full max-w-md flex flex-col gap-4 p-5" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onClick={() => setReviewTarget(null)}>
+          <div className="card w-full sm:max-w-md flex flex-col gap-4 p-5 rounded-t-lg sm:rounded-none max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <p className="font-pixel text-xs text-purple-2">{reviewAction === 'approve' ? 'Approve Consent' : 'Reject Consent'}</p>
             <p className="text-xs text-muted">Team: {reviewTarget.team?.name}</p>
 
@@ -176,12 +176,12 @@ export default function AdminHackathon() {
               <textarea className="input text-sm resize-none" rows={2} value={reviewNotes} onChange={e => setReviewNotes(e.target.value)} />
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <button type="button" onClick={handleReview}
                 className={`flex-1 text-xs py-2.5 border ${reviewAction === 'approve' ? 'border-green-700 text-green-400' : 'border-red-700 text-red-400'}`}>
                 {reviewAction === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}
               </button>
-              <button type="button" onClick={() => setReviewTarget(null)} className="btn-secondary text-xs px-4 py-2.5">Cancel</button>
+              <button type="button" onClick={() => setReviewTarget(null)} className="btn-secondary text-xs px-4 py-2.5 sm:flex-none">Cancel</button>
             </div>
           </div>
         </div>

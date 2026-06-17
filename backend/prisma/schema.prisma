@@ -240,6 +240,8 @@ model Event {
   bannerUrl    String?
   rules        Json?       // structured rules array
   tags         String[]
+  consentTemplateUrl String? // Path to uploaded consent form template PDF
+  consentRequired    Boolean @default(false) // Whether this event requires consent forms
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 

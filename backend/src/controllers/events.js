@@ -20,6 +20,7 @@ export async function list(req, res) {
         isOpen: true, isLocked: true, registrationPaused: true,
         rsvpTriggeredAt: true, rsvpDeadline: true,
         posterUrl: true, tags: true, rules: true,
+        consentTemplateUrl: true, consentRequired: true,
         _count: { select: { registrations: true } },
       },
     });
