@@ -10,7 +10,7 @@ const STATUS_COLORS = {
   draft: 'text-muted', scheduled: 'text-yellow-400', sending: 'text-purple-2', sent: 'text-green-400', failed: 'text-red-400',
 };
 
-const FILTER_STATUSES = ['CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'RSVP_EXPIRED', 'NO_SHOW'];
+const FILTER_STATUSES = ['REGISTERED', 'CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'RSVP_EXPIRED', 'NO_SHOW'];
 
 export default function AdminCampaigns() {
   const { user } = useAuthStore();
@@ -136,7 +136,7 @@ export default function AdminCampaigns() {
 }
 
 function CampaignComposer({ open, onClose, onSaved }) {
-  const [form, setForm] = useState({ name: '', subject: '', body: '', eventId: '', status: '' });
+  const [form, setForm] = useState({ name: '', subject: '', body: '', eventId: '', status: '', audience: 'registered' });
   const [events, setEvents] = useState([]);
   const [preview, setPreview] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -145,7 +145,7 @@ function CampaignComposer({ open, onClose, onSaved }) {
   useEffect(() => {
     if (open) {
       api.get('/events').then(r => setEvents(r.data.data.events || [])).catch(() => {});
-      setForm({ name: '', subject: '', body: '', eventId: '', status: '' });
+      setForm({ name: '', subject: '', body: '', eventId: '', status: '', audience: 'registered' });
       setPreview(null);
     }
   }, [open]);
@@ -154,8 +154,9 @@ function CampaignComposer({ open, onClose, onSaved }) {
 
   async function handlePreview() {
     const filters = {};
-    if (form.eventId) filters.eventId = form.eventId;
-    if (form.status) filters.status = form.status;
+    if (form.audience === 'all') filters.allUsers = true;
+    if (form.eventId && form.audience !== 'all') filters.eventId = form.eventId;
+    if (form.status && form.audience !== 'all') filters.status = form.status;
     try {
       const r = await api.post('/campaigns/preview-recipients', { filters });
       setPreview(r.data.data);
@@ -166,8 +167,9 @@ function CampaignComposer({ open, onClose, onSaved }) {
     if (!form.subject.trim() || !form.body.trim()) { toastError('Subject and body required'); return; }
     setSaving(true);
     const filters = {};
-    if (form.eventId) filters.eventId = form.eventId;
-    if (form.status) filters.status = form.status;
+    if (form.audience === 'all') filters.allUsers = true;
+    if (form.eventId && form.audience !== 'all') filters.eventId = form.eventId;
+    if (form.status && form.audience !== 'all') filters.status = form.status;
     try {
       await api.post('/campaigns', { name: form.name || form.subject, subject: form.subject, body: form.body, filters });
       success('Campaign saved as draft');
@@ -188,21 +190,38 @@ function CampaignComposer({ open, onClose, onSaved }) {
             <input className="input text-sm" value={form.name} onChange={e => set('name', e.target.value)} placeholder="June RSVP Reminder" />
           </div>
           <div className="flex flex-col gap-1">
-            <p className="text-xs text-purple-2 uppercase tracking-widest">Event Filter</p>
-            <select className="input text-sm" value={form.eventId} onChange={e => set('eventId', e.target.value)}>
-              <option value="">All Participants</option>
-              {events.map(ev => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
+            <p className="text-xs text-purple-2 uppercase tracking-widest">Send To</p>
+            <select className="input text-sm" value={form.audience} onChange={e => set('audience', e.target.value)}>
+              <option value="registered">Registered Participants (filtered)</option>
+              <option value="all">All Users (everyone on platform)</option>
             </select>
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <p className="text-xs text-purple-2 uppercase tracking-widest">Status Filter</p>
-          <select className="input text-sm" value={form.status} onChange={e => set('status', e.target.value)}>
-            <option value="">All Statuses</option>
-            {FILTER_STATUSES.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
-          </select>
-        </div>
+        {form.audience !== 'all' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <p className="text-xs text-purple-2 uppercase tracking-widest">Event Filter</p>
+              <select className="input text-sm" value={form.eventId} onChange={e => set('eventId', e.target.value)}>
+                <option value="">All Events</option>
+                {events.map(ev => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="text-xs text-purple-2 uppercase tracking-widest">Status Filter</p>
+              <select className="input text-sm" value={form.status} onChange={e => set('status', e.target.value)}>
+                <option value="">All Statuses</option>
+                {FILTER_STATUSES.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+              </select>
+            </div>
+          </div>
+        )}
+
+        {form.audience === 'all' && (
+          <p className="text-xs text-yellow-400 border border-yellow-800/50 bg-yellow-900/10 p-2">
+            This will send to ALL users who have completed their profile on the platform, regardless of registration status.
+          </p>
+        )}
 
         <div className="flex flex-col gap-1">
           <p className="text-xs text-purple-2 uppercase tracking-widest">Subject</p>

@@ -155,6 +155,25 @@ async function resolveRecipients(filters) {
   const where = { isActive: true, profileComplete: true };
   const registrationWhere = {};
 
+  // All users mode — every user with a complete profile
+  if (filters.allUsers) {
+    const allUsers = await prisma.user.findMany({
+      where,
+      select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } },
+    });
+    const seen = new Set();
+    return allUsers.filter(u => {
+      if (seen.has(u.email)) return false;
+      seen.add(u.email);
+      return true;
+    }).map(u => ({
+      id: u.id,
+      email: u.email,
+      htpId: u.htpId,
+      name: u.profile?.fullName || '',
+    }));
+  }
+
   // Event filter
   if (filters.eventId) registrationWhere.eventId = filters.eventId;
 
