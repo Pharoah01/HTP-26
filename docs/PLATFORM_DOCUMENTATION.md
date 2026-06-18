@@ -2,7 +2,7 @@
 
 **Stack:** Node.js/Express · Prisma/PostgreSQL · Redis · React/Vite · Zustand  
 **Roles:** `SUPER_ADMIN` · `ADMIN` · `OWASPHTP26` (Mods) · `PARTICIPANT`  
-**Last updated:** 2026-05-31 (RSVP Architecture + Edge Cases)
+**Last updated:** 2026-06-18 (Single RSVP + Hackathon Consent + Platform Modes)
 
 ---
 
@@ -84,9 +84,9 @@ Browser (React/Vite)
 
 | Role | Idle Timeout | Absolute Max |
 |------|-------------|--------------|
-| SUPER_ADMIN | 5 minutes | 6 hours |
-| ADMIN | 15 minutes | 12 hours |
-| OWASPHTP26 | 20 minutes | 12 hours |
+| SUPER_ADMIN | 90 minutes | 24 hours |
+| ADMIN | 45 minutes | 12 hours |
+| OWASPHTP26 | 50 minutes | 12 hours |
 | PARTICIPANT | 45 minutes | 24 hours |
 
 ### Refresh Token Rotation
@@ -178,7 +178,7 @@ Each session stores: IP address, User-Agent, creation timestamp. Users can view 
 ### Philosophy
 - Registration does NOT equal attendance
 - Registration expresses interest
-- Actual attendance is determined through RSVP confirmation phases
+- Actual attendance is determined through RSVP confirmation
 - Registrations never close automatically — waitlist absorbs overflow
 
 ### Flow
@@ -198,38 +198,33 @@ Each session stores: IP address, User-Agent, creation timestamp. Users can view 
 
 ### Registration Statuses (Full Lifecycle)
 ```
-CONFIRMED → RSVP_PENDING → RSVP_CONFIRMED → FINAL_PENDING → FINAL_CONFIRMED → CHECKED_IN → ATTENDED
+CONFIRMED → RSVP_PENDING → RSVP_CONFIRMED → CHECKED_IN → ATTENDED
                           → RSVP_DECLINED
-                                                             → FINAL_DECLINED
-WAITLISTED → (promoted) → CONFIRMED → ...
+WAITLISTED → (promoted) → RSVP_PENDING → ...
 CANCELLED (participant withdrew)
 REJECTED (admin action)
 NO_SHOW (post-event: confirmed but didn't check in)
 ```
 
-### RSVP System (Manual, SUPER_ADMIN Only)
-RSVP rounds are triggered manually by SUPER_ADMIN from `/admin/rsvp`:
+### RSVP System (Single Round, Manual, SUPER_ADMIN Only)
 
-**Round 1 (Attendance Intent):**
-- SUPER_ADMIN clicks "Trigger RSVP Round 1"
+The system uses a **single RSVP round** triggered manually by SUPER_ADMIN from `/admin/rsvp`:
+
+- SUPER_ADMIN clicks "Trigger RSVP"
 - All CONFIRMED → `RSVP_PENDING`
-- Participants receive "Attendance Confirmation" email (no internal jargon)
+- Participants receive "Confirm Your Attendance" email (no internal jargon)
 - Participant dashboard shows "Action Required" with "I Will Attend" / "Cannot Attend"
+- Confirm → `RSVP_CONFIRMED`
 - Decline → `RSVP_DECLINED` → auto-promotes from waitlist
 
-**Round 2 (Final Commitment):**
-- SUPER_ADMIN clicks "Trigger RSVP Round 2"
-- All RSVP_CONFIRMED → `FINAL_PENDING`
-- Same participant-facing flow
-- Confirm → `FINAL_CONFIRMED` (QR generated at this stage)
-- Decline → `FINAL_DECLINED` → auto-promotes from waitlist
+For **team events**, the team leader responds on behalf of the team. They can mark individual members as absent (partial team confirmation).
 
 ### Participant-Facing Language
-Participants never see: "RSVP", "Round 1/2", "waitlist", "capacity"
-They see: "Action Required", "I Will Attend", "Cannot Attend", "Your registration will be confirmed"
+Participants never see: "RSVP", "waitlist", "capacity"
+They see: "Action Required", "I Will Attend", "Cannot Attend"
 
-### RSVP Deadlines
-- Configurable per event via admin panel (`rsvpDeadline1`, `rsvpDeadline2`)
+### RSVP Deadline
+- Single deadline per event: `rsvpDeadline` (configurable via admin panel)
 - Displayed in admin RSVP metrics panel
 - Non-response handling is manual (SUPER_ADMIN decides)
 
@@ -240,24 +235,27 @@ Triggered automatically when:
 - A participant is banned (cascade)
 - Event capacity is increased
 
+Promoted participants move to `RSVP_PENDING` and receive a notification email.
+
 ### Admin RSVP Panel (`/admin/rsvp`)
 - Event selector tabs
-- 12-metric grid: capacity, registered, confirmed, waitlisted, RSVP states, expected attendance
-- RSVP round info (triggered dates, deadlines)
-- Actions (SUPER_ADMIN only): Trigger Round 1, Trigger Round 2, Promote Waitlist, Export CSV
+- Metrics grid: capacity, registered, confirmed, waitlisted, RSVP states, expected attendance
+- RSVP info (triggered date, deadline)
+- Actions (SUPER_ADMIN only): Trigger RSVP, Send Reminders, Extend Deadline, Promote Waitlist, Close Waitlist, Export CSV
+- Per-participant status management with force-status override
 
 ### CSV Export
 `GET /rsvp/export/:eventId` — downloads full registration data including:
-HTP_ID, Name, Email, Phone, Type, College, Department, Year, Team, Status, Registered_At, RSVP1, RSVP2, Waitlist_Position, Attendance
+HTP_ID, Name, Email, Phone, Type, College, Department, Year, Team, Status, Registered_At, RSVP_Response, RSVP_At, Waitlist_Position, Promoted_From_Waitlist_At, Attendance
 
 ### Event Capacities
 | Event | Capacity |
 |-------|----------|
 | Expert Talk | 160 participants |
 | Masterclass | 160 participants |
-| CSS Battle | 40 teams (80 participants) |
-| CTF | 40 teams (160 participants) |
-| Hackathon | 40 teams (160 participants) |
+| CSS Battle | 160 participants (teams of 1-2) |
+| CTF | 160 participants (teams of 2-4) |
+| Hackathon | 160 participants (teams of 2-4) |
 
 ---
 
@@ -528,6 +526,25 @@ Replacement participant: attendance.status = PRESENT
 - View all incidents with severity and status
 - Resolve button per incident
 
+### Hackathon Consent Management (`/admin/hackathon`)
+- Only shows the hackathon event (DAY5) — not all team events
+- Eligibility dashboard: capacity, total teams, confirmed, waitlisted, RSVP confirmed, consent approved, pending review, eligible teams
+- Consent template upload: SUPER_ADMIN can upload the consent PDF template that participants download and sign
+- View/download submitted consent forms
+- Approve/reject consent submissions with notes and rejection reasons
+- Filter tabs: All / SUBMITTED / APPROVED / REJECTED / AWAITING_CONSENT
+
+### Platform Controls (`/admin/platform`) — SUPER_ADMIN only
+Three operational modes stored in Redis (not DB):
+- **Maintenance Mode** — blocks ALL non-SUPER_ADMIN API requests (503). Disable via `redis-cli DEL htp:platform:maintenance`
+- **Registration Freeze** — blocks write operations for non-SUPER_ADMIN
+- **Emergency Lockdown** — read-only for all non-SUPER_ADMIN
+
+### Email Campaigns (`/admin/campaigns`)
+- Create, schedule, and send bulk emails
+- Filter recipients by event, status, team, etc.
+- Track sent/failed counts per campaign
+
 ---
 
 ## 13. Mods Dashboard & Tools
@@ -673,17 +690,18 @@ Every significant action is logged with:
 |-------|--------|-------------|
 | `/` | Public | Homepage: hero, countdown, DNA-style event timeline, CTA |
 | `/events` | Public | All events grid |
-| `/events/:slug` | Public | Event detail, team create/join, register |
+| `/events/:id` | Public | Event detail (UUID-based), team create/join, register |
 | `/rules` | Public | HTP 2026 Rules & Regulations |
 | `/contact` | Public | Contact info |
 | `/sponsors` | Public | Sponsors page |
 | `/auth/callback` | Public | OAuth redirect handler |
-| `/dashboard` | Participant | Registrations, QR links, team summary, certificates |
+| `/dashboard` | Participant | Registrations, QR links, team summary, certificates, hackathon consent card |
 | `/profile/complete` | Participant | One-time profile form |
 | `/profile/edit` | Participant | Edit profile fields (phone, city, college, etc.) |
 | `/teams` | Participant | Team management: create, join, invite, respond |
 | `/my-qr/:eventId` | Participant | QR ticket display |
 | `/certificates` | Participant | Certificate list |
+| `/hackathon-consent` | Participant | Hackathon consent form upload/status page |
 | `/ops` | OWASPHTP26 | Mods dashboard with live stats |
 | `/ops/scan` | OWASPHTP26 | QR scanner with full verification screens |
 | `/ops/lookup` | OWASPHTP26 | Participant search, manual check-in, walk-in registration |
@@ -696,8 +714,11 @@ Every significant action is logged with:
 | `/admin/monitor` | ADMIN | Monitoring dashboard (7 tabs: overview, participants, teams, QR, OPS activity, analytics, export) |
 | `/admin/incidents` | ADMIN | Incident management |
 | `/admin/email-logs` | ADMIN | Email log viewer (paginated 50/page, filterable) |
-| `/admin/rsvp` | ADMIN | RSVP management: metrics, trigger rounds, promote waitlist, export CSV |
+| `/admin/rsvp` | ADMIN | RSVP management: metrics, trigger RSVP, send reminders, extend deadline, promote/close waitlist, export CSV |
+| `/admin/campaigns` | ADMIN | Email campaign management |
+| `/admin/hackathon` | ADMIN | Hackathon consent management (template upload, review submissions) |
 | `/admin/sponsors` | SUPER_ADMIN | Sponsor management (CRUD) |
+| `/admin/platform` | SUPER_ADMIN | Platform mode controls (maintenance, freeze, lockdown) |
 | `/admin/reset` | SUPER_ADMIN | Platform reset (3 levels + notification reset) |
 
 ---
@@ -764,13 +785,13 @@ Runs on server startup and every 1 hour via `setInterval`.
 |-----|--------|
 | `cleanExpiredSessions` | Deletes sessions where `expiresAt < now` OR `revokedAt IS NOT NULL` |
 | `expireQrTokens` | Updates `QrToken.status` from `ACTIVE` → `EXPIRED` where `expiresAt < now` |
-| `detectNoShows` | For locked events: marks `FINAL_CONFIRMED`/`CONFIRMED` with no attendance as `NO_SHOW` |
+| `detectNoShows` | For locked events: marks `RSVP_CONFIRMED`/`CONFIRMED` with no attendance as `NO_SHOW` |
 
 **Available but not auto-run (manual SUPER_ADMIN trigger):**
 
 | Job | Action |
 |-----|--------|
-| `autoDeclineExpiredRsvp` | Declines `RSVP_PENDING`/`FINAL_PENDING` past deadline, promotes waitlist |
+| `autoDeclineExpiredRsvp` | Declines `RSVP_PENDING` past deadline, promotes waitlist |
 
 **Wired in:** `server.js` calls `startCleanupJobs()` after Redis ping succeeds.
 

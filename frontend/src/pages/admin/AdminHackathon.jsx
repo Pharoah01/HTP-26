@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
@@ -15,11 +15,15 @@ export default function AdminHackathon() {
   const [reviewNotes, setReviewNotes] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [loading, setLoading] = useState(true);
+  const [uploadingTemplate, setUploadingTemplate] = useState(false);
+  const templateInputRef = useRef(null);
   const { success, error: toastError } = useToast();
 
   useEffect(() => {
     api.get('/events').then(r => {
-      const hackathonEvents = (r.data.data.events || []).filter(e => e.format === 'TEAM');
+      const allEvents = r.data.data.events || [];
+      // Only show events that require consent (hackathon) — DAY5 or consentRequired flag
+      const hackathonEvents = allEvents.filter(e => e.day === 'DAY5' || e.consentRequired);
       setEvents(hackathonEvents);
       if (hackathonEvents.length > 0) setSelectedEvent(hackathonEvents.find(e => e.slug === 'hackathon') || hackathonEvents[0]);
     }).catch(() => {}).finally(() => setLoading(false));
@@ -65,6 +69,33 @@ export default function AdminHackathon() {
     } catch (e) { toastError(e.response?.data?.error?.message || 'Failed'); }
   }
 
+  async function handleTemplateUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf') { toastError('Only PDF files are accepted'); return; }
+    if (file.size > 20 * 1024 * 1024) { toastError('File too large (max 20MB)'); return; }
+
+    setUploadingTemplate(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('eventId', selectedEvent.id);
+
+    try {
+      await api.post('/hackathon/template/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+      success('Consent template uploaded successfully');
+      // Refresh event list to update consentTemplateUrl
+      const r = await api.get('/events');
+      const allEvents = r.data.data.events || [];
+      const hackathonEvents = allEvents.filter(ev => ev.day === 'DAY5' || ev.consentRequired);
+      setEvents(hackathonEvents);
+      setSelectedEvent(hackathonEvents.find(ev => ev.id === selectedEvent.id) || hackathonEvents[0]);
+    } catch (err) {
+      toastError(err.response?.data?.error?.message || 'Template upload failed');
+    }
+    setUploadingTemplate(false);
+    if (templateInputRef.current) templateInputRef.current.value = '';
+  }
+
   if (loading) return <div className="skeleton h-64" />;
 
   return (
@@ -94,6 +125,36 @@ export default function AdminHackathon() {
           <MetricCard label="Pending Review" value={dashboard.pendingReview} color="text-yellow-400" />
           <MetricCard label="Eligible Teams" value={dashboard.eligibleTeams} color="text-purple-2" />
         </div>
+      )}
+
+      {/* Consent Template Management */}
+      {selectedEvent && (
+        <section className="card p-4 flex flex-col gap-3">
+          <p className="font-pixel text-xs text-purple-2">Consent Form Template</p>
+          {selectedEvent.consentTemplateUrl ? (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <a
+                href={`${import.meta.env.VITE_API_URL}/hackathon/template/${selectedEvent.id}`}
+                target="_blank" rel="noopener noreferrer"
+                className="text-xs text-green-400 hover:text-green-300"
+              >
+                ✓ Template uploaded — Download current template
+              </a>
+              <label className="text-xs border border-border-accent text-muted px-3 py-2 text-center cursor-pointer hover:border-purple-2 hover:text-text transition-colors">
+                {uploadingTemplate ? 'Uploading...' : 'Replace Template'}
+                <input type="file" ref={templateInputRef} accept=".pdf" onChange={handleTemplateUpload} className="hidden" disabled={uploadingTemplate} />
+              </label>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs text-muted">No consent template uploaded yet. Upload a PDF template that participants will download and sign.</p>
+              <label className="btn-primary text-xs py-2.5 text-center cursor-pointer w-fit px-4">
+                {uploadingTemplate ? 'Uploading...' : 'Upload Consent Template PDF'}
+                <input type="file" ref={templateInputRef} accept=".pdf" onChange={handleTemplateUpload} className="hidden" disabled={uploadingTemplate} />
+              </label>
+            </div>
+          )}
+        </section>
       )}
 
       {/* Filter tabs */}

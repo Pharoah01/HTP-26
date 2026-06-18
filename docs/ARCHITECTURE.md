@@ -302,6 +302,68 @@ OWASPHTP26 scans → Backend validates:
               Return rich participant/team state
 ```
 
+## Hackathon Consent System
+
+### Purpose
+The 24-Hour Hackathon (DAY5) requires signed parent/guardian consent forms from all team members before participation.
+
+### Architecture
+```
+Admin uploads consent template PDF
+  → stored at /uploads/consent-templates/
+  → Event.consentTemplateUrl set in DB
+  → Event.consentRequired = true
+  ↓
+Participant downloads template from event page / dashboard
+  ↓
+Team leader uploads signed PDF
+  → stored at /uploads/consent/
+  → HackathonConsent record: CONSENT_SUBMITTED
+  ↓
+Admin reviews (approve/reject)
+  → CONSENT_APPROVED or CONSENT_REJECTED (with reason)
+  → Notification sent to team leader
+  ↓
+If rejected: leader re-uploads corrected PDF (resubmissionCount incremented)
+```
+
+### Consent Statuses
+`AWAITING_CONSENT` → `CONSENT_SUBMITTED` → `CONSENT_UNDER_REVIEW` → `CONSENT_APPROVED` / `CONSENT_REJECTED`
+
+### Eligibility Check
+During QR scan for hackathon events, the system checks `HackathonConsent.status === 'CONSENT_APPROVED'` for the team. Teams without approved consent cannot check in.
+
+### Admin Dashboard (`/admin/hackathon`)
+- Only shows DAY5 / consent-required events (not all team events)
+- Eligibility metrics: teams confirmed, RSVP'd, consent approved, eligible
+- Upload/replace consent template PDF
+- View and review submitted consent forms
+
+## Platform Operational Modes
+
+Three modes stored in **Redis** (not DB) — instant activation/deactivation without server restart.
+
+| Mode | Effect | Redis Key |
+|------|--------|-----------|
+| Maintenance | Blocks ALL non-SUPER_ADMIN requests (503) | `htp:platform:maintenance` |
+| Registration Freeze | Blocks write operations only | `htp:platform:registration_freeze` |
+| Emergency Lockdown | Read-only for all non-SUPER_ADMIN | `htp:platform:emergency_lockdown` |
+
+**SUPER_ADMIN always bypasses** all modes.
+
+**Disable directly (emergency recovery):**
+```bash
+redis-cli DEL htp:platform:maintenance
+redis-cli DEL htp:platform:registration_freeze
+redis-cli DEL htp:platform:emergency_lockdown
+```
+
+**Always-allowed paths** (never blocked by any mode):
+- `/api/v1/auth/*` — authentication must always work
+- `/health` — load balancer health checks
+- `/api/v1/platform` — frontend needs to check current mode
+- `/api/v1/hackathon/template/*` — consent template downloads
+
 ## Environments
 
 | Env | Frontend | Backend | DB |
@@ -406,9 +468,9 @@ Every authenticated request validates all 3 keys. Missing any → 401.
 ### Role-Based Session Policy
 
 ```
-SUPER_ADMIN:  5 min idle  / 6 hr absolute
-ADMIN:       15 min idle  / 12 hr absolute
-OWASPHTP26:  20 min idle  / 12 hr absolute
+SUPER_ADMIN:  90 min idle / 24 hr absolute
+ADMIN:       45 min idle  / 12 hr absolute
+OWASPHTP26:  50 min idle  / 12 hr absolute
 PARTICIPANT: 45 min idle  / 24 hr absolute
 ```
 
