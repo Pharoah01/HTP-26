@@ -1,0 +1,272 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../../api/client.js';
+import { useToast } from '../../hooks/useToast.js';
+import CyberSelect from '../../components/ui/CyberSelect.jsx';
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'All Statuses' },
+  { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'WAITLISTED', label: 'Waitlisted' },
+  { value: 'RSVP_PENDING', label: 'RSVP Pending' },
+  { value: 'RSVP_CONFIRMED', label: 'RSVP Confirmed' },
+  { value: 'RSVP_DECLINED', label: 'RSVP Declined' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'CHECKED_IN', label: 'Checked In' },
+  { value: 'NO_SHOW', label: 'No Show' },
+];
+
+const STATUS_COLOR = {
+  CONFIRMED: 'text-green-400',
+  WAITLISTED: 'text-yellow-400',
+  RSVP_PENDING: 'text-yellow-400',
+  RSVP_CONFIRMED: 'text-green-400',
+  RSVP_DECLINED: 'text-red-400',
+  CANCELLED: 'text-muted',
+  REJECTED: 'text-red-400',
+  CHECKED_IN: 'text-green-400',
+  ATTENDED: 'text-green-400',
+  NO_SHOW: 'text-red-400',
+  PENDING: 'text-yellow-400',
+};
+
+export default function AdminRegistrations() {
+  const [events, setEvents] = useState([]);
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [registrations, setRegistrations] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('all'); // 'all' | 'teams'
+  const { error: toastError } = useToast();
+  const limit = 30;
+
+  useEffect(() => {
+    api.get('/events').then(r => {
+      const evs = r.data.data.events || [];
+      setEvents(evs);
+    }).catch(() => {}).finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (selectedEvent) {
+      loadRegistrations();
+    }
+  }, [selectedEvent, page, status]);
+
+  async function loadRegistrations() {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ page, limit });
+      if (selectedEvent) params.append('eventId', selectedEvent.id);
+      if (status) params.append('status', status);
+      const r = await api.get(`/registrations/admin?${params}`);
+      setRegistrations(r.data.data.registrations || []);
+      setTotal(r.data.meta?.total || 0);
+    } catch (e) {
+      toastError('Failed to load registrations');
+      setRegistrations([]);
+    }
+    setLoading(false);
+  }
+
+  // Group registrations by team for team view
+  const teamGroups = (() => {
+    if (viewMode !== 'teams' || !selectedEvent || selectedEvent.format !== 'TEAM') return null;
+    const groups = {};
+    const individual = [];
+    for (const r of registrations) {
+      if (r.team?.name) {
+        if (!groups[r.team.name]) groups[r.team.name] = { members: [], teamName: r.team.name };
+        groups[r.team.name].members.push(r);
+      } else {
+        individual.push(r);
+      }
+    }
+    return { teams: Object.values(groups), individual };
+  })();
+
+  const totalPages = Math.ceil(total / limit);
+  const isTeamEvent = selectedEvent?.format === 'TEAM';
+
+  if (loading && events.length === 0) return <div className="skeleton h-64" />;
+
+  return (
+    <div className="flex flex-col gap-6 px-2 sm:px-0">
+      <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <h1 className="glow-title text-lg sm:text-2xl">Registrations</h1>
+
+      {/* Event selector */}
+      <div className="flex flex-wrap gap-2">
+        {events.map(ev => (
+          <button key={ev.id} type="button"
+            onClick={() => { setSelectedEvent(ev); setPage(1); setStatus(''); }}
+            className={`text-xs px-3 py-2 border font-pixel transition-colors ${selectedEvent?.id === ev.id ? 'border-purple text-purple bg-[rgba(111,53,255,0.12)]' : 'border-border-accent text-muted hover:border-purple-2'}`}>
+            {ev.name}
+          </button>
+        ))}
+      </div>
+
+      {!selectedEvent && (
+        <p className="text-muted text-sm">Select an event to view registrations.</p>
+      )}
+
+      {selectedEvent && (
+        <>
+          {/* Summary bar */}
+          <div className="card p-4 flex flex-wrap gap-4 items-center justify-between">
+            <div className="flex flex-wrap gap-4">
+              <Stat label="Capacity" value={selectedEvent.capacity} />
+              <Stat label="Registered" value={total} />
+              <Stat label="Format" value={selectedEvent.format} />
+            </div>
+
+            {/* View toggle for team events */}
+            {isTeamEvent && (
+              <div className="flex gap-1">
+                <button onClick={() => setViewMode('all')}
+                  className={`text-xs px-2 py-1 border transition-colors ${viewMode === 'all' ? 'border-purple text-purple-2' : 'border-border-accent text-muted'}`}>
+                  Individual
+                </button>
+                <button onClick={() => setViewMode('teams')}
+                  className={`text-xs px-2 py-1 border transition-colors ${viewMode === 'teams' ? 'border-purple text-purple-2' : 'border-border-accent text-muted'}`}>
+                  By Team
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Filters */}
+          <div className="flex flex-wrap gap-3 items-center">
+            <div className="w-48">
+              <CyberSelect value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_OPTIONS} />
+            </div>
+            <span className="text-xs text-muted">{total} registration{total !== 1 ? 's' : ''}</span>
+          </div>
+
+          {/* Content */}
+          {loading ? (
+            <div className="skeleton h-48" />
+          ) : viewMode === 'teams' && teamGroups ? (
+            <TeamView teams={teamGroups.teams} individual={teamGroups.individual} />
+          ) : (
+            <IndividualView registrations={registrations} />
+          )}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3">
+              <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}
+                className="btn-secondary text-xs px-3 py-1.5 disabled:opacity-40">Prev</button>
+              <span className="text-xs text-muted">{page} / {totalPages}</span>
+              <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}
+                className="btn-secondary text-xs px-3 py-1.5 disabled:opacity-40">Next</button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function IndividualView({ registrations }) {
+  if (registrations.length === 0) return <p className="text-muted text-sm">No registrations found.</p>;
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Header */}
+      <div className="hidden sm:grid grid-cols-[1fr_1fr_100px_100px] gap-2 px-4 py-2 text-xs text-muted uppercase tracking-wider">
+        <span>Participant</span>
+        <span>Event / Team</span>
+        <span>Status</span>
+        <span>Date</span>
+      </div>
+
+      {registrations.map(r => (
+        <div key={r.id} className="card p-3 sm:p-4">
+          <div className="sm:grid sm:grid-cols-[1fr_1fr_100px_100px] gap-2 flex flex-col gap-1.5">
+            {/* Participant */}
+            <div className="min-w-0">
+              <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
+              <p className="text-xs text-muted truncate">{r.user?.htpId} · {r.user?.email}</p>
+            </div>
+
+            {/* Event / Team */}
+            <div className="min-w-0">
+              <p className="text-xs text-text">{r.event?.name}</p>
+              {r.team?.name && (
+                <p className="text-xs text-purple-2">Team: {r.team.name}</p>
+              )}
+            </div>
+
+            {/* Status */}
+            <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
+              {r.status?.replace(/_/g, ' ')}
+            </span>
+
+            {/* Date */}
+            <span className="text-xs text-muted">
+              {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TeamView({ teams, individual }) {
+  return (
+    <div className="flex flex-col gap-4">
+      {teams.map((team, idx) => (
+        <div key={idx} className="card p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <p className="font-pixel text-xs text-purple-2">{team.teamName}</p>
+            <span className="text-xs text-muted">{team.members.length} member{team.members.length !== 1 ? 's' : ''}</span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            {team.members.map(r => (
+              <div key={r.id} className="flex items-center justify-between gap-2 py-1 border-b border-border-accent last:border-0">
+                <div className="min-w-0">
+                  <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
+                  <p className="text-xs text-muted">{r.user?.htpId}</p>
+                </div>
+                <span className={`text-xs font-pixel shrink-0 ${STATUS_COLOR[r.status] || 'text-muted'}`}>
+                  {r.status?.replace(/_/g, ' ')}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {individual.length > 0 && (
+        <div className="card p-4 flex flex-col gap-3">
+          <p className="font-pixel text-xs text-muted">No Team</p>
+          {individual.map(r => (
+            <div key={r.id} className="flex items-center justify-between gap-2 py-1 border-b border-border-accent last:border-0">
+              <div className="min-w-0">
+                <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
+                <p className="text-xs text-muted">{r.user?.htpId}</p>
+              </div>
+              <span className={`text-xs font-pixel shrink-0 ${STATUS_COLOR[r.status] || 'text-muted'}`}>
+                {r.status?.replace(/_/g, ' ')}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }) {
+  return (
+    <div className="text-center">
+      <p className="font-pixel text-sm text-text">{value}</p>
+      <p className="text-xs text-muted">{label}</p>
+    </div>
+  );
+}
