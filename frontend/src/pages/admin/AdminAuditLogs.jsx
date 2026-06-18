@@ -104,7 +104,7 @@ export default function AdminAuditLogs() {
               >
                 {/* Summary row */}
                 <div className="px-3 py-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-muted shrink-0 w-36">
+                  <span className="text-muted shrink-0 w-28 sm:w-36">
                     {new Date(log.createdAt).toLocaleString('en-IN', { dateStyle:'short', timeStyle:'medium' })}
                   </span>
                   <span className={`${ACTION_CLS[log.action] || 'badge'} text-xs shrink-0`}>{log.action}</span>

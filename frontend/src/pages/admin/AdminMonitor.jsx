@@ -195,12 +195,12 @@ function ParticipantsTab({ events }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3 items-center">
         <input
-          className="input text-sm w-64"
+          className="input text-sm w-full sm:w-64"
           placeholder="Search name / email / HTP-ID..."
           value={search}
           onChange={(e) => handleSearch(e.target.value)}
         />
-        <CyberSelect value={eventId} onChange={(v) => { setEventId(v); setPage(1); }} options={eventOptions} className="w-48" />
+        <CyberSelect value={eventId} onChange={(v) => { setEventId(v); setPage(1); }} options={eventOptions} className="w-full sm:w-48" />
         <span className="text-xs text-muted font-pixel">{fmt(total)} results</span>
       </div>
 
@@ -276,9 +276,9 @@ function ParticipantsTab({ events }) {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="btn-secondary text-xs px-3 py-1.5">← Prev</button>
+          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="btn-secondary text-xs px-3 py-2.5 flex-1 sm:flex-none">← Prev</button>
           <span className="text-xs text-muted font-pixel">Page {page} / {totalPages}</span>
-          <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="btn-secondary text-xs px-3 py-1.5">Next →</button>
+          <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="btn-secondary text-xs px-3 py-2.5 flex-1 sm:flex-none">Next →</button>
         </div>
       )}
     </div>
@@ -328,12 +328,12 @@ function TeamsTab({ events }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3 items-center">
         <input
-          className="input text-sm w-64"
+          className="input text-sm w-full sm:w-64"
           placeholder="Search team name..."
           value={search}
           onChange={(e) => handleSearch(e.target.value)}
         />
-        <CyberSelect value={eventId} onChange={(v) => { setEventId(v); setPage(1); }} options={eventOptions} className="w-48" />
+        <CyberSelect value={eventId} onChange={(v) => { setEventId(v); setPage(1); }} options={eventOptions} className="w-full sm:w-48" />
         <span className="text-xs text-muted font-pixel">{fmt(total)} teams</span>
       </div>
 
@@ -393,9 +393,9 @@ function TeamsTab({ events }) {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="btn-secondary text-xs px-3 py-1.5">← Prev</button>
+          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="btn-secondary text-xs px-3 py-2.5 flex-1 sm:flex-none">← Prev</button>
           <span className="text-xs text-muted font-pixel">Page {page} / {totalPages}</span>
-          <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="btn-secondary text-xs px-3 py-1.5">Next →</button>
+          <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="btn-secondary text-xs px-3 py-2.5 flex-1 sm:flex-none">Next →</button>
         </div>
       )}
     </div>
@@ -437,7 +437,7 @@ function QrMonitorTab({ events }) {
         value={eventId}
         onChange={(v) => setEventId(v)}
         options={eventOptions}
-        className="w-56"
+        className="w-full sm:w-56"
       />
 
       {loading ? <div className="skeleton h-48" /> : (

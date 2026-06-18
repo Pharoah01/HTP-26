@@ -122,7 +122,7 @@ export default function AdminEmailLogs() {
                 >
                   {/* Summary row */}
                   <div className="px-3 py-2.5 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-muted shrink-0 w-36">
+                    <span className="text-muted shrink-0 w-28 sm:w-36">
                       {new Date(log.createdAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'medium' })}
                     </span>
                     <span className={`badge text-xs shrink-0 ${STATUS_CLS[log.status] || 'badge'}`}>
