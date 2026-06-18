@@ -11,7 +11,7 @@ export default function ContactPage() {
         <h2>Official Channels</h2>
         <div className="flex flex-col gap-3">
           {[
-            ['Email', 'mailto:harish@owasp.org', 'harish@owasp.org'],
+            ['Email', 'mailto:harishpushan@gmail.com', 'harishpushan@gmail.com'],
             ['OWASP Instagram', 'https://www.instagram.com/owasp.sist', 'Instagram Updates'],
           ].map(([label, href, text]) => (
             <div key={label} className="flex flex-col md:flex-row md:items-center gap-3 md:gap-6 border border-border p-6 transition-all duration-300 ease-out transform-gpu will-change-transform hover:border-purple-2 hover:bg-purple/5 hover:scale-[1.01] hover:shadow-[0_0_20px_rgba(111,53,255,0.25)]">
