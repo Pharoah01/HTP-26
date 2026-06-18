@@ -264,9 +264,17 @@ export async function uploadTemplate(req, res) {
 export async function downloadTemplate(req, res) {
   const { eventId } = req.params;
   const event = await prisma.event.findUnique({ where: { id: eventId }, select: { consentTemplateUrl: true, name: true } });
-  if (!event?.consentTemplateUrl) return notFound(res, 'No consent template available');
+  if (!event?.consentTemplateUrl) return notFound(res, 'Consent template not available yet');
 
   const filePath = join(process.cwd(), event.consentTemplateUrl);
+
+  try {
+    const { statSync } = await import('fs');
+    statSync(filePath);
+  } catch {
+    return notFound(res, 'Consent template not available yet');
+  }
+
   res.download(filePath, `Parental Consent Form.docx`);
 }
 
@@ -277,6 +285,14 @@ export async function downloadConsent(req, res) {
   if (!consent?.fileUrl) return notFound(res, 'File not found');
 
   const filePath = join(process.cwd(), consent.fileUrl);
+
+  try {
+    const { statSync } = await import('fs');
+    statSync(filePath);
+  } catch {
+    return notFound(res, 'File not found');
+  }
+
   const fileName = consent.fileName || 'consent.pdf';
 
   res.setHeader('Content-Type', 'application/pdf');
