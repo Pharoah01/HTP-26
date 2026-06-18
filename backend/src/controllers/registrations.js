@@ -22,6 +22,14 @@ export async function register(req, res) {
   if (!event.isOpen) return locked(res, 'Registration not yet open');
   if (event.registrationPaused) return locked(res, 'Registration is temporarily paused');
 
+  // Professionals can only register for Expert Talk (DAY1)
+  if (req.user.profileComplete) {
+    const profile = await prisma.profile.findUnique({ where: { userId: req.user.id }, select: { userType: true } });
+    if (profile?.userType === 'PROFESSIONAL' && event.day !== 'DAY1') {
+      return forbidden(res, 'Professional participants can only register for Expert Talk');
+    }
+  }
+
   // Duplicate check — only block if not CANCELLED (allow re-registration after cancel)
   const existing = await prisma.registration.findUnique({
     where: { userId_eventId: { userId: req.user.id, eventId } },

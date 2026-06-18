@@ -536,7 +536,11 @@ export default function EventDetailPage() {
           {/* Register button */}
           {error && !registered && <p className="text-red-400 text-xs">{error}</p>}
 
-          {user ? (
+          {user && user.profile?.userType === 'PROFESSIONAL' && event.day !== 'DAY1' ? (
+            <p className="text-xs text-yellow-400 border border-yellow-800/50 bg-yellow-900/10 p-3">
+              This event is only open to students. Professional participants can register for Expert Talk.
+            </p>
+          ) : user ? (
             <button
               onClick={handleRegister}
               disabled={
