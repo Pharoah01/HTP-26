@@ -113,19 +113,30 @@ export async function triggerRsvp(req, res) {
   await prisma.event.update({ where: { id: eventId }, data: { rsvpTriggeredAt: new Date() } });
 
   // Send RSVP emails — for team events, only email team leaders
+  // Staggered to avoid Gmail rate limiting (500ms between each)
   const { sendRsvpRequest } = await import('../services/email.js');
   const emailedUserIds = new Set();
+  const emailQueue = [];
   for (const reg of registrations) {
     if (reg.team && reg.team.leaderId !== reg.user.id) continue;
     if (emailedUserIds.has(reg.user.id)) continue;
     emailedUserIds.add(reg.user.id);
-
-    sendRsvpRequest(reg.user.email, {
-      name: reg.user.profile?.fullName || 'Participant',
-      eventName: event.name,
-      deadline: event.rsvpDeadline,
-    }, reg.user.id).catch(() => {});
+    emailQueue.push(reg);
   }
+
+  // Send in staggered batches to avoid Gmail 421 throttle
+  (async () => {
+    for (let i = 0; i < emailQueue.length; i++) {
+      const reg = emailQueue[i];
+      sendRsvpRequest(reg.user.email, {
+        name: reg.user.profile?.fullName || 'Participant',
+        eventName: event.name,
+        deadline: event.rsvpDeadline,
+      }, reg.user.id).catch(() => {});
+      if (i > 0 && i % 10 === 0) await new Promise(r => setTimeout(r, 5000));
+      else await new Promise(r => setTimeout(r, 500));
+    }
+  })();
 
   // Log
   await prisma.rsvpLog.createMany({
@@ -388,17 +399,27 @@ export async function sendReminders(req, res) {
 
   const { sendRsvpRequest } = await import('../services/email.js');
   const reminded = new Set();
+  const reminderQueue = [];
   for (const reg of pending) {
     if (reg.team && reg.team.leaderId !== reg.userId) continue;
     if (reminded.has(reg.userId)) continue;
     reminded.add(reg.userId);
-
-    sendRsvpRequest(reg.user.email, {
-      name: reg.user.profile?.fullName || 'Participant',
-      eventName: event.name,
-      deadline: event.rsvpDeadline,
-    }, reg.user.id).catch(() => {});
+    reminderQueue.push(reg);
   }
+
+  // Send staggered to avoid Gmail throttle
+  (async () => {
+    for (let i = 0; i < reminderQueue.length; i++) {
+      const reg = reminderQueue[i];
+      sendRsvpRequest(reg.user.email, {
+        name: reg.user.profile?.fullName || 'Participant',
+        eventName: event.name,
+        deadline: event.rsvpDeadline,
+      }, reg.user.id).catch(() => {});
+      if (i > 0 && i % 10 === 0) await new Promise(r => setTimeout(r, 5000));
+      else await new Promise(r => setTimeout(r, 500));
+    }
+  })();
 
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'rsvp_reminder', reminded: reminded.size }, req });
 
@@ -451,9 +472,12 @@ export async function closeWaitlist(req, res) {
   });
 
   const { sendEmail } = await import('../services/email.js');
-  for (const reg of waitlisted) {
-    const subject = `Update on Your Registration - ${event.name} | HTP 2026`;
-    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;padding:0;background:#0a0714;font-family:ui-monospace,monospace;">
+  // Staggered sending to avoid Gmail throttle
+  (async () => {
+    for (let i = 0; i < waitlisted.length; i++) {
+      const reg = waitlisted[i];
+      const subject = `Update on Your Registration - ${event.name} | HTP 2026`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;padding:0;background:#0a0714;font-family:ui-monospace,monospace;">
       <div style="max-width:600px;margin:0 auto;padding:32px 16px;">
         <div style="text-align:center;margin-bottom:24px;">
           <h1 style="color:#9b7dff;font-size:18px;letter-spacing:4px;margin:0;">HACK THE PLANET</h1>
@@ -468,8 +492,11 @@ export async function closeWaitlist(req, res) {
         </div>
       </div>
     </body></html>`;
-    sendEmail({ to: reg.user.email, subject, html, type: 'waitlist_closed', userId: reg.user.id, metadata: { eventName: event.name } }).catch(() => {});
-  }
+      sendEmail({ to: reg.user.email, subject, html, type: 'waitlist_closed', userId: reg.user.id, metadata: { eventName: event.name } }).catch(() => {});
+      if (i > 0 && i % 10 === 0) await new Promise(r => setTimeout(r, 5000));
+      else await new Promise(r => setTimeout(r, 500));
+    }
+  })();
 
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: eventId, metadata: { action: 'close_waitlist', rejected: waitlisted.length }, req });
 
