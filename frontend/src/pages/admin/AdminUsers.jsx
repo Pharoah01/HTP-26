@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import UserInspector from '../../components/admin/UserInspector.jsx';
+import { downloadCsv } from '../../utils/exportCsv.js';
 
 const PAGE_SIZE = 30;
 const USER_TYPE_TABS = [
@@ -47,6 +48,21 @@ export default function AdminUsers() {
     setPage(1);
   }
 
+  function handleExport() {
+    const rows = users.map((u) => ({
+      HTP_ID: u.htpId,
+      Name: u.profile?.fullName || '',
+      Email: u.email,
+      Role: u.role,
+      UserType: u.profile?.userType || '',
+      Phone: u.profile?.phone || '',
+      College: u.profile?.collegeName || '',
+      IsActive: u.isActive ? 'Yes' : 'No',
+      CreatedAt: u.createdAt ? new Date(u.createdAt).toISOString() : '',
+    }));
+    downloadCsv(rows, 'users_export');
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
@@ -56,12 +72,15 @@ export default function AdminUsers() {
         <h1 className="glow-title text-2xl">
           Users <span className="text-muted text-sm font-mono normal-case">({total})</span>
         </h1>
-        <input
-          className="input w-full sm:w-64 text-sm"
-          placeholder="Search name / email / HTP-ID..."
-          value={search}
-          onChange={(e) => handleSearch(e.target.value)}
-        />
+        <div className="flex gap-2 items-center">
+          <input
+            className="input w-full sm:w-64 text-sm"
+            placeholder="Search name / email / HTP-ID..."
+            value={search}
+            onChange={(e) => handleSearch(e.target.value)}
+          />
+          <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
+        </div>
       </div>
 
       {/* User Type Tabs */}

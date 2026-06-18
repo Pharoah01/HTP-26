@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { replacementsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import Modal from '../../components/ui/Modal.jsx';
+import { downloadCsv } from '../../utils/exportCsv.js';
 
 const STATUS_CLS = { REQUESTED:'badge-yellow', APPROVED:'badge-green', REJECTED:'badge-red', COMPLETED:'badge' };
 const STATUS_FILTERS = ['', 'REQUESTED', 'APPROVED', 'REJECTED', 'COMPLETED'];
@@ -82,6 +83,19 @@ export default function AdminReplacements() {
     setLoading(false);
   }
 
+  function handleExport() {
+    const rows = items.map((r) => ({
+      Event: r.event?.name || '',
+      OriginalUser: r.originalUser?.profile?.fullName || r.originalUser?.htpId || '',
+      ReplacementUser: r.replacementUser?.profile?.fullName || r.replacementUser?.htpId || '',
+      Status: r.status,
+      TempHtpId: r.tempHtpId || '',
+      RequestedAt: r.requestedAt ? new Date(r.requestedAt).toISOString() : '',
+      ApprovedAt: r.approvedAt ? new Date(r.approvedAt).toISOString() : '',
+    }));
+    downloadCsv(rows, 'replacements_export');
+  }
+
   useEffect(() => { load(statusFilter); }, [statusFilter]);
 
   useEffect(() => {
@@ -127,6 +141,7 @@ export default function AdminReplacements() {
               {s || 'All'}
             </button>
           ))}
+          <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
         </div>
       </div>
 

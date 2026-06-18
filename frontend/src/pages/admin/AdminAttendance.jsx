@@ -5,6 +5,7 @@ import OverrideModal from '../../components/admin/OverrideModal.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import { sanitizeDisplay } from '../../utils/sanitize.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
+import { downloadCsv } from '../../utils/exportCsv.js';
 
 export default function AdminAttendance() {
   const [events, setEvents] = useState([]);
@@ -36,20 +37,38 @@ export default function AdminAttendance() {
     }
   }
 
+  function handleExport() {
+    const rows = attendance.map((a) => ({
+      HTP_ID: a.user?.htpId || '',
+      Name: a.user?.profile?.fullName || '',
+      Event: events.find((e) => e.id === eventId)?.name || '',
+      Status: a.status,
+      MarkedAt: a.createdAt ? new Date(a.createdAt).toISOString() : '',
+      WristbandIssued: a.wristbandIssued ? 'Yes' : 'No',
+      BadgeIssued: a.badgeIssued ? 'Yes' : 'No',
+    }));
+    downloadCsv(rows, 'attendance_export');
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
       <h1 className="glow-title text-2xl">Attendance</h1>
-      <CyberSelect
-        value={eventId}
-        onChange={(v) => loadAttendance(v)}
-        options={[
-          { value: '', label: 'Select event...' },
-          ...events.map((ev) => ({ value: ev.id, label: ev.name })),
-        ]}
-        placeholder="Select event..."
-        className="w-full sm:w-72"
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <CyberSelect
+          value={eventId}
+          onChange={(v) => loadAttendance(v)}
+          options={[
+            { value: '', label: 'Select event...' },
+            ...events.map((ev) => ({ value: ev.id, label: ev.name })),
+          ]}
+          placeholder="Select event..."
+          className="w-full sm:w-72"
+        />
+        {attendance.length > 0 && (
+          <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
+        )}
+      </div>
 
       {loading ? <div className="skeleton h-64" /> : attendance.length > 0 && (
         <div className="flex flex-col gap-2">

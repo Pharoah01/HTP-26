@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
+import { downloadCsv } from '../../utils/exportCsv.js';
 
 const SEV_CLS = { LOW: 'badge', MEDIUM: 'badge-yellow', HIGH: 'badge-red', CRITICAL: 'badge-red' };
 const STATUS_CLS = { OPEN: 'badge-red', INVESTIGATING: 'badge-yellow', RESOLVED: 'badge-green', CLOSED: 'badge' };
@@ -21,6 +22,18 @@ export default function AdminIncidents() {
 
   useEffect(() => { load(); }, []);
 
+  function handleExport() {
+    const rows = incidents.map((inc) => ({
+      Title: inc.title || '',
+      Severity: inc.severity || '',
+      Status: inc.status || '',
+      Reporter: inc.reporter?.profile?.fullName || inc.reporter?.htpId || '',
+      CreatedAt: inc.createdAt ? new Date(inc.createdAt).toISOString() : '',
+      ResolvedAt: inc.resolvedAt ? new Date(inc.resolvedAt).toISOString() : '',
+    }));
+    downloadCsv(rows, 'incidents_export');
+  }
+
   async function handleResolve(id) {
     setResolvingId(id);
     try {
@@ -37,7 +50,10 @@ export default function AdminIncidents() {
   return (
     <div className="flex flex-col gap-6">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
-      <h1 className="glow-title text-2xl">Incidents</h1>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h1 className="glow-title text-2xl">Incidents</h1>
+        <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
+      </div>
 
       {loading ? <div className="skeleton h-64" /> : incidents.length === 0
         ? <p className="text-muted text-sm">No incidents reported.</p>

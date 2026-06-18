@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
+import { downloadCsv } from '../../utils/exportCsv.js';
 
 const EMAIL_TYPES = [
   'welcome', 'registration_confirmed', 'registration_cancelled', 'waitlist_promoted',
@@ -56,6 +57,18 @@ export default function AdminEmailLogs() {
     }
   }, []);
 
+  function handleExport() {
+    const rows = logs.map((log) => ({
+      Timestamp: log.createdAt ? new Date(log.createdAt).toISOString() : '',
+      To: log.to || '',
+      Subject: log.subject || '',
+      Type: log.type || '',
+      Status: log.status || '',
+      MessageId: log.messageId || '',
+    }));
+    downloadCsv(rows, 'email_logs_export');
+  }
+
   useEffect(() => { load(1, type, status, search); setPage(1); }, [type, status]);
   useEffect(() => { load(page, type, status, search); }, [page]);
 
@@ -77,6 +90,7 @@ export default function AdminEmailLogs() {
         <h1 className="glow-title text-2xl">
           Email Logs <span className="text-muted text-sm font-mono normal-case">({total})</span>
         </h1>
+        <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
       </div>
 
       {/* Filters */}

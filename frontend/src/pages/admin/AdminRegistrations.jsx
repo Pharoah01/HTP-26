@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
+import { downloadCsv } from '../../utils/exportCsv.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
 
 const STATUS_OPTIONS = [
@@ -84,6 +85,21 @@ export default function AdminRegistrations() {
     }
   }
 
+  function handleExport() {
+    if (!registrations.length) { toastError('No data to export'); return; }
+    const rows = registrations.map(r => ({
+      HTP_ID: r.user?.htpId || '',
+      Name: r.user?.profile?.fullName || '',
+      Email: r.user?.email || '',
+      Event: r.event?.name || '',
+      Team: r.team?.name || '',
+      Status: r.status || '',
+      Registered_At: r.registeredAt ? new Date(r.registeredAt).toLocaleString('en-IN') : '',
+    }));
+    downloadCsv(rows, `registrations-${selectedEvent?.slug || 'all'}-${new Date().toISOString().slice(0, 10)}`);
+    success('CSV exported');
+  }
+
   // Group registrations by team for team view
   const teamGroups = (() => {
     if (viewMode !== 'teams' || !selectedEvent || selectedEvent.format !== 'TEAM') return null;
@@ -156,6 +172,7 @@ export default function AdminRegistrations() {
               <CyberSelect value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_OPTIONS} />
             </div>
             <span className="text-xs text-muted">{total} registration{total !== 1 ? 's' : ''}</span>
+            <button onClick={handleExport} className="btn-secondary text-xs px-3 py-2 ml-auto">Export CSV</button>
           </div>
 
           {/* Content */}

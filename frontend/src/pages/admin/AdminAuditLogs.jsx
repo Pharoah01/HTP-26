@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
+import { downloadCsv } from '../../utils/exportCsv.js';
 
 const ALL_ACTIONS = [
   'CREATE','READ','UPDATE','DELETE','LOGIN','LOGOUT','SCAN','APPROVE','REJECT',
@@ -46,6 +47,18 @@ export default function AdminAuditLogs() {
     }
   }, [page, action, resource]);
 
+  function handleExport() {
+    const rows = logs.map((log) => ({
+      Timestamp: log.createdAt ? new Date(log.createdAt).toISOString() : '',
+      Actor: log.actor?.profile?.fullName || log.actor?.htpId || 'system',
+      Action: log.action,
+      Resource: log.resource,
+      ResourceId: log.resourceId || '',
+      IP: log.ipAddress || '',
+    }));
+    downloadCsv(rows, 'audit_logs_export');
+  }
+
   useEffect(() => { load(1, action, resource); setPage(1); }, [action, resource]);
   useEffect(() => { load(page, action, resource); }, [page]);
 
@@ -60,6 +73,7 @@ export default function AdminAuditLogs() {
         <h1 className="glow-title text-2xl">
           Audit Logs <span className="text-muted text-sm font-mono normal-case">({total})</span>
         </h1>
+        <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
       </div>
 
       {/* Filters */}
