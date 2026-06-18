@@ -29,7 +29,7 @@ export default function AdminDashboard() {
 
   const navLinks = [
     ['/admin/users', 'Users'], ['/admin/events', 'Events'],
-    ['/admin/registrations', 'Registrations'],
+    ['/admin/registrations', 'Registrations'], ['/admin/teams', 'Teams'],
     ['/admin/rsvp', 'RSVP'], ['/admin/campaigns', 'Campaigns'],
     ['/admin/hackathon', 'Hackathon'],
     ['/admin/attendance', 'Attendance'], ['/admin/replacements', 'Replacements'],
