@@ -40,7 +40,7 @@ export default function AdminRegistrations() {
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('all'); // 'all' | 'teams'
-  const { error: toastError } = useToast();
+  const { success, error: toastError } = useToast();
   const limit = 30;
 
   useEffect(() => {
@@ -70,6 +70,16 @@ export default function AdminRegistrations() {
       setRegistrations([]);
     }
     setLoading(false);
+  }
+
+  async function handleStatusChange(registrationId, newStatus) {
+    try {
+      await api.patch(`/registrations/admin/${registrationId}/status`, { status: newStatus });
+      success(newStatus === 'CONFIRMED' ? 'Registration confirmed — email sent' : `Status updated to ${newStatus}`);
+      loadRegistrations();
+    } catch (e) {
+      toastError(e.response?.data?.error?.message || 'Failed to update status');
+    }
   }
 
   // Group registrations by team for team view
@@ -150,9 +160,9 @@ export default function AdminRegistrations() {
           {loading ? (
             <div className="skeleton h-48" />
           ) : viewMode === 'teams' && teamGroups ? (
-            <TeamView teams={teamGroups.teams} individual={teamGroups.individual} />
+            <TeamView teams={teamGroups.teams} individual={teamGroups.individual} onStatusChange={handleStatusChange} />
           ) : (
-            <IndividualView registrations={registrations} />
+            <IndividualView registrations={registrations} onStatusChange={handleStatusChange} />
           )}
 
           {/* Pagination */}
@@ -171,22 +181,22 @@ export default function AdminRegistrations() {
   );
 }
 
-function IndividualView({ registrations }) {
+function IndividualView({ registrations, onStatusChange }) {
   if (registrations.length === 0) return <p className="text-muted text-sm">No registrations found.</p>;
 
   return (
     <div className="flex flex-col gap-2">
       {/* Header */}
-      <div className="hidden sm:grid grid-cols-[1fr_1fr_100px_100px] gap-2 px-4 py-2 text-xs text-muted uppercase tracking-wider">
+      <div className="hidden sm:grid grid-cols-[1fr_1fr_100px_120px] gap-2 px-4 py-2 text-xs text-muted uppercase tracking-wider">
         <span>Participant</span>
         <span>Event / Team</span>
         <span>Status</span>
-        <span>Date</span>
+        <span>Actions</span>
       </div>
 
       {registrations.map(r => (
         <div key={r.id} className="card p-3 sm:p-4">
-          <div className="sm:grid sm:grid-cols-[1fr_1fr_100px_100px] gap-2 flex flex-col gap-1.5">
+          <div className="sm:grid sm:grid-cols-[1fr_1fr_100px_120px] gap-2 flex flex-col gap-1.5">
             {/* Participant */}
             <div className="min-w-0">
               <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
@@ -206,10 +216,17 @@ function IndividualView({ registrations }) {
               {r.status?.replace(/_/g, ' ')}
             </span>
 
-            {/* Date */}
-            <span className="text-xs text-muted">
-              {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
-            </span>
+            {/* Actions */}
+            <div className="flex gap-1 flex-wrap">
+              {['PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+                <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
+                  className="text-xs border border-green-700 text-green-400 px-2 py-1 hover:bg-green-900/20">Confirm</button>
+              )}
+              {['PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
+                <button onClick={() => onStatusChange(r.id, 'REJECTED')}
+                  className="text-xs border border-red-700 text-red-400 px-2 py-1 hover:bg-red-900/20">Reject</button>
+              )}
+            </div>
           </div>
         </div>
       ))}
@@ -217,7 +234,7 @@ function IndividualView({ registrations }) {
   );
 }
 
-function TeamView({ teams, individual }) {
+function TeamView({ teams, individual, onStatusChange }) {
   return (
     <div className="flex flex-col gap-4">
       {teams.map((team, idx) => (
@@ -228,14 +245,24 @@ function TeamView({ teams, individual }) {
           </div>
           <div className="flex flex-col gap-1.5">
             {team.members.map(r => (
-              <div key={r.id} className="flex items-center justify-between gap-2 py-1 border-b border-border-accent last:border-0">
+              <div key={r.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-border-accent last:border-0">
                 <div className="min-w-0">
                   <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
                   <p className="text-xs text-muted">{r.user?.htpId}</p>
                 </div>
-                <span className={`text-xs font-pixel shrink-0 ${STATUS_COLOR[r.status] || 'text-muted'}`}>
-                  {r.status?.replace(/_/g, ' ')}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
+                    {r.status?.replace(/_/g, ' ')}
+                  </span>
+                  {['PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+                    <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
+                      className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
+                  )}
+                  {['PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
+                    <button onClick={() => onStatusChange(r.id, 'REJECTED')}
+                      className="text-xs border border-red-700 text-red-400 px-1.5 py-0.5 hover:bg-red-900/20">✗</button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -246,14 +273,20 @@ function TeamView({ teams, individual }) {
         <div className="card p-4 flex flex-col gap-3">
           <p className="font-pixel text-xs text-muted">No Team</p>
           {individual.map(r => (
-            <div key={r.id} className="flex items-center justify-between gap-2 py-1 border-b border-border-accent last:border-0">
+            <div key={r.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-border-accent last:border-0">
               <div className="min-w-0">
                 <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
                 <p className="text-xs text-muted">{r.user?.htpId}</p>
               </div>
-              <span className={`text-xs font-pixel shrink-0 ${STATUS_COLOR[r.status] || 'text-muted'}`}>
-                {r.status?.replace(/_/g, ' ')}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
+                  {r.status?.replace(/_/g, ' ')}
+                </span>
+                {['PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+                  <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
+                    className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
+                )}
+              </div>
             </div>
           ))}
         </div>
