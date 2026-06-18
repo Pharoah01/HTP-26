@@ -42,6 +42,7 @@ const AdminSponsors = lazy(() => import('./pages/admin/AdminSponsors.jsx'));
 const AdminRsvp = lazy(() => import('./pages/admin/AdminRsvp.jsx'));
 const AdminCampaigns = lazy(() => import('./pages/admin/AdminCampaigns.jsx'));
 const AdminHackathon = lazy(() => import('./pages/admin/AdminHackathon.jsx'));
+const AdminRegistrations = lazy(() => import('./pages/admin/AdminRegistrations.jsx'));
 const AdminPlatformControls = lazy(() => import('./pages/admin/AdminPlatformControls.jsx'));
 const OpsDashboard = lazy(() => import('./pages/ops/OpsDashboard.jsx'));
 const OpsQrScanner = lazy(() => import('./pages/ops/OpsQrScanner.jsx'));
@@ -157,6 +158,9 @@ export default function App() {
         } />
         <Route path="/admin/hackathon" element={
           <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminHackathon /></ProtectedRoute>
+        } />
+        <Route path="/admin/registrations" element={
+          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminRegistrations /></ProtectedRoute>
         } />
         <Route path="/admin/platform" element={
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminPlatformControls /></ProtectedRoute>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { profileApi } from '../../api/index.js';
 import { useAuthStore } from '../../store/authStore.js';
+import { useToast } from '../../hooks/useToast.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
 
 const YEAR_OPTIONS = [
@@ -19,31 +20,31 @@ const USER_TYPE_OPTIONS = [
 export default function ProfileCompletePage() {
   const navigate = useNavigate();
   const { user, setUser } = useAuthStore();
+  const { error: toastError } = useToast();
   const [form, setForm] = useState({
     fullName: '', phone: '', city: '', userType: 'STUDENT',
     yearOfStudy: '', department: '', collegeName: '',
     designation: '', organization: '',
   });
-  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   function set(k, v) { setForm((f) => ({ ...f, [k]: v })); }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setSaving(true); setError('');
+    setSaving(true);
 
     // Validate all required fields
-    if (!form.fullName.trim()) { setError('Full name is required'); setSaving(false); return; }
-    if (!form.phone || form.phone.length !== 10) { setError('Valid 10-digit phone number is required'); setSaving(false); return; }
-    if (!form.city.trim()) { setError('City is required'); setSaving(false); return; }
+    if (!form.fullName.trim()) { toastError('Please enter your full name'); setSaving(false); return; }
+    if (!form.phone || form.phone.length !== 10) { toastError('Please enter a valid 10-digit phone number'); setSaving(false); return; }
+    if (!form.city.trim()) { toastError('Please enter your city'); setSaving(false); return; }
     if (form.userType === 'STUDENT') {
-      if (!form.yearOfStudy) { setError('Year of study is required'); setSaving(false); return; }
-      if (!form.department.trim()) { setError('Department is required'); setSaving(false); return; }
-      if (!form.collegeName.trim()) { setError('College name is required'); setSaving(false); return; }
+      if (!form.yearOfStudy) { toastError('Please select your year of study'); setSaving(false); return; }
+      if (!form.department.trim()) { toastError('Please enter your department'); setSaving(false); return; }
+      if (!form.collegeName.trim()) { toastError('Please enter your college name'); setSaving(false); return; }
     } else {
-      if (!form.designation.trim()) { setError('Designation is required'); setSaving(false); return; }
-      if (!form.organization.trim()) { setError('Organization is required'); setSaving(false); return; }
+      if (!form.designation.trim()) { toastError('Please enter your designation'); setSaving(false); return; }
+      if (!form.organization.trim()) { toastError('Please enter your organization'); setSaving(false); return; }
     }
 
     const payload = {
@@ -60,7 +61,7 @@ export default function ProfileCompletePage() {
       setUser({ ...user, profileComplete: true });
       navigate('/dashboard', { replace: true });
     } catch (e) {
-      setError(e.response?.data?.error?.message || 'Failed to save profile');
+      toastError(e.response?.data?.error?.message || 'Failed to save profile');
     } finally {
       setSaving(false);
     }
@@ -120,7 +121,6 @@ export default function ProfileCompletePage() {
           </>
         )}
 
-        {error && <p className="text-red-400 text-xs">{error}</p>}
         <button type="submit" disabled={saving} className="btn-primary text-xs w-full sm:w-auto">
           {saving ? 'Saving...' : 'Complete Profile'}
         </button>
