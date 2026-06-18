@@ -363,14 +363,41 @@ export const templates = {
         ${htpIdBlock(htpId)}
         <p style="margin:0 0 0;font-size:11px;color:#8b7ab8;">Please keep this ID safe. It will be used throughout the event for registrations, attendance verification, and support.</p>
       `)}
-      ${card('What You Can Do Next', `
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">1. Explore available events</p>
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">2. Register for events that interest you</p>
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">3. Create or join a team for team-based competitions</p>
-        <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">4. Complete any required RSVP actions before event day</p>
+      ${card('Key Dates', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Registration closes: <strong style="color:#f4f0ff;">30 June 2026</strong></p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• RSVP confirmation email: <strong style="color:#f4f0ff;">30 June 2026</strong> (keep checking inbox)</p>
+        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• RSVP deadline: <strong style="color:#f4f0ff;">2 July 2026</strong></p>
+      `)}
+      ${card('Important Constraints', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">1. Names cannot be changed once profile is submitted.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">2. Team names cannot be modified after creation.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">3. All team members must be added before the Team Lead registers.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">4. Once registered, team members cannot be changed.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">5. One team per participant per event.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">6. You can register for multiple events, but only one team per event.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">7. Working professionals can only register for Expert Talk.</p>
+        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">8. Hackathon teams must upload consent forms before the event — failure may result in disqualification.</p>
+      `)}
+      ${card('How to Register', `
+        <p style="margin:0 0 10px;font-size:12px;color:#f4f0ff;"><strong>Expert Talk</strong> — Individual</p>
+        <p style="margin:0 0 12px;font-size:12px;color:#c6b8e8;">Open to students and working professionals. Register directly from the event page.</p>
+        <p style="margin:0 0 10px;font-size:12px;color:#f4f0ff;"><strong>Cybersecurity Masterclass</strong> — Individual</p>
+        <p style="margin:0 0 12px;font-size:12px;color:#c6b8e8;">Open to students only. Register directly from the event page.</p>
+        <p style="margin:0 0 10px;font-size:12px;color:#f4f0ff;"><strong>CSS Battle</strong> — Team (1–2 members)</p>
+        <p style="margin:0 0 12px;font-size:12px;color:#c6b8e8;">Team Lead creates team → shares code → member joins → Team Lead registers.</p>
+        <p style="margin:0 0 10px;font-size:12px;color:#f4f0ff;"><strong>Wargames CTF</strong> — Team (2–4 members)</p>
+        <p style="margin:0 0 12px;font-size:12px;color:#c6b8e8;">Team Lead creates team → shares code → members join → Team Lead registers.</p>
+        <p style="margin:0 0 10px;font-size:12px;color:#f4f0ff;"><strong>ZeroX Hackathon</strong> — Team (2–4 members)</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">Team Lead creates team → shares code → members join → Team Lead registers.</p>
+        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">Team Lead must download consent form from Hackathon page, collect signatures from all members, merge into one PDF, and upload via dashboard.</p>
+      `)}
+      ${card('After Registration', `
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">1. Confirmation email sent on 30 June.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">2. Confirm attendance via the link before 2 July.</p>
+        <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">3. Dashboard will show your registered events and updates.</p>
         ${btn('Explore Events', `${frontendUrl}/events`)}
       `)}
-      ${note("We're excited to have you as part of Hack The Planet 2026. See you at the event.")}
+      ${note("Complete your registration before 30 June. For queries, contact the OWASP Sathyabama organizing team.")}
       <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };
