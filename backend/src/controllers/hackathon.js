@@ -267,7 +267,7 @@ export async function downloadTemplate(req, res) {
   if (!event?.consentTemplateUrl) return notFound(res, 'No consent template available');
 
   const filePath = join(process.cwd(), event.consentTemplateUrl);
-  res.download(filePath, `${event.name.replace(/\s+/g, '-')}-Consent-Form.pdf`);
+  res.download(filePath, `Parental Consent Form.docx`);
 }
 
 // ─── Serve uploaded consent files (admin only) ───────────────────────────────
