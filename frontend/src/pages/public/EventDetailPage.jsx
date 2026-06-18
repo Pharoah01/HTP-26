@@ -51,6 +51,18 @@ export default function EventDetailPage() {
   const registeringRef = useRef(false);
 
   useEffect(() => {
+    // Reset state when navigating between events
+    setRegistered(false);
+    setRegStatus(null);
+    setError('');
+    setEvent(null);
+    setCapacity(null);
+    setMyTeam(null);
+    setTeamMode(null);
+    setTeamMsg('');
+    setAgreed(false);
+    setLoading(true);
+
     eventsApi.detailById(id)
       .then(async (r) => {
         const ev = r.data.data.event;
@@ -62,7 +74,7 @@ export default function EventDetailPage() {
             const existing = regsRes.data.data.registrations.find((reg) => reg.event.id === ev.id);
             if (existing) {
               setRegStatus(existing.status);
-              if (existing.status === 'CONFIRMED') setRegistered(true);
+              if (['CONFIRMED', 'REGISTERED', 'RSVP_PENDING', 'RSVP_CONFIRMED'].includes(existing.status)) setRegistered(true);
             }
           } catch { /* ignore */ }
         }
@@ -147,7 +159,7 @@ export default function EventDetailPage() {
       }
       await registrationsApi.register(payload);
       setRegistered(true);
-      setRegStatus('CONFIRMED');
+      setRegStatus('REGISTERED');
       success(`Registered for ${event.name}`);
     } catch (e) {
       const msg = e.response?.data?.error?.message || 'Registration failed';
@@ -171,9 +183,10 @@ export default function EventDetailPage() {
   // Button label logic
   const btnLabel = () => {
     if (registering) return 'Registering...';
-    if (registered)  return 'Registered';
+    if (registered && regStatus === 'WAITLISTED') return 'Waitlisted';
+    if (registered)  return 'Registered ✓';
     if (isCancelled) return 'Re-register';
-    return capacity?.waitlisted > 0 && (capacity?.confirmed >= capacity?.capacity) ? 'Join Waitlist' : 'Register';
+    return capacity?.isFull ? 'Join Waitlist' : 'Register';
   };
 
   return (
