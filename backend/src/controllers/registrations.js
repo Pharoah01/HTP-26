@@ -47,19 +47,28 @@ export async function register(req, res) {
     teamMemberIds = team.members.map((m) => m.userId);
   }
 
-  // All registrations start as REGISTERED — admin confirms manually
+  // All registrations start as REGISTERED if under capacity, WAITLISTED if over
   const registration = await prisma.$transaction(async (tx) => {
+    const activeCount = await tx.registration.count({
+      where: { eventId, status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
+    });
+
+    const underCapacity = activeCount < event.capacity;
+    const status = underCapacity ? 'REGISTERED' : 'WAITLISTED';
+
     if (event.format === 'TEAM' && teamId) {
       // Register all team members atomically
       const regs = await Promise.all(
-        teamMemberIds.map((uid) =>
+        teamMemberIds.map((uid, idx) =>
           tx.registration.upsert({
             where: { userId_eventId: { userId: uid, eventId } },
             create: {
-              userId: uid, eventId, teamId, status: 'REGISTERED',
+              userId: uid, eventId, teamId, status,
+              waitlistPosition: underCapacity ? null : activeCount + idx + 1,
             },
             update: {
-              status: 'REGISTERED', teamId,
+              status, teamId,
+              waitlistPosition: underCapacity ? null : activeCount + idx + 1,
             },
           })
         )
@@ -68,7 +77,8 @@ export async function register(req, res) {
     } else {
       return tx.registration.create({
         data: {
-          userId: req.user.id, eventId, teamId: null, status: 'REGISTERED',
+          userId: req.user.id, eventId, teamId: null, status,
+          waitlistPosition: underCapacity ? null : activeCount + 1,
         },
       });
     }
@@ -90,7 +100,7 @@ export async function register(req, res) {
 
   // No confirmation email sent here — email is sent only when admin confirms via /admin/registrations
 
-  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for ${event.name} [REGISTERED]`, 'registration', { registrationId: registration.id, eventId, status: registration.status });
+  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for ${event.name} [${registration.status}]`, 'registration', { registrationId: registration.id, eventId, status: registration.status });
 
   return created(res, { registration });
 }
@@ -225,9 +235,12 @@ export async function capacityInfo(req, res) {
   });
   if (!event) return notFound(res, 'Event not found');
 
-  const [confirmed, waitlisted, totalRegistered] = await Promise.all([
+  const [confirmed, registered, waitlisted, totalRegistered] = await Promise.all([
     prisma.registration.count({
       where: { eventId: event.id, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
+    }),
+    prisma.registration.count({
+      where: { eventId: event.id, status: 'REGISTERED' },
     }),
     prisma.registration.count({
       where: { eventId: event.id, status: 'WAITLISTED' },
@@ -240,10 +253,11 @@ export async function capacityInfo(req, res) {
   return ok(res, {
     capacity: event.capacity,
     confirmed,
+    registered,
     waitlisted,
     totalRegistered,
-    remaining: Math.max(0, event.capacity - confirmed),
-    isFull: false, // Never "full" — registrations always open (waitlisted)
+    remaining: Math.max(0, event.capacity - (registered + confirmed)),
+    isFull: (registered + confirmed) >= event.capacity,
     isOpen: event.isOpen,
     isPaused: event.registrationPaused,
   });

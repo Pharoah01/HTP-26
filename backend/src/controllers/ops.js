@@ -107,7 +107,7 @@ export async function walkInRegister(req, res) {
 
   const reg = await prisma.$transaction(async (tx) => {
     const confirmed = await tx.registration.count({
-      where: { eventId, status: { in: ['CONFIRMED', 'PENDING'] } },
+      where: { eventId, status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
     });
     if (confirmed >= maxCapacity) {
       throw Object.assign(new Error('CAPACITY_EXCEEDED'), { code: 'CAPACITY_EXCEEDED' });

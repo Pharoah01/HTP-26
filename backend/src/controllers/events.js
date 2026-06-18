@@ -29,7 +29,7 @@ export async function list(req, res) {
     const eventIds = events.map((e) => e.id);
     const counts = await prisma.registration.groupBy({
       by: ['eventId'],
-      where: { eventId: { in: eventIds }, status: { in: ['CONFIRMED', 'PENDING'] } },
+      where: { eventId: { in: eventIds }, status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
       _count: { id: true },
     });
     const countMap = Object.fromEntries(counts.map((c) => [c.eventId, c._count.id]));
@@ -54,7 +54,7 @@ export async function detail(req, res) {
   if (!event) return notFound(res, 'Event not found');
 
   const confirmedCount = await prisma.registration.count({
-    where: { eventId: event.id, status: { in: ['CONFIRMED', 'PENDING'] } },
+    where: { eventId: event.id, status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
   });
   const enriched = { ...event, confirmedCount };
 
@@ -75,7 +75,7 @@ export async function detailById(req, res) {
   if (!event) return notFound(res, 'Event not found');
 
   const confirmedCount = await prisma.registration.count({
-    where: { eventId: event.id, status: { in: ['CONFIRMED', 'PENDING'] } },
+    where: { eventId: event.id, status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
   });
   const enriched = { ...event, confirmedCount };
 

@@ -72,7 +72,7 @@ export async function previewRecipients(req, res) {
   const recipients = await resolveRecipients(filters);
   return ok(res, {
     count: recipients.length,
-    sample: recipients.slice(0, 10).map(r => ({ name: r.name, email: r.email, htpId: r.htpId })),
+    sample: recipients.slice(0, 100).map(r => ({ name: r.name, email: r.email, htpId: r.htpId })),
   });
 }
 

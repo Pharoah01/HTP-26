@@ -18,6 +18,8 @@ export default function AdminCampaigns() {
   const [loading, setLoading] = useState(true);
   const [composerOpen, setComposerOpen] = useState(false);
   const [sendTarget, setSendTarget] = useState(null);
+  const [viewRecipients, setViewRecipients] = useState(null);
+  const [recipientsList, setRecipientsList] = useState(null);
   const [previewCount, setPreviewCount] = useState(null);
   const { success, error: toastError } = useToast();
 
@@ -63,29 +65,56 @@ export default function AdminCampaigns() {
         <div className="flex flex-col gap-3">
           {campaigns.length === 0 && <p className="text-muted text-sm">No campaigns yet.</p>}
           {campaigns.map((c) => (
-            <div key={c.id} className="card flex flex-col gap-2 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-pixel text-xs">{c.name}</p>
-                  <p className="text-xs text-muted mt-1">{c.subject}</p>
+            <div key={c.id} className="card flex flex-col gap-3 p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-pixel text-xs truncate">{c.name}</p>
+                  <p className="text-xs text-muted mt-1 truncate">{c.subject}</p>
                 </div>
-                <span className={`text-xs font-pixel uppercase ${STATUS_COLORS[c.status]}`}>{c.status}</span>
+                <span className={`text-xs font-pixel uppercase shrink-0 ${STATUS_COLORS[c.status]}`}>{c.status}</span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-muted">
-                <span>Recipients: {c.recipientCount}</span>
-                <span>Sent: {c.sentCount}</span>
-                {c.failedCount > 0 && <span className="text-red-400">Failed: {c.failedCount}</span>}
-                <span>{new Date(c.createdAt).toLocaleDateString()}</span>
+
+              {/* Metrics */}
+              <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                <span>Recipients: <strong className="text-text">{c.recipientCount}</strong></span>
+                <span>Sent: <strong className="text-green-400">{c.sentCount}</strong></span>
+                {c.failedCount > 0 && <span>Failed: <strong className="text-red-400">{c.failedCount}</strong></span>}
+                <span>{new Date(c.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </div>
-              {c.status === 'draft' && (
-                <div className="flex gap-2 mt-1">
-                  <button type="button" onClick={() => setSendTarget(c)} className="btn-primary text-xs px-3 py-2">Send Now</button>
-                  <button type="button" onClick={() => handleDelete(c.id)} className="btn-danger text-xs px-3 py-2">Delete</button>
+
+              {/* Filters applied */}
+              {c.filters && Object.keys(c.filters).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {c.filters.eventId && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Event filtered</span>}
+                  {c.filters.status && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Status: {Array.isArray(c.filters.status) ? c.filters.status.join(', ') : c.filters.status}</span>}
+                  {c.filters.teamLeadersOnly && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Team Leaders Only</span>}
                 </div>
               )}
+
+              {/* Actions */}
+              <div className="flex flex-wrap gap-2">
+                {c.status === 'draft' && (
+                  <>
+                    <button type="button" onClick={() => setSendTarget(c)} className="btn-primary text-xs px-3 py-2">Send Now</button>
+                    <button type="button" onClick={() => setViewRecipients(c)} className="btn-secondary text-xs px-3 py-2">View Recipients</button>
+                    <button type="button" onClick={() => handleDelete(c.id)} className="text-xs border border-red-700 text-red-400 px-3 py-2 hover:bg-red-900/20">Delete</button>
+                  </>
+                )}
+                {(c.status === 'sent' || c.status === 'sending') && (
+                  <button type="button" onClick={() => setViewRecipients(c)} className="btn-secondary text-xs px-3 py-2">View Recipients</button>
+                )}
+              </div>
             </div>
           ))}
         </div>
+      )}
+
+      {/* Recipients Modal */}
+      {viewRecipients && (
+        <RecipientsModal
+          campaign={viewRecipients}
+          onClose={() => { setViewRecipients(null); setRecipientsList(null); }}
+        />
       )}
 
       {/* Composer Modal */}
@@ -208,5 +237,71 @@ function CampaignComposer({ open, onClose, onSaved }) {
         </div>
       </div>
     </Modal>
+  );
+}
+
+
+function RecipientsModal({ campaign, onClose }) {
+  const [recipients, setRecipients] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const r = await api.post('/campaigns/preview-recipients', { filters: campaign.filters || {} });
+        setRecipients(r.data.data);
+      } catch { setRecipients({ count: 0, sample: [] }); }
+      setLoading(false);
+    }
+    load();
+  }, [campaign]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
+      <div className="card w-full sm:max-w-lg flex flex-col gap-4 p-5 rounded-t-lg sm:rounded-none max-h-[85vh] overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <p className="font-pixel text-xs text-purple-2">Recipients — {campaign.name}</p>
+          <button onClick={onClose} className="text-xs text-muted hover:text-text">✕</button>
+        </div>
+
+        {loading ? (
+          <div className="skeleton h-32" />
+        ) : (
+          <>
+            <div className="flex gap-3 text-xs">
+              <span className="text-text">Total: <strong className="text-purple-2">{recipients?.count || 0}</strong></span>
+              {campaign.sentCount > 0 && <span className="text-green-400">Sent: {campaign.sentCount}</span>}
+              {campaign.failedCount > 0 && <span className="text-red-400">Failed: {campaign.failedCount}</span>}
+            </div>
+
+            <div className="overflow-y-auto max-h-[60vh] border border-border-accent">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 bg-[#0a0714]">
+                  <tr className="border-b border-border-accent">
+                    <th className="text-left p-2 text-purple-2 font-pixel">Name</th>
+                    <th className="text-left p-2 text-purple-2 font-pixel">Email</th>
+                    <th className="text-left p-2 text-purple-2 font-pixel">HTP-ID</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(recipients?.sample || []).map((r, i) => (
+                    <tr key={i} className="border-b border-border-accent/50 hover:bg-purple/5">
+                      <td className="p-2 text-text">{r.name || '—'}</td>
+                      <td className="p-2 text-muted">{r.email}</td>
+                      <td className="p-2 text-purple-2">{r.htpId || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {recipients?.count > recipients?.sample?.length && (
+                <p className="text-xs text-muted text-center py-2">Showing first {recipients.sample.length} of {recipients.count} recipients</p>
+              )}
+            </div>
+          </>
+        )}
+
+        <button onClick={onClose} className="btn-secondary text-xs py-2.5 w-full">Close</button>
+      </div>
+    </div>
   );
 }

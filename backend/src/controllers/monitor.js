@@ -287,7 +287,7 @@ export async function analytics(req, res) {
     // Registrations per event
     prisma.registration.groupBy({
       by: ['eventId'],
-      where: { status: { in: ['CONFIRMED', 'PENDING'] } },
+      where: { status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
       _count: { id: true },
     }),
     // Registrations by college (top 15)
@@ -302,7 +302,7 @@ export async function analytics(req, res) {
     prisma.$queryRaw`
       SELECT DATE_TRUNC('day', "registeredAt") as day, COUNT(*) as count
       FROM "Registration"
-      WHERE status IN ('CONFIRMED', 'PENDING')
+      WHERE status IN ('REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED')
       GROUP BY 1
       ORDER BY 1 DESC
       LIMIT 14
