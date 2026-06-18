@@ -87,13 +87,13 @@ export default function AdminRegistrations() {
 
   function handleExport() {
     if (!registrations.length) { toastError('No data to export'); return; }
-    const rows = registrations.map(r => ({
-      HTP_ID: r.user?.htpId || '',
+    const rows = registrations.map((r, i) => ({
+      No: i + 1,
       Name: r.user?.profile?.fullName || '',
+      HTP_ID: r.user?.htpId || '',
       Email: r.user?.email || '',
-      Event: r.event?.name || '',
-      Team: r.team?.name || '',
-      Status: r.status || '',
+      College_Name: r.user?.profile?.collegeName || '',
+      Year_of_Study: r.user?.profile?.yearOfStudy?.replace('YEAR_', '') || '',
       Registered_At: r.registeredAt ? new Date(r.registeredAt).toLocaleString('en-IN') : '',
     }));
     downloadCsv(rows, `registrations-${selectedEvent?.slug || 'all'}-${new Date().toISOString().slice(0, 10)}`);
