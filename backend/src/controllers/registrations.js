@@ -47,44 +47,28 @@ export async function register(req, res) {
     teamMemberIds = team.members.map((m) => m.userId);
   }
 
-  // RSVP Architecture: Unlimited registrations
-  // Assign CONFIRMED if under capacity, WAITLISTED if over
+  // All registrations start as REGISTERED — admin confirms manually
   const registration = await prisma.$transaction(async (tx) => {
-    const confirmedCount = await tx.registration.count({
-      where: { eventId, status: { in: ['CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
-    });
-
-    const underCapacity = confirmedCount < event.capacity;
-    const status = underCapacity ? 'CONFIRMED' : 'WAITLISTED';
-
     if (event.format === 'TEAM' && teamId) {
       // Register all team members atomically
       const regs = await Promise.all(
-        teamMemberIds.map((uid, idx) =>
+        teamMemberIds.map((uid) =>
           tx.registration.upsert({
             where: { userId_eventId: { userId: uid, eventId } },
             create: {
-              userId: uid, eventId, teamId, status,
-              confirmedAt: underCapacity ? new Date() : null,
-              waitlistPosition: underCapacity ? null : confirmedCount + idx + 1,
+              userId: uid, eventId, teamId, status: 'REGISTERED',
             },
             update: {
-              status, teamId,
-              confirmedAt: underCapacity ? new Date() : null,
-              waitlistPosition: underCapacity ? null : confirmedCount + idx + 1,
+              status: 'REGISTERED', teamId,
             },
           })
         )
       );
       return regs.find((r) => r.userId === req.user.id) || regs[0];
     } else {
-      // Get next waitlist position if needed
-      const waitlistPos = underCapacity ? null : confirmedCount + 1;
       return tx.registration.create({
         data: {
-          userId: req.user.id, eventId, teamId: null, status,
-          confirmedAt: underCapacity ? new Date() : null,
-          waitlistPosition: waitlistPos,
+          userId: req.user.id, eventId, teamId: null, status: 'REGISTERED',
         },
       });
     }
@@ -104,21 +88,9 @@ export async function register(req, res) {
   // Push capacity update to SSE subscribers
   publish(CHANNELS.event(eventId), { type: 'capacity', eventId }).catch(() => {});
 
-  // Send confirmation or waitlist email
-  if (registration.status === 'CONFIRMED') {
-    sendRegistrationConfirmed(req.user.email, {
-      name: req.user.profile?.fullName || req.user.htpId,
-      htpId: req.user.htpId,
-      eventName: event.name,
-      eventDay: event.day,
-      eventDate: event.date ? new Date(event.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
-      eventVenue: event.venue,
-      format: event.format,
-      frontendUrl: process.env.FRONTEND_URL,
-    }, req.user.id).catch(() => {});
-  }
+  // No confirmation email sent here — email is sent only when admin confirms via /admin/registrations
 
-  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for ${event.name} [${registration.status}]`, 'registration', { registrationId: registration.id, eventId, status: registration.status });
+  notifySuperAdmin('New Registration', `${req.user.profile?.fullName || req.user.htpId} registered for ${event.name} [REGISTERED]`, 'registration', { registrationId: registration.id, eventId, status: registration.status });
 
   return created(res, { registration });
 }

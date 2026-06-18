@@ -18,7 +18,7 @@ router.get('/capacity/:eventId', validateUuidParams('eventId'), ctrl.capacityInf
 
 router.get('/admin', authenticate, isAdmin, ctrl.listAll);
 router.patch('/admin/:id/status', authenticate, isAdmin, validateUuidParams('id'),
-  validate(z.object({ status: z.enum(['CONFIRMED','REJECTED','WAITLISTED']) })),
+  validate(z.object({ status: z.enum(['REGISTERED','CONFIRMED','REJECTED','WAITLISTED']) })),
   ctrl.updateStatus
 );
 

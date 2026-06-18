@@ -6,6 +6,7 @@ import CyberSelect from '../../components/ui/CyberSelect.jsx';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
+  { value: 'REGISTERED', label: 'Registered' },
   { value: 'CONFIRMED', label: 'Confirmed' },
   { value: 'WAITLISTED', label: 'Waitlisted' },
   { value: 'RSVP_PENDING', label: 'RSVP Pending' },
@@ -18,6 +19,7 @@ const STATUS_OPTIONS = [
 ];
 
 const STATUS_COLOR = {
+  REGISTERED: 'text-blue-400',
   CONFIRMED: 'text-green-400',
   WAITLISTED: 'text-yellow-400',
   RSVP_PENDING: 'text-yellow-400',
@@ -218,11 +220,11 @@ function IndividualView({ registrations, onStatusChange }) {
 
             {/* Actions */}
             <div className="flex gap-1 flex-wrap">
-              {['PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+              {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                 <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
                   className="text-xs border border-green-700 text-green-400 px-2 py-1 hover:bg-green-900/20">Confirm</button>
               )}
-              {['PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
+              {['REGISTERED', 'PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
                 <button onClick={() => onStatusChange(r.id, 'REJECTED')}
                   className="text-xs border border-red-700 text-red-400 px-2 py-1 hover:bg-red-900/20">Reject</button>
               )}
@@ -254,11 +256,11 @@ function TeamView({ teams, individual, onStatusChange }) {
                   <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
                     {r.status?.replace(/_/g, ' ')}
                   </span>
-                  {['PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+                  {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                     <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
                       className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
                   )}
-                  {['PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
+                  {['REGISTERED', 'PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
                     <button onClick={() => onStatusChange(r.id, 'REJECTED')}
                       className="text-xs border border-red-700 text-red-400 px-1.5 py-0.5 hover:bg-red-900/20">✗</button>
                   )}
@@ -282,7 +284,7 @@ function TeamView({ teams, individual, onStatusChange }) {
                 <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
                   {r.status?.replace(/_/g, ' ')}
                 </span>
-                {['PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+                {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                   <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
                     className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
                 )}
