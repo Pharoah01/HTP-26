@@ -49,7 +49,7 @@ async function buildTransport() {
     return _smtpTransport;
   }
 
-  // ── Mode 3: Dev — no transport ────────────────────────────────────────────
+  // ── Mode 3: Dev — no transport 
   return null;
 }
 
@@ -59,7 +59,7 @@ function getSenderAddress() {
     : `"Hack The Planet 2026" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`;
 }
 
-// ── Base template ─────────────────────────────────────────────────────────────
+// ── Base template 
 function baseTemplate(content) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -197,7 +197,7 @@ export const templates = {
         <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Team registrations must maintain valid team membership throughout the event lifecycle.</p>
         <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• Follow official platform notifications for updates regarding event schedules, venue information, and reporting instructions.</p>
       `)}
-      ${note('Need help? Contact us at owasp@sist.sathyabama.ac.in')}
+      ${note('Need help? Contact us at nithilar04@gmail.com')}
       <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };
@@ -215,7 +215,7 @@ export const templates = {
         ${row('Day', eventDay)}
         <div style="margin-top:16px;">${badge('CANCELLED', '#ef4444')}</div>
       `)}
-      ${note('If you did not request this cancellation, please contact the organizing team at owasp@sist.sathyabama.ac.in')}
+      ${note('If you did not request this cancellation, please contact the organizing team at nithilar04@gmail.com')}
     `);
     return { subject, html };
   },
@@ -508,7 +508,7 @@ export async function sendRsvpRequest(to, data, userId) {
   return sendEmail({ to, subject, html, type: 'rsvp_request', userId, metadata: { eventName: data.eventName } });
 }
 
-// ── Campaign template wrapper ─────────────────────────────────────────────────
+// ── Campaign template wrapper 
 // Wraps campaign body content in the standard HTP email template
 export function campaignTemplate(bodyHtml) {
   const content = `
