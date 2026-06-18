@@ -32,12 +32,28 @@ export default function ProfileCompletePage() {
   async function handleSubmit(e) {
     e.preventDefault();
     setSaving(true); setError('');
+
+    // Validate all required fields
+    if (!form.fullName.trim()) { setError('Full name is required'); setSaving(false); return; }
+    if (!form.phone || form.phone.length !== 10) { setError('Valid 10-digit phone number is required'); setSaving(false); return; }
+    if (!form.city.trim()) { setError('City is required'); setSaving(false); return; }
+    if (form.userType === 'STUDENT') {
+      if (!form.yearOfStudy) { setError('Year of study is required'); setSaving(false); return; }
+      if (!form.department.trim()) { setError('Department is required'); setSaving(false); return; }
+      if (!form.collegeName.trim()) { setError('College name is required'); setSaving(false); return; }
+    } else {
+      if (!form.designation.trim()) { setError('Designation is required'); setSaving(false); return; }
+      if (!form.organization.trim()) { setError('Organization is required'); setSaving(false); return; }
+    }
+
     const payload = {
-      fullName: form.fullName, phone: form.phone || undefined,
-      city: form.city || undefined, userType: form.userType,
+      fullName: form.fullName.trim(),
+      phone: form.phone,
+      city: form.city.trim(),
+      userType: form.userType,
       ...(form.userType === 'STUDENT'
-        ? { yearOfStudy: form.yearOfStudy || undefined, department: form.department, collegeName: form.collegeName }
-        : { designation: form.designation, organization: form.organization }),
+        ? { yearOfStudy: form.yearOfStudy, department: form.department.trim(), collegeName: form.collegeName.trim() }
+        : { designation: form.designation.trim(), organization: form.organization.trim() }),
     };
     try {
       await profileApi.complete(payload);
@@ -63,10 +79,10 @@ export default function ProfileCompletePage() {
           <input className="input" value={form.fullName} onChange={(e) => set('fullName', e.target.value)} maxLength={100} required />
         </Field>
         <Field label="Phone" required>
-          <input className="input" value={form.phone} onChange={(e) => set('phone', e.target.value.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="10-digit mobile" maxLength={10} inputMode="numeric" />
+          <input className="input" value={form.phone} onChange={(e) => set('phone', e.target.value.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="10-digit mobile" maxLength={10} inputMode="numeric" required />
         </Field>
-        <Field label="City">
-          <input className="input" value={form.city} onChange={(e) => set('city', e.target.value)} maxLength={100} />
+        <Field label="City" required>
+          <input className="input" value={form.city} onChange={(e) => set('city', e.target.value)} maxLength={100} required />
         </Field>
         <Field label="I am a">
           <CyberSelect
