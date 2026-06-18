@@ -3,6 +3,7 @@ import { ok, created, notFound, badRequest } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { sendEmail } from '../services/email.js';
 import { logger } from '../utils/logger.js';
+import { campaignTemplate } from '../services/email.js';
 
 
 export async function list(req, res) {
@@ -267,7 +268,8 @@ async function sendBatch(campaign, recipients) {
 
           // Replace variables in subject and body
           const subject = replaceVariables(campaign.subject, recipient);
-          const html = replaceVariables(campaign.body, recipient);
+          const rawBody = replaceVariables(campaign.body, recipient);
+          const html = campaignTemplate(rawBody);
 
           await sendEmail({
             to: recipient.email,

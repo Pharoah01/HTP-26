@@ -480,3 +480,17 @@ export async function sendRsvpRequest(to, data, userId) {
   `);
   return sendEmail({ to, subject, html, type: 'rsvp_request', userId, metadata: { eventName: data.eventName } });
 }
+
+// ── Campaign template wrapper ─────────────────────────────────────────────────
+// Wraps campaign body content in the standard HTP email template
+export function campaignTemplate(bodyHtml) {
+  const content = `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;border:1px solid #2e2350;border-radius:4px;background:rgba(18,12,40,0.95);">
+    <tr><td style="padding:20px;">
+      <div style="font-size:13px;color:#c6b8e8;line-height:1.8;font-family:'Courier New',Courier,monospace;">
+        ${bodyHtml}
+      </div>
+    </td></tr>
+  </table>`;
+  return baseTemplate(content);
+}
