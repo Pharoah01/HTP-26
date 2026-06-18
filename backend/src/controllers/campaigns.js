@@ -175,6 +175,34 @@ async function resolveRecipients(filters) {
     }));
   }
 
+  // Role filter — send to specific roles (Mods, Admin, Super Admin)
+  if (filters.role) {
+    const roleUsers = await prisma.user.findMany({
+      where: { ...where, role: filters.role },
+      select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } },
+    });
+    return roleUsers.map(u => ({
+      id: u.id,
+      email: u.email,
+      htpId: u.htpId,
+      name: u.profile?.fullName || '',
+    }));
+  }
+
+  // User type filter — send to students or professionals
+  if (filters.userType) {
+    const typeUsers = await prisma.user.findMany({
+      where: { ...where, profile: { userType: filters.userType } },
+      select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } },
+    });
+    return typeUsers.map(u => ({
+      id: u.id,
+      email: u.email,
+      htpId: u.htpId,
+      name: u.profile?.fullName || '',
+    }));
+  }
+
   // Event filter
   if (filters.eventId) registrationWhere.eventId = filters.eventId;
 
