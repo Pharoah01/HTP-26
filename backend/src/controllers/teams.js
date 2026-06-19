@@ -87,7 +87,12 @@ export async function join(req, res) {
   });
   if (inTeam) return conflict(res, 'CONFLICT', 'Already in a team for this event');
 
-  await prisma.teamMember.create({ data: { teamId: team.id, userId: req.user.id } });
+  try {
+    await prisma.teamMember.create({ data: { teamId: team.id, userId: req.user.id } });
+  } catch (e) {
+    if (e.code === 'P2002') return conflict(res, 'CONFLICT', 'Already a member of this team');
+    throw e;
+  }
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'join' }, req });
 
   // Lock invite code if team is now full
