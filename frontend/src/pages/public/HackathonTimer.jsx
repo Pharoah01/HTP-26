@@ -24,25 +24,27 @@ export default function HackathonTimer() {
     }).catch(() => {});
   }, []);
 
-  // Load live stats (teams present + participants present)
+  // Load live stats (teams + participants for hackathon)
   useEffect(() => {
     async function loadStats() {
       try {
-        // Hackathon is DAY5
         const eventsRes = await api.get('/events');
         const hackathon = (eventsRes.data.data.events || []).find(e => e.day === 'DAY5');
         if (!hackathon) return;
 
+        // Get team count from monitor endpoint
+        const teamsRes = await api.get(`/monitor/teams?eventId=${hackathon.id}&limit=1`);
+        const teamCount = teamsRes.data.meta?.total || 0;
+
+        // Get participant count from capacity
         const capacityRes = await api.get(`/registrations/capacity/${hackathon.id}`);
-        const data = capacityRes.data.data;
-        setStats({
-          teams: data.registered || 0,
-          participants: data.totalRegistered || 0,
-        });
+        const participantCount = capacityRes.data.data?.totalRegistered || 0;
+
+        setStats({ teams: teamCount, participants: participantCount });
       } catch { /* ignore */ }
     }
     loadStats();
-    const statsInterval = setInterval(loadStats, 30000); // refresh every 30s
+    const statsInterval = setInterval(loadStats, 30000);
     return () => clearInterval(statsInterval);
   }, []);
 
@@ -198,9 +200,9 @@ export default function HackathonTimer() {
 
       {/* Sponsor logos — bottom marquee */}
       {sponsors.length > 0 && (
-        <div className="w-full border-t border-border-accent py-3 overflow-hidden">
+        <div className="w-full border-t border-border-accent py-5 overflow-hidden">
           <div className="flex items-center gap-12 marquee-left" style={{ animationDuration: '60s' }}>
-            {[...sponsors, ...sponsors].map((s, i) => (
+            {[...sponsors, ...sponsors, ...sponsors].map((s, i) => (
               <img key={i} src={s.logoUrl} alt={s.name} className="h-8 sm:h-10 max-w-[120px] object-contain opacity-60 shrink-0" draggable="false" />
             ))}
           </div>
