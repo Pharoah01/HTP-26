@@ -17,12 +17,22 @@ export default function RootLayout({ children }) {
         }}
       >
         <div className="max-w-screen-xl mx-auto px-4 py-4 sm:py-5 flex items-center justify-center gap-4 sm:gap-6">
-          {/* OWASP — center, dominant */}
+          {/* Planet Logo */}
+          <Link to="/" className="flex-shrink-0">
+            <img
+              src="/planet_logo.png"
+              alt="Hack The Planet"
+              className="h-10 sm:h-12 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.3)]"
+              draggable="false"
+            />
+          </Link>
+
+          {/* OWASP */}
           <Link to="/" className="flex-shrink-0">
             <img
               src="/owasp-logo.png"
               alt="OWASP SIST"
-              className="h-14 sm:h-[4.5rem] object-contain drop-shadow-[0_0_16px_rgba(111,53,255,0.4)]"
+              className="h-10 sm:h-12 object-contain drop-shadow-[0_0_16px_rgba(111,53,255,0.4)]"
               draggable="false"
             />
           </Link>
@@ -31,7 +41,7 @@ export default function RootLayout({ children }) {
           <img
             src="/dome_bama.PNG"
             alt="Sathyabama University"
-            className="h-8 sm:h-10 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.3)]"
+            className="h-10 sm:h-12 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.3)]"
             draggable="false"
           />
         </div>
