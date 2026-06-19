@@ -284,7 +284,7 @@ export async function dissolve(req, res) {
 
   // Notify all team members
   for (const member of memberEmails) {
-    notifyParticipant(memberIds[memberEmails.indexOf(member)], 'Team Disbanded', `Your team has been disbanded by the leader. Your registration has been cancelled.`, 'registration', { teamId: team.id });
+    notifyParticipant(memberIds[memberEmails.indexOf(member)], 'Team Disbanded', `Your team "${team.name}" has been disbanded by the leader. Your registration has been cancelled.`, 'registration', { teamId: team.id, teamName: team.name });
   }
 
   await audit({
