@@ -1,8 +1,22 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import ToastContainer from '../ui/ToastContainer.jsx';
 
+const FULLSCREEN_ROUTES = ['/0x-h'];
+
 export default function RootLayout({ children }) {
+  const location = useLocation();
+  const isFullscreen = FULLSCREEN_ROUTES.includes(location.pathname);
+
+  if (isFullscreen) {
+    return (
+      <div className="min-h-screen text-text font-mono">
+        {children}
+        <ToastContainer />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen text-text font-mono">
       <Navbar />

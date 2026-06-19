@@ -199,7 +199,7 @@ export default function HackathonTimer() {
       {/* Sponsor logos — bottom marquee */}
       {sponsors.length > 0 && (
         <div className="w-full border-t border-border-accent py-3 overflow-hidden">
-          <div className="flex items-center gap-12 marquee-left" style={{ animationDuration: '30s' }}>
+          <div className="flex items-center gap-12 marquee-left" style={{ animationDuration: '60s' }}>
             {[...sponsors, ...sponsors].map((s, i) => (
               <img key={i} src={s.logoUrl} alt={s.name} className="h-8 sm:h-10 max-w-[120px] object-contain opacity-60 shrink-0" draggable="false" />
             ))}
