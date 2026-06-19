@@ -4,7 +4,6 @@ import { useAuthStore } from '../../store/authStore.js';
 import { authApi } from '../../api/index.js';
 import NotificationBell from './NotificationBell.jsx';
 
-// ── Public navigation links (visible to everyone) ---
 const PUBLIC_LINKS = [
   { to: '/events',   label: 'Events' },
   { to: '/sponsors', label: 'Sponsors' },
@@ -12,43 +11,22 @@ const PUBLIC_LINKS = [
   { to: '/contact',  label: 'Contact' },
 ];
 
-// ── Account menu (role-based, inside avatar dropdown) 
-function getAccountLinks(role) {
+function getDropdownLinks(role) {
   const links = [
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/teams', label: 'Teams' },
   ];
-  if (role === 'SUPER_ADMIN') links.push({ to: '/admin', label: 'Admin' }, { to: '/ops', label: 'Mods' });
-  else if (role === 'ADMIN') links.push({ to: '/admin', label: 'Admin' }, { to: '/ops', label: 'Mods' });
-  else if (role === 'OWASPHTP26') links.push({ to: '/ops', label: 'Mods' });
+  if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
+    links.push({ to: '/admin', label: 'Admin Panel' });
+    links.push({ to: '/ops', label: 'Mods Panel' });
+  } else if (role === 'OWASPHTP26') {
+    links.push({ to: '/ops', label: 'Mods Panel' });
+  }
   links.push({ to: '/profile/edit', label: 'Edit Profile' });
   return links;
 }
 
-// Desktop nav buttons (shown in the top bar)
-function getDesktopNavLinks(role) {
-  const links = [
-    { to: '/dashboard', label: 'Dashboard' },
-    { to: '/teams', label: 'Teams' },
-  ];
-  if (role === 'SUPER_ADMIN') links.push({ to: '/admin', label: 'Admin' }, { to: '/ops', label: 'Mods' });
-  else if (role === 'ADMIN') links.push({ to: '/admin', label: 'Admin' }, { to: '/ops', label: 'Mods' });
-  else if (role === 'OWASPHTP26') links.push({ to: '/ops', label: 'Mods' });
-  return links;
-}
-
-// Desktop dropdown only shows Edit Profile (nav links are already buttons)
-function getDesktopDropdownLinks() {
-  return [{ to: '/profile/edit', label: 'Edit Profile' }];
-}
-
-// Mobile dropdown shows everything (no nav buttons visible)
-function getMobileDropdownLinks(role) {
-  return getAccountLinks(role);
-}
-
-// Avatar dropdown 
-function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
+function AvatarMenu({ user, onLogout, mobile = false, onOpen }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const location = useLocation();
@@ -72,12 +50,12 @@ function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
   function handleToggle() {
     const next = !open;
     setOpen(next);
-    if (next && onOpen) onOpen(); // close other menus
+    if (next && onOpen) onOpen();
   }
 
   const name = user.profile?.fullName || user.email;
   const initial = name?.[0]?.toUpperCase();
-  const accountLinks = links || getAccountLinks(user.role);
+  const links = getDropdownLinks(user.role);
 
   return (
     <div ref={ref} className="relative">
@@ -91,15 +69,12 @@ function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
       >
         {user.profile?.avatarUrl
           ? <img src={user.profile.avatarUrl} alt={name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-          : <div className="w-full h-full bg-surface flex items-center justify-center font-pixel text-purple text-xs">
-              {initial}
-            </div>
+          : <div className="w-full h-full bg-surface flex items-center justify-center font-pixel text-purple text-xs">{initial}</div>
         }
       </button>
 
       {open && (
         <>
-          {/* Backdrop on mobile */}
           {mobile && <div className="fixed inset-0 z-40 bg-black/40" onClick={() => setOpen(false)} />}
           <div
             className={`${mobile ? 'fixed right-3 top-14' : 'absolute right-0 top-full mt-2'} w-56 border border-border-accent flex flex-col overflow-hidden z-50`}
@@ -111,8 +86,8 @@ function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
               <p className="text-muted text-xs truncate mt-0.5">{user.htpId}</p>
             </div>
 
-            {/* Account links */}
-            {accountLinks.map(({ to, label }) => (
+            {/* Links */}
+            {links.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
@@ -137,7 +112,6 @@ function AvatarMenu({ user, onLogout, mobile = false, onOpen, links }) {
   );
 }
 
-// Main Navbar
 export default function Navbar() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
@@ -160,16 +134,14 @@ export default function Navbar() {
       >
         <div className="flex items-center h-14 px-4 sm:px-6 lg:px-8">
 
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 shrink-0 mr-4">
+          {/* Logo — left */}
+          <Link to="/" className="flex items-center gap-2 shrink-0">
             <img src="/planet_logo.png" alt="HTP" className="h-8 w-7 object-cover" />
-            <span className="font-pixel text-purple-2 hidden sm:block text-xs uppercase tracking-widest">
-              HTP
-            </span>
+            <span className="font-pixel text-purple-2 hidden sm:block text-xs uppercase tracking-widest">HTP</span>
           </Link>
 
-          {/* Desktop public nav */}
-          <nav className="hidden md:flex items-center gap-1 flex-1">
+          {/* Desktop public nav — centered */}
+          <nav className="hidden md:flex items-center justify-center gap-1 flex-1">
             {PUBLIC_LINKS.map(({ to, label }) => (
               <Link
                 key={to}
@@ -185,25 +157,20 @@ export default function Navbar() {
             ))}
           </nav>
 
-          {/* Right side */}
+          {/* Right side — bell + avatar (or login) */}
           <div className="ml-auto flex items-center gap-2">
-            {/* Desktop: auth links + bell + avatar */}
+            {/* Desktop */}
             <div className="hidden md:flex items-center gap-2">
               {user ? (
                 <>
-                  {getDesktopNavLinks(user.role).map(({ to, label }) => (
-                    <Link key={to} to={to} className="btn-secondary text-xs px-3 py-1.5">{label}</Link>
-                  ))}
                   <NotificationBell />
-                  <AvatarMenu user={user} onLogout={handleLogout} links={getDesktopDropdownLinks()} />
+                  <AvatarMenu user={user} onLogout={handleLogout} />
                 </>
               ) : (
-                <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs px-4 py-2">
-                  Login
-                </a>
+                <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs px-4 py-2">Login</a>
               )}
             </div>
-            {/* Mobile: hamburger + bell + avatar */}
+            {/* Mobile */}
             <div className="md:hidden flex items-center gap-2">
               <button
                 className="flex flex-col justify-center items-center w-8 h-8 gap-1 shrink-0"
@@ -216,11 +183,9 @@ export default function Navbar() {
               </button>
               {user && <NotificationBell />}
               {user ? (
-                <AvatarMenu user={user} onLogout={handleLogout} mobile={true} onOpen={() => setMobileNavOpen(false)} links={getMobileDropdownLinks(user.role)} />
+                <AvatarMenu user={user} onLogout={handleLogout} mobile={true} onOpen={() => setMobileNavOpen(false)} />
               ) : (
-                <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs px-3 py-1.5">
-                  Login
-                </a>
+                <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs px-3 py-1.5">Login</a>
               )}
             </div>
           </div>
@@ -249,10 +214,7 @@ export default function Navbar() {
             ))}
             {!user && (
               <div className="px-5 py-3">
-                <a
-                  href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`}
-                  className="btn-primary text-xs w-full text-center block py-3"
-                >
+                <a href={`${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`} className="btn-primary text-xs w-full text-center block py-3">
                   Login with Google
                 </a>
               </div>
