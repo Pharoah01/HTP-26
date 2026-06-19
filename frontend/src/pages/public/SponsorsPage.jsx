@@ -158,7 +158,7 @@ function SponsorCard({ sponsor, tier, accent, glow }) {
               src={sponsor.logoUrl}
               alt={sponsor.name}
               draggable="false"
-              className="max-h-14 sm:max-h-16 max-w-[160px] object-contain brightness-0 invert transition-all duration-300 group-hover:brightness-100 group-hover:invert-0"
+              className="max-h-14 sm:max-h-16 max-w-[160px] object-contain transition-all duration-300"
             />
           </div>
 

@@ -26,7 +26,7 @@ export default function SponsorMarquee({ sponsors, direction = 'left', speed = 4
                 src={s.logoUrl}
                 alt={s.name}
                 draggable="false"
-                className="h-10 sm:h-12 max-w-[140px] object-contain brightness-0 invert opacity-70 group-hover:opacity-100 group-hover:brightness-100 group-hover:invert-0 transition-all duration-300"
+                className="h-10 sm:h-12 max-w-[140px] object-contain opacity-70 group-hover:opacity-100 transition-all duration-300"
               />
             ) : (
               <div className="flex flex-col items-center gap-1">
