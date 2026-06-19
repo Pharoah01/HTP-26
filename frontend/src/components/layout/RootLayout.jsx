@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
             <img
               src="/planet_logo.png"
               alt="Hack The Planet"
-              className="h-10 sm:h-12 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.3)]"
+              className="h-12 sm:h-14 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.3)]"
               draggable="false"
             />
           </Link>

@@ -12,7 +12,7 @@ const PUBLIC_LINKS = [
   { to: '/contact',  label: 'Contact' },
 ];
 
-// ── Account menu (role-based, inside avatar dropdown) ─────────────────────────
+// ── Account menu (role-based, inside avatar dropdown) 
 function getAccountLinks(role) {
   const links = [
     { to: '/dashboard', label: 'Dashboard' },
