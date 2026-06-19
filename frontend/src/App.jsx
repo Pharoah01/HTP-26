@@ -93,7 +93,7 @@ export default function App() {
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/auth/error" element={<AuthErrorPage />} />
-        <Route path="/hackathon-timer" element={
+        <Route path="/0x-h" element={
           <ProtectedRoute roles={['SUPER_ADMIN']}><HackathonTimerPage /></ProtectedRoute>
         } />
 
