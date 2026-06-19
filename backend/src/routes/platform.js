@@ -46,4 +46,13 @@ router.post('/lockdown',
   ctrl.toggleEmergencyLockdown
 );
 
+// ─── Announcements (for projector timer) ─────────────────────────────────────
+router.get('/announcement', ctrl.getAnnouncement);
+router.post('/announcement',
+  authenticate,
+  isSuperAdmin,
+  validate(z.object({ message: z.string().max(200) })),
+  ctrl.setAnnouncement
+);
+
 export default router;

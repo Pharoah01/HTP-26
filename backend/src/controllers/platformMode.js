@@ -223,3 +223,37 @@ export async function toggleEmergencyLockdown(req, res) {
 
   return ok(res, { emergencyLockdown: newState }, `Emergency lockdown ${enabled ? 'enabled' : 'disabled'}`);
 }
+
+
+// ─── Announcements (projector timer) ─────────────────────────────────────────
+
+const ANNOUNCEMENT_KEY = 'htp:platform:announcement';
+
+/**
+ * GET /platform/announcement
+ * Public — returns current live announcement (for timer projector screen).
+ */
+export async function getAnnouncement(req, res) {
+  try {
+    const message = await redis.get(ANNOUNCEMENT_KEY) || '';
+    return ok(res, { message });
+  } catch {
+    return ok(res, { message: '' });
+  }
+}
+
+/**
+ * POST /platform/announcement
+ * SUPER_ADMIN — set or clear the live announcement.
+ * Send { message: "" } to clear.
+ */
+export async function setAnnouncement(req, res) {
+  const { message } = req.body;
+  if (message) {
+    await redis.set(ANNOUNCEMENT_KEY, message);
+  } else {
+    await redis.del(ANNOUNCEMENT_KEY);
+  }
+  logger.info('Announcement updated', { message: message || '(cleared)', by: req.user.id });
+  return ok(res, { message }, message ? 'Announcement set' : 'Announcement cleared');
+}

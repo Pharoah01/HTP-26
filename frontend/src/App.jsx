@@ -20,6 +20,7 @@ import AuthErrorPage from './pages/public/AuthErrorPage.jsx';
 const ContactPage = lazy(() => import('./pages/public/ContactPage.jsx'));
 const SponsorsPage = lazy(() => import('./pages/public/SponsorsPage.jsx'));
 const MaintenancePage = lazy(() => import('./pages/public/MaintenancePage.jsx'));
+const HackathonTimerPage = lazy(() => import('./pages/public/HackathonTimer.jsx'));
 const ProfileCompletePage = lazy(() => import('./pages/participant/ProfileCompletePage.jsx'));
 const DashboardPage = lazy(() => import('./pages/participant/DashboardPage.jsx'));
 const MyQrPage = lazy(() => import('./pages/participant/MyQrPage.jsx'));
@@ -92,6 +93,9 @@ export default function App() {
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/auth/error" element={<AuthErrorPage />} />
+        <Route path="/hackathon-timer" element={
+          <ProtectedRoute roles={['SUPER_ADMIN']}><HackathonTimerPage /></ProtectedRoute>
+        } />
 
         {/* Participant */}
         <Route path="/profile/complete" element={
