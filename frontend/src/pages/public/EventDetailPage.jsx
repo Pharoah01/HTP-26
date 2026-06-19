@@ -246,6 +246,38 @@ export default function EventDetailPage() {
             </div>
           )}
 
+          {/* Prize Pool */}
+          {(event.day === 'DAY5' || event.day === 'DAY4' || event.day === 'DAY3') && (
+            <div className="card flex flex-col gap-3">
+              <h3>Prize Pool</h3>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="border border-yellow-600/50 bg-yellow-900/10 p-3">
+                  <p className="font-pixel text-sm text-yellow-400">{event.day === 'DAY5' ? '5,000' : '3,000'}</p>
+                  <p className="text-xs text-muted mt-1">1st Place</p>
+                </div>
+                <div className="border border-gray-500/50 bg-gray-900/10 p-3">
+                  <p className="font-pixel text-sm text-gray-300">{event.day === 'DAY5' ? '3,000' : '2,000'}</p>
+                  <p className="text-xs text-muted mt-1">2nd Place</p>
+                </div>
+                <div className="border border-amber-800/50 bg-amber-900/10 p-3">
+                  <p className="font-pixel text-sm text-amber-600">{event.day === 'DAY5' ? '2,000' : '1,000'}</p>
+                  <p className="text-xs text-muted mt-1">3rd Place</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted">All amounts in INR (cash prize).</p>
+            </div>
+          )}
+
+          {/* Hackathon — Problem Statement Notice */}
+          {event.day === 'DAY5' && (
+            <div className="card flex flex-col gap-2">
+              <h3>Problem Statement</h3>
+              <p className="text-xs text-muted leading-relaxed">
+                The problem statement will be provided on-spot at the start of the hackathon. Teams will receive the challenge brief upon check-in. No prior preparation material will be shared.
+              </p>
+            </div>
+          )}
+
           {/* Team section */}
           {user && isTeamEvent && (
             <div className="card flex flex-col gap-3">
