@@ -217,6 +217,28 @@ export async function removeMember(req, res) {
   return ok(res, {}, 'Member removed');
 }
 
+// Rename team (leader only, before registration)
+export async function rename(req, res) {
+  const team = await prisma.team.findUnique({ where: { id: req.params.id } });
+  if (!team) return notFound(res, 'Team not found');
+  if (team.leaderId !== req.user.id) return forbidden(res, 'Only team leader can rename');
+  if (team.isLocked) return conflict(res, 'CONFLICT', 'Cannot rename after registration');
+
+  const { name } = req.body;
+  const nameCheck = validateTeamName(name);
+  if (!nameCheck.valid) return conflict(res, 'INVALID_TEAM_NAME', nameCheck.reason);
+
+  // Duplicate check
+  const normalized = normalizeTeamName(name);
+  const allTeams = await prisma.team.findMany({ where: { eventId: team.eventId, id: { not: team.id } }, select: { name: true } });
+  const duplicate = allTeams.some((t) => normalizeTeamName(t.name) === normalized);
+  if (duplicate) return conflict(res, 'CONFLICT', 'Team name taken');
+
+  const updated = await prisma.team.update({ where: { id: team.id }, data: { name: name.trim() } });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'rename', oldName: team.name, newName: name.trim() }, req });
+  return ok(res, { team: updated }, 'Team renamed');
+}
+
 // Full transactional disband: revoke QR tokens, cancel registrations, expire invites, delete team
 export async function dissolve(req, res) {
   const team = await prisma.team.findFirst({

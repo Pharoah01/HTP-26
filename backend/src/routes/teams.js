@@ -26,6 +26,10 @@ router.post('/invites/:id/respond', authenticate, validateUuidParams('id'),
 );
 router.delete('/:id/members/:userId', authenticate, validateUuidParams('id', 'userId'), ctrl.removeMember);
 router.post('/:id/leave', authenticate, validateUuidParams('id'), ctrl.leaveTeam);
+router.patch('/:id/rename', authenticate, validateUuidParams('id'),
+  validate(z.object({ name: z.string().min(2).max(80) })),
+  ctrl.rename
+);
 router.delete('/:id', authenticate, validateUuidParams('id'), ctrl.dissolve);
 
 export default router;

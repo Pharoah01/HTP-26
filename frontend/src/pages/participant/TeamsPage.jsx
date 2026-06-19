@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { teamsApi, eventsApi, registrationsApi } from '../../api/index.js';
+import api from '../../api/client.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useParticipantStore } from '../../store/participantStore.js';
 import { useToast } from '../../hooks/useToast.js';
@@ -77,9 +78,11 @@ function validateTeamName(name) {
 }
 
 // --- Single team card ---
-function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
+function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite, onRename }) {
   const isLeader = team.leaderId === userId;
   const [copied, setCopied]           = useState(false);
+  const [renaming, setRenaming]       = useState(false);
+  const [newName, setNewName]         = useState(team.name);
   const [inviteHtpId, setInviteHtpId] = useState('');
   const [inviteLoading, setInviteLoading] = useState(false);
   const { success, error: toastError } = useToast();
@@ -107,9 +110,23 @@ function TeamCard({ team, userId, onDisband, onLeave, onRemove, onInvite }) {
   return (
     <div className="card flex flex-col gap-3">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <p className="font-pixel text-xs">{team.name}</p>
-        <span className="badge text-xs">{team.event?.name || team.event?.day}</span>
+      <div className="flex items-center justify-between gap-2">
+        {renaming ? (
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <input className="input text-sm flex-1" value={newName} onChange={e => setNewName(e.target.value)} maxLength={40} autoFocus
+              onKeyDown={e => { if (e.key === 'Enter') { onRename(team.id, newName.trim()); setRenaming(false); } if (e.key === 'Escape') setRenaming(false); }} />
+            <button type="button" onClick={() => { onRename(team.id, newName.trim()); setRenaming(false); }} className="text-xs text-green-400">✓</button>
+            <button type="button" onClick={() => { setRenaming(false); setNewName(team.name); }} className="text-xs text-muted">✕</button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0">
+            <p className="font-pixel text-xs truncate">{team.name}</p>
+            {isLeader && !team.isLocked && (
+              <button type="button" onClick={() => setRenaming(true)} className="text-xs text-muted hover:text-purple-2" title="Rename team">✎</button>
+            )}
+          </div>
+        )}
+        <span className="badge text-xs shrink-0">{team.event?.name || team.event?.day}</span>
       </div>
 
       {/* Invite code — leader only, not locked */}
@@ -299,6 +316,17 @@ export default function TeamsPage() {
     await teamsApi.invite(teamId, htpId);
   }
 
+  async function handleRename(teamId, newName) {
+    if (!newName || newName.length < 2) { toastError('Team name too short'); return; }
+    try {
+      await api.patch(`/teams/${teamId}/rename`, { name: newName });
+      success('Team renamed');
+      await load();
+    } catch (e) {
+      toastError(e.response?.data?.error?.message || 'Failed to rename');
+    }
+  }
+
   async function handleRemove(teamId, userId) {
     try {
       await teamsApi.removeMember(teamId, userId);
@@ -416,6 +444,7 @@ export default function TeamsPage() {
               onLeave={setLeaveTarget}
               onRemove={handleRemove}
               onInvite={handleInvite}
+              onRename={handleRename}
             />
           ))}
         </div>
