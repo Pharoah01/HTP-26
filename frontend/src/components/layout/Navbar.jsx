@@ -164,7 +164,7 @@ export default function Navbar() {
           <Link to="/" className="flex items-center gap-2 shrink-0 mr-4">
             <img src="/planet_logo.png" alt="HTP" className="h-8 w-7 object-cover" />
             <span className="font-pixel text-purple-2 hidden sm:block text-xs uppercase tracking-widest">
-              Hack The Planet
+              HTP
             </span>
           </Link>
 
