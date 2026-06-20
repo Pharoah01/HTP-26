@@ -359,8 +359,6 @@ function HackathonConsentCard({ user }) {
     <section className="card p-4 space-y-4">
       {/* Header — event info + status */}
       <div className="flex items-start justify-between gap-2">
-      {/* Header — event info + status */}
-      <div className="flex items-start justify-between gap-2">
         <div className="space-y-0.5 min-w-0">
           <p className="font-pixel text-xs text-text">{event?.name || 'Zero X Hackathon'}</p>
           <p className="text-xs text-muted">Team: {team.name}</p>
