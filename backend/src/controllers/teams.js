@@ -213,11 +213,28 @@ export async function leaveTeam(req, res) {
 }
 
 export async function removeMember(req, res) {
-  const team = await prisma.team.findFirst({ where: { id: req.params.id, leaderId: req.user.id } });
+  const team = await prisma.team.findFirst({
+    where: { id: req.params.id, leaderId: req.user.id },
+    include: { members: true, event: { select: { teamMaxSize: true } } },
+  });
   if (!team) return forbidden(res, 'Not authorized');
   if (req.params.userId === req.user.id) return conflict(res, 'CONFLICT', 'Cannot remove yourself');
 
   await prisma.teamMember.deleteMany({ where: { teamId: team.id, userId: req.params.userId } });
+
+  // Cancel removed member's registration
+  await prisma.registration.updateMany({
+    where: { userId: req.params.userId, teamId: team.id, status: { notIn: ['CANCELLED', 'REJECTED'] } },
+    data: { status: 'CANCELLED', cancelledAt: new Date() },
+  }).catch(() => {});
+
+  // Unlock team if now below max size (so leader can add new members)
+  const remainingCount = team.members.length - 1;
+  const maxSize = team.event?.teamMaxSize || 4;
+  if (team.isLocked && remainingCount < maxSize) {
+    await prisma.team.update({ where: { id: team.id }, data: { isLocked: false } });
+  }
+
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { removed: req.params.userId }, req });
   return ok(res, {}, 'Member removed');
 }
