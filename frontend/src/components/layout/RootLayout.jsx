@@ -34,7 +34,7 @@ export default function RootLayout({ children }) {
           {/* Planet Logo */}
           <Link to="/" className="flex-shrink-0">
             <img
-              src="/planet_logo.png"
+              src="/planet_logo.png?v=2"
               alt="Hack The Planet"
               className="h-12 sm:h-14 object-contain drop-shadow-[0_0_12px_rgba(111,53,255,0.3)]"
               draggable="false"

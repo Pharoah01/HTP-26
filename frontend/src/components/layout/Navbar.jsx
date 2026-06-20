@@ -137,7 +137,7 @@ export default function Navbar() {
 
           {/* Logo — left */}
           <Link to="/" className="flex items-center gap-2 shrink-0">
-            <img src="/planet_logo.png" alt="HTP" className="h-8 w-7 object-cover" />
+            <img src="/planet_logo.png?v=2" alt="HTP" className="h-8 w-7 object-cover" />
             <span className="font-pixel text-purple-2 hidden sm:block text-xs uppercase tracking-widest">HTP</span>
           </Link>
 

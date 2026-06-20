@@ -139,7 +139,7 @@ export default function HackathonTimer() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-4 sm:px-12 pt-4 sm:pt-8">
         <div className="flex items-center gap-3">
-          <img src="/planet_logo.png" alt="HTP" className="h-8 sm:h-14 object-contain" />
+          <img src="/planet_logo.png?v=2" alt="HTP" className="h-8 sm:h-14 object-contain" />
           <div>
             <h1 className="font-pixel text-purple-2 text-xs sm:text-lg uppercase tracking-widest">ZeroX Hackathon</h1>
             <p className="text-muted text-xs hidden sm:block">Hack The Planet 2026</p>
