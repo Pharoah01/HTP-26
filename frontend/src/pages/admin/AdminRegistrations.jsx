@@ -43,6 +43,7 @@ export default function AdminRegistrations() {
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('all'); // 'all' | 'teams'
+  const [teamCount, setTeamCount] = useState(0);
   const { success, error: toastError } = useToast();
   const limit = 30;
 
@@ -68,6 +69,13 @@ export default function AdminRegistrations() {
       const r = await api.get(`/registrations/admin?${params}`);
       setRegistrations(r.data.data.registrations || []);
       setTotal(r.data.meta?.total || 0);
+
+      // Fetch total team count for this event
+      if (selectedEvent?.format === 'TEAM') {
+        api.get(`/monitor/teams?eventId=${selectedEvent.id}&limit=1`).then(tr => {
+          setTeamCount(tr.data.meta?.total || 0);
+        }).catch(() => {});
+      }
     } catch (e) {
       toastError('Failed to load registrations');
       setRegistrations([]);
@@ -148,7 +156,7 @@ export default function AdminRegistrations() {
             <div className="flex flex-wrap gap-4">
               <Stat label="Capacity" value={selectedEvent.capacity} />
               <Stat label="Total" value={total} />
-              {isTeamEvent && <Stat label="Teams" value={new Set(registrations.filter(r => r.team?.name).map(r => r.team.name)).size} />}
+              {isTeamEvent && <Stat label="Teams" value={teamCount} />}
               <Stat label="Active" value={registrations.filter(r => !['CANCELLED', 'REJECTED'].includes(r.status)).length} />
               <Stat label="Cancelled" value={registrations.filter(r => r.status === 'CANCELLED').length} />
               <Stat label="Format" value={selectedEvent.format} />
