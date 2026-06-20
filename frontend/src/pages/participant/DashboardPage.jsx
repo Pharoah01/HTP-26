@@ -359,14 +359,16 @@ function HackathonConsentCard({ user }) {
     <section className="card p-4 space-y-4">
       {/* Header — event info + status */}
       <div className="flex items-start justify-between gap-2">
-        <div className="space-y-0.5">
+      {/* Header — event info + status */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-0.5 min-w-0">
           <p className="font-pixel text-xs text-text">{event?.name || 'Zero X Hackathon'}</p>
           <p className="text-xs text-muted">Team: {team.name}</p>
           {event?.venue && <p className="text-xs text-muted">{event.venue}</p>}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <span className={`w-2 h-2 rounded-full ${display.dot}`} />
-          <span className={`text-xs font-pixel ${display.text}`}>{display.label}</span>
+          <span className={`text-[0.6rem] font-pixel ${display.text} whitespace-nowrap`}>{display.label}</span>
         </div>
       </div>
 
