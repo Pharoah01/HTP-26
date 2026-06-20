@@ -149,7 +149,7 @@ export default function AdminCampaigns() {
 }
 
 function CampaignComposer({ open, onClose, onSaved, editData }) {
-  const [form, setForm] = useState({ name: '', subject: '', body: '', eventId: '', status: '', audience: 'all', role: '', userType: '', teamLeadersOnly: false });
+  const [form, setForm] = useState({ name: '', subject: '', body: '', eventId: '', status: '', audience: 'all', role: '', userType: '', teamLeadersOnly: false, excludeEventId: '' });
   const [events, setEvents] = useState([]);
   const [preview, setPreview] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -165,13 +165,14 @@ function CampaignComposer({ open, onClose, onSaved, editData }) {
           body: editData.body || '',
           eventId: editData.filters?.eventId || '',
           status: editData.filters?.status || '',
-          audience: editData.filters?.allUsers ? 'all' : editData.filters?.role ? 'role' : editData.filters?.userType ? 'userType' : 'registered',
+          audience: editData.filters?.allUsers ? 'all' : editData.filters?.notRegisteredForEvent ? 'notRegistered' : editData.filters?.role ? 'role' : editData.filters?.userType ? 'userType' : 'registered',
           role: editData.filters?.role || '',
           userType: editData.filters?.userType || '',
+          excludeEventId: editData.filters?.notRegisteredForEvent || '',
           teamLeadersOnly: editData.filters?.teamLeadersOnly || false,
         });
       } else {
-        setForm({ name: '', subject: '', body: '', eventId: '', status: '', audience: 'all', role: '', userType: '', teamLeadersOnly: false });
+        setForm({ name: '', subject: '', body: '', eventId: '', status: '', audience: 'all', role: '', userType: '', teamLeadersOnly: false, excludeEventId: '' });
       }
       setPreview(null);
     }
