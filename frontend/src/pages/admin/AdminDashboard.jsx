@@ -28,6 +28,7 @@ export default function AdminDashboard() {
   } : null;
 
   const navLinks = [
+    ['/admin/stats', 'Statistics'],
     ['/admin/users', 'Users'], ['/admin/events', 'Events'],
     ['/admin/registrations', 'Registrations'], ['/admin/teams', 'Teams'],
     ['/admin/rsvp', 'RSVP'], ['/admin/campaigns', 'Campaigns'],
