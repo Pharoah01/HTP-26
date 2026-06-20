@@ -147,7 +147,10 @@ export default function AdminRegistrations() {
           <div className="card p-4 flex flex-wrap gap-4 items-center justify-between">
             <div className="flex flex-wrap gap-4">
               <Stat label="Capacity" value={selectedEvent.capacity} />
-              <Stat label="Registered" value={total} />
+              <Stat label="Total" value={total} />
+              {isTeamEvent && <Stat label="Teams" value={new Set(registrations.filter(r => r.team?.name).map(r => r.team.name)).size} />}
+              <Stat label="Active" value={registrations.filter(r => !['CANCELLED', 'REJECTED'].includes(r.status)).length} />
+              <Stat label="Cancelled" value={registrations.filter(r => r.status === 'CANCELLED').length} />
               <Stat label="Format" value={selectedEvent.format} />
             </div>
 

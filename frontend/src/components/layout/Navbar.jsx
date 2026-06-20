@@ -8,6 +8,7 @@ const PUBLIC_LINKS = [
   { to: '/events',   label: 'Events' },
   { to: '/sponsors', label: 'Sponsors' },
   { to: '/rules',    label: 'Rules' },
+  { to: '/faq',      label: 'FAQ' },
   { to: '/contact',  label: 'Contact' },
 ];
 

@@ -116,9 +116,9 @@ export default function AdminHackathon() {
       {/* Eligibility Dashboard */}
       {dashboard && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <MetricCard label="Capacity (Teams)" value={dashboard.capacity} color="text-text" />
+          <MetricCard label="Capacity" value={dashboard.capacity} color="text-text" />
           <MetricCard label="Total Teams" value={dashboard.totalTeams} color="text-purple" />
-          <MetricCard label="Confirmed" value={dashboard.confirmedTeams} color="text-green-400" />
+          <MetricCard label="Registered" value={dashboard.confirmedTeams} color="text-green-400" />
           <MetricCard label="Waitlisted" value={dashboard.waitlistedTeams} color="text-yellow-400" />
           <MetricCard label="RSVP Confirmed" value={dashboard.rsvpConfirmed} color="text-green-400" />
           <MetricCard label="Consent Approved" value={dashboard.consentApproved} color="text-green-400" />

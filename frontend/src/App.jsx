@@ -21,6 +21,7 @@ const ContactPage = lazy(() => import('./pages/public/ContactPage.jsx'));
 const SponsorsPage = lazy(() => import('./pages/public/SponsorsPage.jsx'));
 const MaintenancePage = lazy(() => import('./pages/public/MaintenancePage.jsx'));
 const HackathonTimerPage = lazy(() => import('./pages/public/HackathonTimer.jsx'));
+const FaqPage = lazy(() => import('./pages/public/FaqPage.jsx'));
 const ProfileCompletePage = lazy(() => import('./pages/participant/ProfileCompletePage.jsx'));
 const DashboardPage = lazy(() => import('./pages/participant/DashboardPage.jsx'));
 const MyQrPage = lazy(() => import('./pages/participant/MyQrPage.jsx'));
@@ -91,6 +92,7 @@ export default function App() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route path="/faq" element={<FaqPage />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/auth/error" element={<AuthErrorPage />} />
         <Route path="/0x-h" element={
