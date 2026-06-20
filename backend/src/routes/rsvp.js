@@ -23,7 +23,7 @@ router.post('/trigger', authenticate, isSuperAdmin,
 );
 
 // Admin: get RSVP metrics
-router.get('/metrics/:eventId', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.rsvpMetrics);
+router.get('/metrics/:eventId', authenticate, isSuperAdmin, validateUuidParams('eventId'), ctrl.rsvpMetrics);
 
 // Admin: promote from waitlist
 router.post('/promote', authenticate, isSuperAdmin,
@@ -48,7 +48,7 @@ router.post('/force-status', authenticate, isSuperAdmin,
 );
 
 // Admin: export CSV
-router.get('/export/:eventId', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.exportCsv);
+router.get('/export/:eventId', authenticate, isSuperAdmin, validateUuidParams('eventId'), ctrl.exportCsv);
 
 // Admin: send reminders
 router.post('/reminders', authenticate, isSuperAdmin,

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, isAdmin, requireProfile } from '../middleware/auth.js';
+import { authenticate, isAdmin, isSuperAdmin, requireProfile } from '../middleware/auth.js';
 import { validate, validateUuidParams } from '../middleware/validate.js';
 import { z } from 'zod';
 import * as ctrl from '../controllers/registrations.js';
@@ -16,8 +16,8 @@ router.get('/me', authenticate, ctrl.myRegistrations);
 router.delete('/:id', authenticate, validateUuidParams('id'), ctrl.cancel);
 router.get('/capacity/:eventId', validateUuidParams('eventId'), ctrl.capacityInfo);
 
-router.get('/admin', authenticate, isAdmin, ctrl.listAll);
-router.patch('/admin/:id/status', authenticate, isAdmin, validateUuidParams('id'),
+router.get('/admin', authenticate, isSuperAdmin, ctrl.listAll);
+router.patch('/admin/:id/status', authenticate, isSuperAdmin, validateUuidParams('id'),
   validate(z.object({ status: z.enum(['REGISTERED','CONFIRMED','REJECTED','WAITLISTED']) })),
   ctrl.updateStatus
 );
