@@ -137,22 +137,22 @@ export default function HackathonTimer() {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between px-6 sm:px-12 pt-6 sm:pt-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-4 sm:px-12 pt-4 sm:pt-8">
         <div className="flex items-center gap-3">
-          <img src="/planet_logo.png" alt="HTP" className="h-10 sm:h-14 object-contain" />
+          <img src="/planet_logo.png" alt="HTP" className="h-8 sm:h-14 object-contain" />
           <div>
-            <h1 className="font-pixel text-purple-2 text-sm sm:text-lg uppercase tracking-widest">ZeroX Hackathon</h1>
-            <p className="text-muted text-xs">Hack The Planet 2026</p>
+            <h1 className="font-pixel text-purple-2 text-xs sm:text-lg uppercase tracking-widest">ZeroX Hackathon</h1>
+            <p className="text-muted text-xs hidden sm:block">Hack The Planet 2026</p>
           </div>
         </div>
-        <div className="flex items-center gap-6 text-center">
+        <div className="flex items-center gap-4 sm:gap-6 text-center">
           <div>
-            <p className="font-pixel text-xl sm:text-3xl text-purple">{stats.teams}</p>
-            <p className="text-xs text-muted uppercase tracking-widest">Teams</p>
+            <p className="font-pixel text-lg sm:text-3xl text-purple">{stats.teams}</p>
+            <p className="text-[0.6rem] sm:text-xs text-muted uppercase tracking-widest">Teams</p>
           </div>
           <div>
-            <p className="font-pixel text-xl sm:text-3xl text-purple-2">{stats.participants}</p>
-            <p className="text-xs text-muted uppercase tracking-widest">Participants</p>
+            <p className="font-pixel text-lg sm:text-3xl text-purple-2">{stats.participants}</p>
+            <p className="text-[0.6rem] sm:text-xs text-muted uppercase tracking-widest">Participants</p>
           </div>
         </div>
       </div>
@@ -160,15 +160,15 @@ export default function HackathonTimer() {
       {/* Timer — center */}
       <div className="flex-1 flex flex-col items-center justify-center gap-6">
         {isFinished ? (
-          <div className="text-center">
-            <p className="font-pixel text-4xl sm:text-7xl text-red-400 animate-pulse">TIME'S UP</p>
-            <p className="text-muted text-sm mt-4">Submissions closed.</p>
+          <div className="text-center px-4">
+            <p className="font-pixel text-3xl sm:text-7xl text-red-400 animate-pulse">TIME'S UP</p>
+            <p className="text-muted text-xs sm:text-sm mt-4">Submissions closed.</p>
           </div>
         ) : (
           <>
-            <p className="text-muted text-xs sm:text-sm uppercase tracking-[0.3em]">Time Remaining</p>
-            <div className={`font-pixel tracking-[0.1em] ${isCritical ? 'text-red-400 animate-pulse' : isUrgent ? 'text-yellow-400' : 'text-text'}`}
-              style={{ fontSize: 'clamp(4rem, 15vw, 12rem)' }}>
+            <p className="text-muted text-[0.6rem] sm:text-sm uppercase tracking-[0.3em]">Time Remaining</p>
+            <div className={`font-pixel tracking-[0.05em] sm:tracking-[0.1em] ${isCritical ? 'text-red-400 animate-pulse' : isUrgent ? 'text-yellow-400' : 'text-text'}`}
+              style={{ fontSize: 'clamp(2.5rem, 15vw, 12rem)' }}>
               {String(hours).padStart(2, '0')}:{String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
             </div>
             {isUrgent && !isCritical && <p className="text-yellow-400 text-sm font-pixel">Final Hour</p>}
