@@ -15,6 +15,7 @@ const FILTER_STATUSES = ['REGISTERED', 'CONFIRMED', 'WAITLISTED', 'RSVP_PENDING'
 const AUDIENCE_OPTIONS = [
   { value: 'all', label: 'All Users (everyone on platform)' },
   { value: 'registered', label: 'Registered Participants (filtered)' },
+  { value: 'notRegistered', label: 'NOT registered for an event' },
   { value: 'role', label: 'By Role (Mods / Admin)' },
   { value: 'userType', label: 'By User Type (Students / Professionals)' },
 ];
@@ -100,6 +101,7 @@ export default function AdminCampaigns() {
               {c.filters && Object.keys(c.filters).length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {c.filters.allUsers && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">All Users</span>}
+                  {c.filters.notRegisteredForEvent && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Not Registered (event)</span>}
                   {c.filters.role && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Role: {c.filters.role}</span>}
                   {c.filters.userType && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Type: {c.filters.userType}</span>}
                   {c.filters.eventId && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Event filtered</span>}
@@ -180,6 +182,7 @@ function CampaignComposer({ open, onClose, onSaved, editData }) {
   function buildFilters() {
     const filters = {};
     if (form.audience === 'all') filters.allUsers = true;
+    else if (form.audience === 'notRegistered') filters.notRegisteredForEvent = form.excludeEventId || '';
     else if (form.audience === 'role') filters.role = form.role || 'OWASPHTP26';
     else if (form.audience === 'userType') filters.userType = form.userType || 'STUDENT';
     else {
@@ -256,6 +259,16 @@ function CampaignComposer({ open, onClose, onSaved, editData }) {
                 Team Leaders Only
               </label>
             </div>
+          </div>
+        )}
+
+        {form.audience === 'notRegistered' && (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-purple-2 uppercase tracking-widest">Not registered for</p>
+            <select className="input text-sm" value={form.excludeEventId || ''} onChange={e => set('excludeEventId', e.target.value)}>
+              <option value="">Select event...</option>
+              {events.map(ev => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
+            </select>
           </div>
         )}
 
