@@ -95,7 +95,7 @@ export default function AdminStats() {
       {/* Overview Cards */}
       {overview && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <MetricCard label="Total Users" value={overview.totals?.users || 0} color="text-purple" />
+          <MetricCard label="Total Users" value={overview.totals?.totalUsers || 0} color="text-purple" />
           <MetricCard label="Registrations" value={overview.totals?.confirmedRegistrations || 0} color="text-green-400" />
           <MetricCard label="Teams" value={overview.totals?.teams || 0} color="text-purple-2" />
           <MetricCard label="Present" value={overview.totals?.present || 0} color="text-green-400" />
@@ -146,9 +146,9 @@ export default function AdminStats() {
             <h2 className="font-pixel text-xs text-purple-2 uppercase tracking-widest">Top Colleges</h2>
             <div className="w-full h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={colleges.map(c => ({ name: (c.collegeName || 'Unknown').slice(0, 20), count: c._count?.userId || c.count || 0 }))} layout="vertical" margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                <BarChart data={colleges.map(c => ({ name: (c.college || 'Other').slice(0, 25), count: c.count || 0 }))} layout="vertical" margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                   <XAxis type="number" tick={{ fill: '#8b7ab8', fontSize: 10 }} />
-                  <YAxis dataKey="name" type="category" width={120} tick={{ fill: '#c6b8e8', fontSize: 9 }} />
+                  <YAxis dataKey="name" type="category" width={150} tick={{ fill: '#c6b8e8', fontSize: 9 }} />
                   <Tooltip contentStyle={{ background: '#0a0714', border: '1px solid #2e2350', color: '#f4f0ff', fontSize: 12 }} />
                   <Bar dataKey="count" fill="#9b7dff" />
                 </BarChart>

@@ -57,7 +57,7 @@ export default function HomePage() {
       {/* Event Poster */}
       <section className="border border-border-accent overflow-hidden rounded-sm">
         <img
-          src="/htp-poster.png"
+          src="/htp-poster.jpeg"
           alt="Hack The Planet 2026 — 5 Day Cybersecurity Event"
           className="w-full h-auto object-cover"
           draggable="false"

@@ -11,7 +11,7 @@ export async function overview(req, res) {
     events,
   ] = await Promise.all([
     prisma.user.count(),
-    prisma.registration.count({ where: { status: 'CONFIRMED' } }),
+    prisma.registration.count({ where: { status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } } }),
     prisma.attendance.count({ where: { status: 'PRESENT' } }),
     prisma.team.count(),
     prisma.qrToken.count({ where: { status: 'ACTIVE' } }),
