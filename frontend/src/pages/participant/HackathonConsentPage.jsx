@@ -170,7 +170,7 @@ function ConsentRequired({ event, isLeader, uploading, onUpload }) {
           All team members must submit signed consent forms before participation.
         </p>
         <p className="text-xs text-yellow-400/80 leading-relaxed">
-          Note: Team leader must combine all team members' signed consent forms into a single PDF and upload it.
+          Note: Team leader must combine all team members' signed consent forms into a single PDF and upload it. Maximum file size: 20 MB.
         </p>
       </div>
 

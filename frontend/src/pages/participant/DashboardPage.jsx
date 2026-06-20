@@ -387,7 +387,7 @@ function HackathonConsentCard({ user }) {
           </p>
           {status === 'AWAITING_CONSENT' && (
             <p className="text-xs text-yellow-400/80 leading-relaxed">
-              Note: Team leader must combine all members' signed consent forms into a single PDF and upload it.
+              Note: Team leader must combine all members' signed consent forms into a single PDF and upload it. Maximum file size: 20 MB.
             </p>
           )}
 
