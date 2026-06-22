@@ -220,17 +220,18 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Header */}
-      <div className="hidden sm:grid grid-cols-[1fr_1fr_100px_120px] gap-2 px-4 py-2 text-xs text-muted uppercase tracking-wider">
+      {/* Header — desktop only */}
+      <div className="hidden lg:grid grid-cols-[1.5fr_1fr_80px_90px_120px] gap-3 px-4 py-2 text-xs text-muted uppercase tracking-wider">
         <span>Participant</span>
         <span>Event / Team</span>
         <span>Status</span>
+        <span>Date</span>
         <span>Actions</span>
       </div>
 
       {registrations.map(r => (
         <div key={r.id} className="card p-3 sm:p-4">
-          <div className="sm:grid sm:grid-cols-[1fr_1fr_100px_120px] gap-2 flex flex-col gap-1.5">
+          <div className="lg:grid lg:grid-cols-[1.5fr_1fr_80px_90px_120px] gap-3 flex flex-col gap-2">
             {/* Participant — clickable */}
             <div className="min-w-0 cursor-pointer hover:text-purple-2 transition-colors" onClick={() => onUserClick(r.user?.id || r.userId)}>
               <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
@@ -239,26 +240,29 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
 
             {/* Event / Team */}
             <div className="min-w-0">
-              <p className="text-xs text-text">{r.event?.name}</p>
-              {r.team?.name && (
-                <p className="text-xs text-purple-2">Team: {r.team.name}</p>
-              )}
+              <p className="text-xs text-text truncate">{r.event?.name}</p>
+              {r.team?.name && <p className="text-xs text-purple-2 truncate">Team: {r.team.name}</p>}
             </div>
 
             {/* Status */}
-            <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
+            <span className={`text-xs font-pixel self-center ${STATUS_COLOR[r.status] || 'text-muted'}`}>
               {r.status?.replace(/_/g, ' ')}
             </span>
 
-            {/* Actions */}
-            <div className="flex gap-1 flex-wrap">
+            {/* Registered date */}
+            <span className="text-xs text-muted self-center">
+              {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
+            </span>
+
+            {/* Actions — aligned right */}
+            <div className="flex gap-1.5 flex-wrap self-center">
               {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                 <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
-                  className="text-xs border border-green-700 text-green-400 px-2 py-1 hover:bg-green-900/20">Confirm</button>
+                  className="text-xs border border-green-700 text-green-400 px-2.5 py-1.5 hover:bg-green-900/20">Confirm</button>
               )}
               {['REGISTERED', 'PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
                 <button onClick={() => onStatusChange(r.id, 'REJECTED')}
-                  className="text-xs border border-red-700 text-red-400 px-2 py-1 hover:bg-red-900/20">Reject</button>
+                  className="text-xs border border-red-700 text-red-400 px-2.5 py-1.5 hover:bg-red-900/20">Reject</button>
               )}
             </div>
           </div>
