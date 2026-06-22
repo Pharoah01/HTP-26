@@ -8,8 +8,8 @@ import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import api from '../../api/client.js';
 
 const STATUS_BADGE = {
-  CONFIRMED: 'badge-green', PENDING: 'badge-yellow', CANCELLED: 'badge-red',
-  WAITLISTED: 'badge', REJECTED: 'badge-red',
+  REGISTERED: 'badge-purple', CONFIRMED: 'badge-green', PENDING: 'badge-yellow', CANCELLED: 'badge-red',
+  WAITLISTED: 'badge-yellow', REJECTED: 'badge-red',
   RSVP_PENDING: 'badge-yellow', RSVP_CONFIRMED: 'badge-green', RSVP_DECLINED: 'badge-red',
   RSVP_EXPIRED: 'badge-red',
   CHECKED_IN: 'badge-green', ATTENDED: 'badge-green', NO_SHOW: 'badge-red',
@@ -17,10 +17,11 @@ const STATUS_BADGE = {
 
 
 const STATUS_LABEL = {
+  REGISTERED: 'Registered',
   CONFIRMED: 'Confirmed',
   PENDING: 'Pending',
   CANCELLED: 'Cancelled',
-  WAITLISTED: 'Registered',
+  WAITLISTED: 'Waitlisted',
   REJECTED: 'Not Selected',
   RSVP_PENDING: 'Action Required',
   RSVP_CONFIRMED: 'Confirmed',
@@ -218,7 +219,7 @@ export default function DashboardPage() {
                 </div>
               )}
               {/* Actions for confirmed (pre-RSVP) */}
-              {['CONFIRMED'].includes(r.status) && (
+              {['CONFIRMED', 'REGISTERED'].includes(r.status) && (
                 <div className="flex flex-col gap-2">
                   {r.event.mapsUrl && (
                     <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors">

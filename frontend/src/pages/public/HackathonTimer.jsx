@@ -2,9 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client.js';
 
-// Full-screen 24-hour hackathon timer for projector display
-// URL: /hackathon-timer?start=2026-07-09T08:00:00+05:30
-// Or manually controlled with Start button
 
 export default function HackathonTimer() {
   const [searchParams] = useSearchParams();
