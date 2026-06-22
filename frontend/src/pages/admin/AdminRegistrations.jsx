@@ -221,7 +221,7 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
   return (
     <div className="flex flex-col gap-2">
       {/* Header — desktop only */}
-      <div className="hidden lg:grid grid-cols-[1.5fr_1fr_80px_90px_120px] gap-3 px-4 py-2 text-xs text-muted uppercase tracking-wider">
+      <div className="hidden lg:grid grid-cols-[1.5fr_1fr_110px_70px_120px] gap-3 px-4 py-2 text-xs text-muted uppercase tracking-wider">
         <span>Participant</span>
         <span>Event / Team</span>
         <span>Status</span>
@@ -231,7 +231,7 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
 
       {registrations.map(r => (
         <div key={r.id} className="card p-3 sm:p-4">
-          <div className="lg:grid lg:grid-cols-[1.5fr_1fr_80px_90px_120px] gap-3 flex flex-col gap-2">
+          <div className="lg:grid lg:grid-cols-[1.5fr_1fr_110px_70px_120px] gap-3 flex flex-col gap-2">
             {/* Participant — clickable */}
             <div className="min-w-0 cursor-pointer hover:text-purple-2 transition-colors" onClick={() => onUserClick(r.user?.id || r.userId)}>
               <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
