@@ -181,7 +181,7 @@ export async function listAll(req, res) {
       },
       skip: (page - 1) * limit,
       take: Number(limit),
-      orderBy: { registeredAt: 'desc' },
+      orderBy: { registeredAt: 'asc' },
     }),
     prisma.registration.count({ where }),
   ]);

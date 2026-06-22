@@ -4,6 +4,7 @@ import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
 import { downloadCsv } from '../../utils/exportCsv.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
+import UserInspector from '../../components/admin/UserInspector.jsx';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
@@ -44,6 +45,7 @@ export default function AdminRegistrations() {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('all'); // 'all' | 'teams'
   const [teamCount, setTeamCount] = useState(0);
+  const [inspectUserId, setInspectUserId] = useState(null);
   const { success, error: toastError } = useToast();
   const limit = 30;
 
@@ -190,9 +192,9 @@ export default function AdminRegistrations() {
           {loading ? (
             <div className="skeleton h-48" />
           ) : viewMode === 'teams' && teamGroups ? (
-            <TeamView teams={teamGroups.teams} individual={teamGroups.individual} onStatusChange={handleStatusChange} />
+            <TeamView teams={teamGroups.teams} individual={teamGroups.individual} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} />
           ) : (
-            <IndividualView registrations={registrations} onStatusChange={handleStatusChange} />
+            <IndividualView registrations={registrations} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} />
           )}
 
           {/* Pagination */}
@@ -207,11 +209,13 @@ export default function AdminRegistrations() {
           )}
         </>
       )}
+
+      <UserInspector userId={inspectUserId} onClose={() => setInspectUserId(null)} onAction={() => loadRegistrations()} />
     </div>
   );
 }
 
-function IndividualView({ registrations, onStatusChange }) {
+function IndividualView({ registrations, onStatusChange, onUserClick }) {
   if (registrations.length === 0) return <p className="text-muted text-sm">No registrations found.</p>;
 
   return (
@@ -227,8 +231,8 @@ function IndividualView({ registrations, onStatusChange }) {
       {registrations.map(r => (
         <div key={r.id} className="card p-3 sm:p-4">
           <div className="sm:grid sm:grid-cols-[1fr_1fr_100px_120px] gap-2 flex flex-col gap-1.5">
-            {/* Participant */}
-            <div className="min-w-0">
+            {/* Participant — clickable */}
+            <div className="min-w-0 cursor-pointer hover:text-purple-2 transition-colors" onClick={() => onUserClick(r.user?.id || r.userId)}>
               <p className="text-xs text-text truncate">{r.user?.profile?.fullName || r.user?.email}</p>
               <p className="text-xs text-muted truncate">{r.user?.htpId} · {r.user?.email}</p>
             </div>
@@ -264,7 +268,7 @@ function IndividualView({ registrations, onStatusChange }) {
   );
 }
 
-function TeamView({ teams, individual, onStatusChange }) {
+function TeamView({ teams, individual, onStatusChange, onUserClick }) {
   return (
     <div className="flex flex-col gap-4">
       {teams.map((team, idx) => (
