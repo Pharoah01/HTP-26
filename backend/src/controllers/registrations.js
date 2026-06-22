@@ -85,10 +85,16 @@ export async function register(req, res) {
       );
       return regs.find((r) => r.userId === req.user.id) || regs[0];
     } else {
-      return tx.registration.create({
-        data: {
+      return tx.registration.upsert({
+        where: { userId_eventId: { userId: req.user.id, eventId } },
+        create: {
           userId: req.user.id, eventId, teamId: null, status,
           waitlistPosition: underCapacity ? null : activeCount + 1,
+        },
+        update: {
+          status, teamId: null,
+          waitlistPosition: underCapacity ? null : activeCount + 1,
+          cancelledAt: null,
         },
       });
     }
