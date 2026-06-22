@@ -205,12 +205,7 @@ export default function DashboardPage() {
                   <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
                     QR Ticket
                   </Link>
-                  {/* Venue directions — only for confirmed */}
-                  {r.event.mapsUrl && (
-                    <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors">
-                      Open Directions
-                    </a>
-                  )}
+                  {/* Venue directions — disabled for now */}
                   {!r.attendance && isLeaderForReg(r) && (
                     <button type="button" onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
                       Cancel
@@ -221,11 +216,6 @@ export default function DashboardPage() {
               {/* Actions for confirmed (pre-RSVP) */}
               {['CONFIRMED', 'REGISTERED'].includes(r.status) && (
                 <div className="flex flex-col gap-2">
-                  {r.event.mapsUrl && (
-                    <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="border border-border-accent text-xs py-2.5 text-center text-purple-2 hover:border-purple hover:bg-purple/5 transition-colors">
-                      Open Directions
-                    </a>
-                  )}
                   {!r.attendance && isLeaderForReg(r) && (
                     <button type="button" onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
                       Cancel
