@@ -61,11 +61,13 @@ export async function register(req, res) {
       where: { eventId, status: { in: ['REGISTERED', 'CONFIRMED', 'RSVP_PENDING', 'RSVP_CONFIRMED'] } },
     });
 
-    const underCapacity = activeCount < event.capacity;
+    // For team events: check if the ENTIRE team fits within capacity
+    const incomingCount = event.format === 'TEAM' && teamId ? teamMemberIds.length : 1;
+    const underCapacity = (activeCount + incomingCount) <= event.capacity;
     const status = underCapacity ? 'REGISTERED' : 'WAITLISTED';
 
     if (event.format === 'TEAM' && teamId) {
-      // Register all team members atomically
+      // Register all team members atomically with the SAME status
       const regs = await Promise.all(
         teamMemberIds.map((uid, idx) =>
           tx.registration.upsert({
@@ -144,11 +146,11 @@ export async function cancel(req, res) {
   });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { previousStatus, newStatus: 'CANCELLED' }, req });
 
-  // Waitlist auto-promotion using the RSVP module
-  try {
-    const { promoteFromWaitlist } = await import('./rsvp.js');
-    await promoteFromWaitlist(reg.eventId, reg.event.capacity);
-  } catch { /* promotion failure must never break the cancel response */ }
+  // Waitlist auto-promotion disabled — admin manages manually via /admin/rsvp
+  // try {
+  //   const { promoteFromWaitlist } = await import('./rsvp.js');
+  //   await promoteFromWaitlist(reg.eventId, reg.event.capacity);
+  // } catch { }
 
   // Unlock team so leader can modify roster and re-register
   if (reg.teamId) {

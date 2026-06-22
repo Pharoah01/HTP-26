@@ -102,14 +102,14 @@ export async function update(req, res) {
   await redis.del(`htp:event:id:${event.id}`);
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'event', resourceId: event.id, metadata: { changes: req.body }, req });
 
-  // Edge Case 11: Capacity increased → auto-promote waitlisted participants
-  if (current && req.body.capacity && req.body.capacity > current.capacity) {
-    const { promoteFromWaitlist } = await import('./rsvp.js');
-    const promoted = await promoteFromWaitlist(event.id, req.body.capacity).catch(() => 0);
-    if (promoted > 0) {
-      logger.info('Capacity increase auto-promotion', { eventId: event.id, oldCapacity: current.capacity, newCapacity: req.body.capacity, promoted });
-    }
-  }
+  // Edge Case 11: Capacity increased — auto-promotion disabled (admin manages manually)
+  // if (current && req.body.capacity && req.body.capacity > current.capacity) {
+  //   const { promoteFromWaitlist } = await import('./rsvp.js');
+  //   const promoted = await promoteFromWaitlist(event.id, req.body.capacity).catch(() => 0);
+  //   if (promoted > 0) {
+  //     logger.info('Capacity increase auto-promotion', { eventId: event.id, oldCapacity: current.capacity, newCapacity: req.body.capacity, promoted });
+  //   }
+  // }
 
   // Edge Case 18: Venue change → notify confirmed participants
   const venueChanged = current && (
