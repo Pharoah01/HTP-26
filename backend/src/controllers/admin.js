@@ -237,7 +237,7 @@ export async function resolveIncident(req, res) {
     where: { id: req.params.id },
     data: { status: 'RESOLVED', resolvedAt: new Date(), resolvedById: req.user.id },
   });
-  await audit({ actorId: req.user.id, action: 'INCIDENT_RESOLVE', resource: 'incident', resourceId: incident.id, req });
+  await audit({ actorId: req.user.id, action: 'INCIDENT_RESOLVE', resource: 'incident', resourceId: incident.id, metadata: { title: incident.title, severity: incident.severity }, req });
   return ok(res, {}, 'Incident resolved');
 }
 
@@ -296,7 +296,7 @@ export async function revokeCertificate(req, res) {
     where: { id: req.params.id },
     data: { status: 'REVOKED', revokedAt: new Date() },
   });
-  await audit({ actorId: req.user.id, action: 'REVOKE', resource: 'certificate', resourceId: cert.id, req });
+  await audit({ actorId: req.user.id, action: 'REVOKE', resource: 'certificate', resourceId: cert.id, metadata: { certNumber: cert.certNumber, userId: cert.userId }, req });
   return ok(res, {}, 'Certificate revoked');
 }
 

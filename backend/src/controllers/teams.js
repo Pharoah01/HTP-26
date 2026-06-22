@@ -33,7 +33,7 @@ export async function create(req, res) {
     return t;
   });
 
-  await audit({ actorId: req.user.id, action: 'CREATE', resource: 'team', resourceId: team.id, req });
+  await audit({ actorId: req.user.id, action: 'CREATE', resource: 'team', resourceId: team.id, metadata: { teamName: team.name, eventId, eventName: event?.name }, req });
 
   // Send team created email
   // Team created — notification only, no email
@@ -93,7 +93,7 @@ export async function join(req, res) {
     if (e.code === 'P2002') return conflict(res, 'CONFLICT', 'Already a member of this team');
     throw e;
   }
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'join' }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'join', teamName: team.name, userName: req.user.profile?.fullName, htpId: req.user.htpId }, req });
 
   // Lock invite code if team is now full
   const newSize = team.members.length + 1;
@@ -199,7 +199,7 @@ export async function leaveTeam(req, res) {
     data: { status: 'CANCELLED', cancelledAt: new Date() },
   });
 
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'leave' }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { action: 'leave', teamName: team.name, userName: req.user.profile?.fullName, htpId: req.user.htpId }, req });
 
   // Edge Case 4: Partial team detection
   const remainingMembers = team.members.length - 1;
@@ -235,7 +235,7 @@ export async function removeMember(req, res) {
     await prisma.team.update({ where: { id: team.id }, data: { isLocked: false } });
   }
 
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { removed: req.params.userId }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'team', resourceId: team.id, metadata: { removed: req.params.userId, teamName: team.name }, req });
   return ok(res, {}, 'Member removed');
 }
 

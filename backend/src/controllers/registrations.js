@@ -94,7 +94,7 @@ export async function register(req, res) {
     }
   });
 
-  await audit({ actorId: req.user.id, action: 'CREATE', resource: 'registration', resourceId: registration.id, req });
+  await audit({ actorId: req.user.id, action: 'CREATE', resource: 'registration', resourceId: registration.id, metadata: { eventName: event.name, eventId, teamId: teamId || null, status: registration.status, userName: req.user.profile?.fullName, htpId: req.user.htpId }, req });
 
   // Lock team invite code after registration
   if (teamId) {
@@ -144,7 +144,7 @@ export async function cancel(req, res) {
     where: { id: req.params.id },
     data: { status: 'CANCELLED', cancelledAt: new Date() },
   });
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { previousStatus, newStatus: 'CANCELLED' }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { previousStatus, newStatus: 'CANCELLED', eventId: reg.eventId, userName: req.user.profile?.fullName, htpId: req.user.htpId }, req });
 
   // Waitlist auto-promotion disabled — admin manages manually via /admin/rsvp
   // try {
@@ -197,7 +197,7 @@ export async function updateStatus(req, res) {
     where: { id: req.params.id },
     data: { status: req.body.status, confirmedAt: req.body.status === 'CONFIRMED' ? new Date() : undefined },
   });
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { status: req.body.status }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { status: req.body.status, previousStatus: reg.status, eventId: reg.eventId, userId: reg.userId }, req });
 
   // Send confirmation email when admin approves (PENDING → CONFIRMED)
   if (req.body.status === 'CONFIRMED') {
