@@ -19,7 +19,7 @@ export async function register(req, res) {
     select: { id: true, name: true, isOpen: true, registrationPaused: true, format: true, day: true, date: true, venue: true, capacity: true, teamMinSize: true, teamMaxSize: true },
   });
   if (!event) return notFound(res, 'Event not found');
-  if (!event.isOpen) return locked(res, 'Registration not yet open');
+  if (!event.isOpen) return locked(res, 'Registration is closed for this event');
   if (event.registrationPaused) return locked(res, 'Registration is temporarily paused');
 
   // Professionals can only register for Expert Talk (DAY1)
