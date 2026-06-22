@@ -11,36 +11,45 @@ const USER_TYPE_TABS = [
   { value: 'STUDENT', label: 'Students' },
   { value: 'PROFESSIONAL', label: 'Professionals' },
 ];
+const ROLE_TABS = [
+  { value: '', label: 'All Roles' },
+  { value: 'PARTICIPANT', label: 'Participants' },
+  { value: 'OWASPHTP26', label: 'Mods' },
+  { value: 'ADMIN', label: 'Admin' },
+  { value: 'SUPER_ADMIN', label: 'Super Admin' },
+];
 
 export default function AdminUsers() {
   const [users, setUsers]   = useState([]);
   const [total, setTotal]   = useState(0);
   const [search, setSearch] = useState('');
   const [userType, setUserType] = useState('');
+  const [role, setRole] = useState('');
   const [page, setPage]     = useState(1);
   const [loading, setLoading] = useState(true);
   const [inspectId, setInspectId] = useState(null);
   const { error: toastError } = useToast();
   const debounceRef = useRef(null);
 
-  async function load(q = search, p = page, type = userType) {
+  async function load(q = search, p = page, type = userType, r = role) {
     setLoading(true);
     try {
-      const r = await adminApi.users({ search: q || undefined, userType: type || undefined, limit: PAGE_SIZE, page: p });
-      setUsers(r.data.data.users);
-      setTotal(r.data.meta.total);
+      const params = { search: q || undefined, userType: type || undefined, role: r || undefined, limit: PAGE_SIZE, page: p };
+      const res = await adminApi.users(params);
+      setUsers(res.data.data.users);
+      setTotal(res.data.meta.total);
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Failed to load users');
     }
     setLoading(false);
   }
 
-  useEffect(() => { load(search, page, userType); }, [page, userType]);
+  useEffect(() => { load(search, page, userType, role); }, [page, userType, role]);
 
   function handleSearch(val) {
     setSearch(val);
     clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => { setPage(1); load(val, 1, userType); }, 300);
+    debounceRef.current = setTimeout(() => { setPage(1); load(val, 1, userType, role); }, 300);
   }
 
   function handleTabChange(type) {
@@ -84,7 +93,7 @@ export default function AdminUsers() {
       </div>
 
       {/* User Type Tabs */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {USER_TYPE_TABS.map((tab) => (
           <button
             key={tab.value}
@@ -93,6 +102,21 @@ export default function AdminUsers() {
             className={`text-xs px-3 py-2.5 border font-pixel transition-colors ${
               userType === tab.value
                 ? 'border-purple text-purple bg-[rgba(111,53,255,0.12)]'
+                : 'border-border-accent text-muted hover:border-purple-2 hover:text-text'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+        <span className="text-muted text-xs">|</span>
+        {ROLE_TABS.map((tab) => (
+          <button
+            key={`role-${tab.value}`}
+            type="button"
+            onClick={() => { setRole(tab.value); setPage(1); }}
+            className={`text-xs px-3 py-2.5 border font-pixel transition-colors ${
+              role === tab.value
+                ? 'border-green-600 text-green-400 bg-green-900/10'
                 : 'border-border-accent text-muted hover:border-purple-2 hover:text-text'
             }`}
           >
