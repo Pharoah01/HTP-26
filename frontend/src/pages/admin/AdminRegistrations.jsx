@@ -245,12 +245,12 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
             </div>
 
             {/* Status */}
-            <span className={`text-xs font-pixel self-center ${STATUS_COLOR[r.status] || 'text-muted'}`}>
+            <span className={`text-[0.6rem] font-pixel self-center ${STATUS_COLOR[r.status] || 'text-muted'}`}>
               {r.status?.replace(/_/g, ' ')}
             </span>
 
             {/* Registered date */}
-            <span className="text-xs text-muted self-center">
+            <span className="text-[0.6rem] text-muted self-center">
               {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
             </span>
 
