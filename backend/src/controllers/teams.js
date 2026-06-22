@@ -295,9 +295,9 @@ export async function dissolve(req, res) {
     await tx.team.delete({ where: { id: team.id } });
   });
 
-  // Waitlist promotion after cancellation (fire-and-forget)
-  const { promoteFromWaitlist } = await import('./rsvp.js');
-  promoteFromWaitlist(team.eventId).catch(() => {});
+  // Waitlist promotion disabled — admin manages manually
+  // const { promoteFromWaitlist } = await import('./rsvp.js');
+  // promoteFromWaitlist(team.eventId).catch(() => {});
 
   // Notify all team members
   for (const member of memberEmails) {

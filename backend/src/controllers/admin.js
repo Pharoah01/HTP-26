@@ -148,8 +148,9 @@ export async function deactivate(req, res) {
     distinct: ['eventId'],
   });
   for (const { eventId } of affectedEvents) {
-    const { promoteFromWaitlist } = await import('./rsvp.js');
-    promoteFromWaitlist(eventId).catch(() => {});
+    // Auto-promotion disabled — admin manages manually
+    // const { promoteFromWaitlist } = await import('./rsvp.js');
+    // promoteFromWaitlist(eventId).catch(() => {});
   }
 
   await audit({ actorId: req.user.id, targetUserId: user.id, action: 'UPDATE', resource: 'user', resourceId: user.id, metadata: { isActive: false, action: 'ban_cascade', affectedEvents: affectedEvents.length }, req });

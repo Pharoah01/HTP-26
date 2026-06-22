@@ -75,10 +75,10 @@ export async function respondRsvp(req, res) {
     },
   });
 
-  // If declined, promote from waitlist
-  if (response === 'declined') {
-    await promoteFromWaitlist(reg.eventId, reg.event.capacity);
-  }
+  // If declined — auto-promotion disabled (admin manages manually)
+  // if (response === 'declined') {
+  //   await promoteFromWaitlist(reg.eventId, reg.event.capacity);
+  // }
 
   await redis.del(KEYS.eventsListCache());
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { response, newStatus }, req });
