@@ -181,7 +181,7 @@ export async function listAll(req, res) {
     prisma.registration.findMany({
       where,
       include: {
-        user: { select: { htpId: true, email: true, profile: { select: { fullName: true, collegeName: true, yearOfStudy: true } } } },
+        user: { select: { htpId: true, email: true, profile: { select: { fullName: true, collegeName: true, yearOfStudy: true, department: true } } } },
         event: { select: { name: true, day: true } },
         team: { select: { name: true, members: { select: { user: { select: { htpId: true, profile: { select: { fullName: true } } } } } } } },
       },

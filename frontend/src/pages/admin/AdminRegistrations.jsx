@@ -113,6 +113,7 @@ export default function AdminRegistrations() {
         Email: r.user?.email || '',
         Team: r.team?.name || '',
         College_Name: r.user?.profile?.collegeName || '',
+        Department: r.user?.profile?.department || '',
         Year_of_Study: r.user?.profile?.yearOfStudy?.replace('YEAR_', '') || '',
         Status: r.status || '',
         Registered_At: r.registeredAt ? new Date(r.registeredAt).toLocaleString('en-IN') : '',
