@@ -182,11 +182,12 @@ export default function EventDetailPage() {
 
   // Button label logic
   const btnLabel = () => {
+    if (!event.isOpen) return 'Registration Closed';
     if (registering) return 'Registering...';
     if (registered && regStatus === 'WAITLISTED') return 'Waitlisted';
     if (registered)  return 'Registered ✓';
     if (isCancelled) return 'Re-register';
-    return capacity?.isFull ? 'Join Waitlist' : 'Register';
+    return 'Register';
   };
 
   return (
@@ -589,13 +590,14 @@ export default function EventDetailPage() {
             <button
               onClick={handleRegister}
               disabled={
+                !event.isOpen ||
                 registering ||
                 registered ||
                 !canRegister ||
                 capacity?.isPaused ||
                 (event.rules?.length > 0 && !agreed)
               }
-              className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : 'btn-primary'}`}
+              className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : !event.isOpen ? 'btn-secondary opacity-60 cursor-not-allowed' : 'btn-primary'}`}
             >
               {btnLabel()}
             </button>

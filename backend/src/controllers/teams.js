@@ -1,5 +1,5 @@
 import { prisma } from '../config/db.js';
-import { ok, created, notFound, conflict, forbidden } from '../utils/response.js';
+import { ok, created, notFound, conflict, forbidden, locked } from '../utils/response.js';
 import { audit } from '../services/audit.js';
 import { validateTeamName, normalizeTeamName } from '../utils/teamName.js';
 // Email imports kept for future use if needed
@@ -15,6 +15,8 @@ export async function create(req, res) {
 
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event || event.format !== 'TEAM') return conflict(res, 'CONFLICT', 'Event does not support teams');
+  if (!event.isOpen) return locked(res, 'Registration is closed for this event');
+  if (event.registrationPaused) return locked(res, 'Registration is temporarily paused');
 
   // Case-insensitive duplicate check via normalized name
   const normalized = normalizeTeamName(name);
