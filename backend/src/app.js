@@ -35,6 +35,7 @@ import rsvpRoutes from './routes/rsvp.js';
 import campaignRoutes from './routes/campaigns.js';
 import hackathonRoutes from './routes/hackathon.js';
 import platformRoutes from './routes/platform.js';
+import externalRoutes from './routes/external.js';
 
 const app = express();
 
@@ -174,6 +175,7 @@ app.use('/api/v1/sponsors', sponsorRoutes);
 app.use('/api/v1/rsvp', rsvpRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);
 app.use('/api/v1/hackathon', hackathonRoutes);
+app.use('/api/v1/external', externalRoutes);
 
 
 import { fileURLToPath } from 'url';
