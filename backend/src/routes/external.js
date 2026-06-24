@@ -1,9 +1,18 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { prisma } from '../config/db.js';
 import { ok, notFound, unauthorized } from '../utils/response.js';
 import { logger } from '../utils/logger.js';
 
 const router = Router();
+
+// Rate limit external API — 30 requests per minute per IP
+const externalLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  handler: (req, res) => res.status(429).json({ success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests' } }),
+});
+router.use(externalLimiter);
 
 /**
  * API Key middleware for external integrations.

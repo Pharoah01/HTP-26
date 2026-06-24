@@ -11,9 +11,9 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 
 // Public: download consent template (no auth required)
 router.get('/template/:eventId', ctrl.downloadTemplate);
 
-// Admin: download submitted consent file (no auth — UUID is unguessable)
+// Admin: download submitted consent file
 // MUST be before /consent/:teamId/:eventId to avoid route collision
-router.get('/consent/download/:id', validateUuidParams('id'), ctrl.downloadConsent);
+router.get('/consent/download/:id', authenticate, isAdmin, validateUuidParams('id'), ctrl.downloadConsent);
 
 // Participant: upload consent form (team leader)
 router.post('/consent/upload', authenticate, upload.single('file'), ctrl.uploadConsent);

@@ -101,10 +101,17 @@ export async function update(req, res) {
     req.body.phone = phoneClean;
   }
 
+  // Whitelist allowed fields — prevent mass assignment
+  const allowed = ['phone', 'city', 'yearOfStudy', 'department', 'collegeName', 'designation', 'organization'];
+  const updateData = {};
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) updateData[key] = req.body[key];
+  }
+
   const existing = await prisma.profile.findUnique({ where: { userId: req.user.id } });
   if (!existing) return fail(res, 404, 'NOT_FOUND', 'Profile not found. Please complete your profile first.');
 
-  const profile = await prisma.profile.update({ where: { userId: req.user.id }, data: req.body });
+  const profile = await prisma.profile.update({ where: { userId: req.user.id }, data: updateData });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'profile', resourceId: profile.id, req });
   return ok(res, { profile }, 'Profile updated');
 }
