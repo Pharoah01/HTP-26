@@ -93,13 +93,25 @@ export async function listConsents(req, res) {
     orderBy: { updatedAt: 'desc' },
   });
 
-  // Enrich with team data
+  // Enrich with team data + registration statuses
   const teamIds = consents.map(c => c.teamId);
   const teams = await prisma.team.findMany({
     where: { id: { in: teamIds } },
-    include: { members: { include: { user: { select: { htpId: true, email: true, profile: { select: { fullName: true, phone: true, collegeName: true } } } } } } },
+    include: { members: { include: { user: { select: { id: true, htpId: true, email: true, profile: { select: { fullName: true, phone: true, collegeName: true } } } } } } },
   });
   const teamMap = Object.fromEntries(teams.map(t => [t.id, t]));
+
+  // Fetch registration statuses for all team members
+  const allMemberIds = teams.flatMap(t => t.members.map(m => m.user.id));
+  const eventIds = [...new Set(consents.map(c => c.eventId))];
+  const registrations = await prisma.registration.findMany({
+    where: { userId: { in: allMemberIds }, eventId: { in: eventIds } },
+    select: { userId: true, eventId: true, status: true },
+  });
+  const regMap = {};
+  for (const r of registrations) {
+    regMap[`${r.userId}-${r.eventId}`] = r.status;
+  }
 
   const enriched = consents.map(c => ({
     ...c,
@@ -107,10 +119,12 @@ export async function listConsents(req, res) {
       name: teamMap[c.teamId].name,
       leaderId: teamMap[c.teamId].leaderId,
       members: teamMap[c.teamId].members.map(m => ({
+        userId: m.user.id,
         htpId: m.user.htpId,
         name: m.user.profile?.fullName,
         phone: m.user.profile?.phone,
         college: m.user.profile?.collegeName,
+        registrationStatus: regMap[`${m.user.id}-${c.eventId}`] || null,
       })),
     } : null,
   }));

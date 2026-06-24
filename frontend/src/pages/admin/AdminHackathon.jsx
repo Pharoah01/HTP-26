@@ -175,9 +175,19 @@ export default function AdminHackathon() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-pixel text-xs truncate">{c.team?.name || 'Unknown Team'}</p>
-                <p className="text-xs text-muted mt-1 break-words">
-                  {c.team?.members?.map(m => m.name || m.htpId).join(', ')}
-                </p>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {c.team?.members?.map((m, i) => (
+                    <span key={i} className="text-xs text-muted">
+                      {m.name || m.htpId}
+                      {m.registrationStatus && (
+                        <span className={`ml-1 text-[0.55rem] ${m.registrationStatus === 'REGISTERED' ? 'text-blue-400' : m.registrationStatus === 'CONFIRMED' ? 'text-green-400' : m.registrationStatus === 'WAITLISTED' ? 'text-yellow-400' : m.registrationStatus === 'CANCELLED' ? 'text-red-400' : 'text-muted'}`}>
+                          [{m.registrationStatus}]
+                        </span>
+                      )}
+                      {i < c.team.members.length - 1 && ','}
+                    </span>
+                  ))}
+                </div>
               </div>
               <span className={`text-xs font-pixel shrink-0 ${c.status === 'CONSENT_APPROVED' ? 'text-green-400' : c.status === 'CONSENT_REJECTED' ? 'text-red-400' : 'text-yellow-400'}`}>
                 {c.status.replace('CONSENT_', '')}
