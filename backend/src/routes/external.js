@@ -79,6 +79,29 @@ router.get('/verify/:htpId', requireApiKey, async (req, res) => {
 
   logger.info('External verify', { htpId, ip: req.ip });
 
+  // Fetch CSS Battle team name — only if participant attended (PRESENT)
+  const userId = (await prisma.user.findUnique({ where: { htpId: htpId.toUpperCase() }, select: { id: true } }))?.id;
+  let teamName = null;
+  let cssBattleStatus = null;
+
+  if (userId) {
+    const cssBattleEvent = await prisma.event.findFirst({ where: { day: 'DAY3' }, select: { id: true } });
+    if (cssBattleEvent) {
+      const reg = await prisma.registration.findUnique({
+        where: { userId_eventId: { userId, eventId: cssBattleEvent.id } },
+        select: { status: true, team: { select: { name: true } }, attendance: { select: { status: true } } },
+      });
+      if (reg) {
+        const isPresent = reg.attendance?.status === 'PRESENT';
+        const isConfirmed = ['CONFIRMED', 'RSVP_CONFIRMED'].includes(reg.status);
+        if (isPresent || isConfirmed) {
+          teamName = reg.team?.name || null;
+          cssBattleStatus = isPresent ? 'PRESENT' : reg.status;
+        }
+      }
+    }
+  }
+
   return ok(res, {
     htpId: user.htpId,
     name: user.profile?.fullName || '',
@@ -90,6 +113,8 @@ router.get('/verify/:htpId', requireApiKey, async (req, res) => {
     userType: user.profile?.userType || '',
     city: user.profile?.city || '',
     isActive: user.isActive,
+    teamName,
+    cssBattleStatus,
   });
 });
 
