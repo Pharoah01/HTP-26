@@ -166,9 +166,21 @@ function badge(text, color = '#22c55e') {
 
 export const templates = {
 
-  // 1. Registration confirmation
-  registrationConfirmed({ name, htpId, eventName, eventDate, eventVenue, eventDay, format, teamName, frontendUrl }) {
-    const subject = `Registration Confirmed - ${eventName} | HTP 2026`;
+  // 1. Registration confirmation + RSVP (merged)
+  registrationConfirmed({ name, htpId, eventName, eventDate, eventVenue, eventDay, format, teamName, rsvpDeadline, frontendUrl }) {
+    const deadlineStr = rsvpDeadline ? new Date(rsvpDeadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+    // WhatsApp group links per event
+    const whatsappLinks = {
+      'Expert Talk': 'https://chat.whatsapp.com/Bq2UNLj2cBN2rHJv7J2INM',
+      'Masterclass': 'https://chat.whatsapp.com/DRtvji6lBBj3s607TrLFPY',
+      'CSS Battle': 'https://chat.whatsapp.com/EMvIWjOO5zA7vcBUTxDvdW',
+      'Wargames CTF': 'https://chat.whatsapp.com/EB2QyCfUgVX6VfEutCczgE',
+      'ZeroX Hackathon': 'https://chat.whatsapp.com/CbycjzLVSDr8TOVIMq67cb',
+    };
+    const waLink = whatsappLinks[eventName] || '';
+
+    const subject = `Registration Confirmed — Action Required | ${eventName} | HTP 2026`;
     const html = baseTemplate(`
       ${card('Registration Confirmed', `
         <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">Your registration for ${eventName} has been confirmed.</p>
@@ -182,22 +194,30 @@ export const templates = {
         ${row('Venue', eventVenue)}
         ${row('Participation', format)}
         ${teamName ? row('Team', teamName, '#9b7dff') : ''}
-        <div style="margin-top:16px;">${badge('CONFIRMED')}</div>
       `)}
-      ${card('Next Steps', `
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">Monitor your registration from the participant dashboard.</p>
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">RSVP confirmation will be required before event day.</p>
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">For team events, ensure your team remains complete and active.</p>
-        <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">Important updates including venue changes, event instructions, and announcements will be communicated through the platform and email.</p>
-        ${btn('Open Dashboard', `${frontendUrl}/dashboard`)}
+      ${card('Action Required — Confirm Attendance', `
+        <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">Please confirm that you are planning to attend this event. Your spot is not final until you confirm.</p>
+        ${deadlineStr ? `<p style="margin:0 0 12px;font-size:12px;color:#eab308;">Deadline: <strong>${deadlineStr}</strong></p>` : ''}
+        <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">Log in to your dashboard and click "Confirm Attendance" to secure your spot.</p>
+        ${btn('Confirm Attendance', `${frontendUrl}/dashboard`)}
       `)}
+      ${waLink ? card('Join WhatsApp Group', `
+        <p style="margin:0 0 12px;font-size:12px;color:#c6b8e8;">Join the official WhatsApp group for ${eventName}. All important updates, schedules, and instructions will be shared there.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+          <tr>
+            <td style="background:#25D366;border-radius:3px;">
+              <a href="${waLink}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:11px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;letter-spacing:0.12em;font-family:'Courier New',Courier,monospace;">Join WhatsApp Group</a>
+            </td>
+          </tr>
+        </table>
+      `) : ''}
       ${card('Important Information', `
         <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Carry a valid College/Institution ID card on event day.</p>
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• RSVP confirmation is mandatory for participation.</p>
-        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Team registrations must maintain valid team membership throughout the event lifecycle.</p>
-        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• Follow official platform notifications for updates regarding event schedules, venue information, and reporting instructions.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Confirming attendance is mandatory for participation.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• If you cannot attend, please decline so others can take your spot.</p>
+        <p style="margin:0 0 0;font-size:12px;color:#c6b8e8;">• Follow official platform notifications for venue and schedule updates.</p>
       `)}
-      ${note('Need help? Contact us at nithilar04@gmail.com')}
+      ${note('Need help? Contact us at +91 98676 43911')}
       <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };
@@ -215,7 +235,7 @@ export const templates = {
         ${row('Day', eventDay)}
         <div style="margin-top:16px;">${badge('CANCELLED', '#ef4444')}</div>
       `)}
-      ${note('If you did not request this cancellation, please contact the organizing team at nithilar04@gmail.com')}
+      ${note('If you did not request this cancellation, please contact the organizing team at +91 98676 43911')}
     `);
     return { subject, html };
   },
@@ -397,7 +417,7 @@ export const templates = {
         <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">3. Dashboard will show your registered events and updates.</p>
         ${btn('Explore Events', `${frontendUrl}/events`)}
       `)}
-      ${note("Complete your registration before 30 June. For queries, contact the OWASP Sathyabama organizing team.")}
+      ${note("Complete your registration before 30 June. For queries, contact us at +91 98676 43911.")}
       <p style="margin:24px 0 0;font-size:11px;color:#8b7ab8;">Hack The Planet 2026<br/>OWASP Student Chapter, Sathyabama.</p>
     `);
     return { subject, html };

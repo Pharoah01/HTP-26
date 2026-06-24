@@ -199,28 +199,29 @@ export async function updateStatus(req, res) {
   const reg = await prisma.registration.findUnique({ where: { id: req.params.id } });
   if (!reg) return notFound(res, 'Registration not found');
 
+  // When confirming: go directly to RSVP_PENDING (merged flow)
+  const targetStatus = req.body.status === 'CONFIRMED' ? 'RSVP_PENDING' : req.body.status;
+
   const updated = await prisma.registration.update({
     where: { id: req.params.id },
-    data: { status: req.body.status, confirmedAt: req.body.status === 'CONFIRMED' ? new Date() : undefined },
+    data: { status: targetStatus, confirmedAt: req.body.status === 'CONFIRMED' ? new Date() : undefined },
   });
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { status: req.body.status, previousStatus: reg.status, eventId: reg.eventId, userId: reg.userId }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration', resourceId: reg.id, metadata: { status: targetStatus, previousStatus: reg.status, eventId: reg.eventId, userId: reg.userId }, req });
 
-  // Send confirmation email when admin approves (PENDING → CONFIRMED)
+  // Send combined confirmation + RSVP email
   if (req.body.status === 'CONFIRMED') {
-    let userName = null;
-    let userHtpId = null;
     try {
       const [user, eventFull] = await Promise.all([
         prisma.user.findUnique({ where: { id: reg.userId }, select: { email: true, htpId: true, profile: { select: { fullName: true } } } }),
-        prisma.event.findUnique({ where: { id: reg.eventId }, select: { name: true, day: true, date: true, venue: true, format: true } }),
+        prisma.event.findUnique({ where: { id: reg.eventId }, select: { name: true, day: true, date: true, venue: true, format: true, rsvpDeadline: true } }),
       ]);
-      userName = user.profile?.fullName;
-      userHtpId = user.htpId;
       let teamName = null;
       if (reg.teamId) {
         const t = await prisma.team.findUnique({ where: { id: reg.teamId }, select: { name: true } });
         teamName = t?.name;
       }
+
+      // Send single email: confirmation + RSVP request combined
       sendRegistrationConfirmed(user.email, {
         name: user.profile?.fullName || user.email,
         htpId: user.htpId,
@@ -230,14 +231,13 @@ export async function updateStatus(req, res) {
         eventVenue: eventFull.venue,
         format: eventFull.format,
         teamName,
+        rsvpDeadline: eventFull.rsvpDeadline,
         frontendUrl: process.env.FRONTEND_URL,
       }, reg.userId);
+
+      notifySuperAdmin('Registration Confirmed + RSVP Sent', `${user.profile?.fullName || user.htpId} confirmed for ${eventFull.name}`, 'registration', { registrationId: reg.id, status: 'RSVP_PENDING' });
+      notifyParticipant(reg.userId, 'Registration Confirmed', 'Your registration has been confirmed. Please confirm your attendance from the dashboard.', 'registration', { registrationId: reg.id });
     } catch { /* never block */ }
-
-    notifySuperAdmin('Registration Confirmed', `Registration confirmed for ${userName || userHtpId || reg.userId.slice(0, 8)}`, 'registration', { registrationId: reg.id, status: 'CONFIRMED' });
-
-    // Notify the participant
-    notifyParticipant(reg.userId, 'Registration Confirmed', 'Your registration has been confirmed. You can now access your QR ticket.', 'registration', { registrationId: reg.id });
   }
 
   return ok(res, { registration: updated });
