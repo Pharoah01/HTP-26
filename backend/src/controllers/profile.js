@@ -101,6 +101,9 @@ export async function update(req, res) {
     req.body.phone = phoneClean;
   }
 
+  const existing = await prisma.profile.findUnique({ where: { userId: req.user.id } });
+  if (!existing) return fail(res, 404, 'NOT_FOUND', 'Profile not found. Please complete your profile first.');
+
   const profile = await prisma.profile.update({ where: { userId: req.user.id }, data: req.body });
   await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'profile', resourceId: profile.id, req });
   return ok(res, { profile }, 'Profile updated');
