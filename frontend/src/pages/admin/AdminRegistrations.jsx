@@ -95,19 +95,33 @@ export default function AdminRegistrations() {
     }
   }
 
-  function handleExport() {
-    if (!registrations.length) { toastError('No data to export'); return; }
-    const rows = registrations.map((r, i) => ({
-      No: i + 1,
-      Name: r.user?.profile?.fullName || '',
-      HTP_ID: r.user?.htpId || '',
-      Email: r.user?.email || '',
-      College_Name: r.user?.profile?.collegeName || '',
-      Year_of_Study: r.user?.profile?.yearOfStudy?.replace('YEAR_', '') || '',
-      Registered_At: r.registeredAt ? new Date(r.registeredAt).toLocaleString('en-IN') : '',
-    }));
-    downloadCsv(rows, `registrations-${selectedEvent?.slug || 'all'}-${new Date().toISOString().slice(0, 10)}`);
-    success('CSV exported');
+  async function handleExport() {
+    if (!selectedEvent) { toastError('Select an event first'); return; }
+    try {
+      // Fetch ALL registrations for this event (no pagination)
+      const params = new URLSearchParams({ page: 1, limit: 9999 });
+      params.append('eventId', selectedEvent.id);
+      if (status) params.append('status', status);
+      const r = await api.get(`/registrations/admin?${params}`);
+      const allRegs = r.data.data.registrations || [];
+      if (!allRegs.length) { toastError('No data to export'); return; }
+
+      const rows = allRegs.map((r, i) => ({
+        No: i + 1,
+        Name: r.user?.profile?.fullName || '',
+        HTP_ID: r.user?.htpId || '',
+        Email: r.user?.email || '',
+        Team: r.team?.name || '',
+        College_Name: r.user?.profile?.collegeName || '',
+        Year_of_Study: r.user?.profile?.yearOfStudy?.replace('YEAR_', '') || '',
+        Status: r.status || '',
+        Registered_At: r.registeredAt ? new Date(r.registeredAt).toLocaleString('en-IN') : '',
+      }));
+      downloadCsv(rows, `registrations-${selectedEvent?.slug || 'all'}-${new Date().toISOString().slice(0, 10)}`);
+      success(`Exported ${rows.length} registrations`);
+    } catch (e) {
+      toastError('Export failed');
+    }
   }
 
   // Group registrations by team for team view
