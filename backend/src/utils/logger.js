@@ -11,6 +11,17 @@ export const logger = winston.createLogger({
   ],
 });
 
+// Separate loggers for role-specific activity
+export const modsLogger = winston.createLogger({
+  format: combine(timestamp(), json()),
+  transports: [new winston.transports.File({ filename: 'logs/mods-activity.log' })],
+});
+
+export const superAdminLogger = winston.createLogger({
+  format: combine(timestamp(), json()),
+  transports: [new winston.transports.File({ filename: 'logs/superadmin-activity.log' })],
+});
+
 if (process.env.NODE_ENV !== 'production') {
   logger.add(new winston.transports.Console({
     format: combine(colorize(), simple()),
