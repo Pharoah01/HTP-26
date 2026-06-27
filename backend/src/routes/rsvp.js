@@ -22,8 +22,8 @@ router.post('/trigger', authenticate, isSuperAdmin,
   ctrl.triggerRsvp
 );
 
-// Admin: get RSVP metrics
-router.get('/metrics/:eventId', authenticate, isSuperAdmin, validateUuidParams('eventId'), ctrl.rsvpMetrics);
+// Admin: get RSVP metrics (view access for ADMIN)
+router.get('/metrics/:eventId', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.rsvpMetrics);
 
 // Admin: promote from waitlist
 router.post('/promote', authenticate, isSuperAdmin,

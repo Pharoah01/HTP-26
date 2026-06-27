@@ -173,7 +173,7 @@ export default function AdminReplacements() {
               </div>
               <div className="flex items-center gap-2 flex-wrap shrink-0">
                 <span className={`badge text-xs ${STATUS_CLS[r.status]}`}>{r.status}</span>
-                {r.status === 'REQUESTED' && (
+                {user?.role !== 'ADMIN' && r.status === 'REQUESTED' && (
                   <>
                     <button type="button" onClick={() => setApproveTarget(r.id)} disabled={actionId === r.id} className="btn-primary text-xs px-3 py-2.5 flex-1 sm:flex-none">
                       Approve

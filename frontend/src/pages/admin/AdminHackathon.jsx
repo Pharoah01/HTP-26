@@ -2,9 +2,12 @@ import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
+import { useAuthStore } from '../../store/authStore.js';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 
 export default function AdminHackathon() {
+  const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [events, setEvents] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [dashboard, setDashboard] = useState(null);
@@ -127,8 +130,8 @@ export default function AdminHackathon() {
         </div>
       )}
 
-      {/* Consent Template Management */}
-      {selectedEvent && (
+      {/* Consent Template Management — SUPER_ADMIN only */}
+      {selectedEvent && isSuperAdmin && (
         <section className="card p-4 flex flex-col gap-3">
           <p className="font-pixel text-xs text-purple-2">Consent Form Template</p>
           {selectedEvent.consentTemplateUrl ? (
@@ -207,8 +210,8 @@ export default function AdminHackathon() {
               <p className="text-xs text-red-400">Rejection: {c.rejectionReason}</p>
             )}
 
-            {/* Actions */}
-            {(c.status === 'CONSENT_SUBMITTED' || c.status === 'CONSENT_UNDER_REVIEW') && (
+            {/* Actions — SUPER_ADMIN only */}
+            {isSuperAdmin && (c.status === 'CONSENT_SUBMITTED' || c.status === 'CONSENT_UNDER_REVIEW') && (
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => { setReviewTarget(c); setReviewAction('approve'); }}
                   className="text-xs border border-green-700 text-green-400 px-3 py-2 hover:bg-green-900/20 flex-1 sm:flex-none">Approve</button>

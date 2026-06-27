@@ -16,7 +16,7 @@ router.get('/me', authenticate, ctrl.myRegistrations);
 router.delete('/:id', authenticate, validateUuidParams('id'), ctrl.cancel);
 router.get('/capacity/:eventId', validateUuidParams('eventId'), ctrl.capacityInfo);
 
-router.get('/admin', authenticate, isSuperAdmin, ctrl.listAll);
+router.get('/admin', authenticate, isAdmin, ctrl.listAll);
 router.patch('/admin/:id/status', authenticate, isSuperAdmin, validateUuidParams('id'),
   validate(z.object({ status: z.enum(['REGISTERED','CONFIRMED','REJECTED','WAITLISTED']) })),
   ctrl.updateStatus

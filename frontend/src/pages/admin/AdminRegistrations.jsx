@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
+import { useAuthStore } from '../../store/authStore.js';
 import { downloadCsv } from '../../utils/exportCsv.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
 import UserInspector from '../../components/admin/UserInspector.jsx';
@@ -47,6 +48,8 @@ export default function AdminRegistrations() {
   const [teamCount, setTeamCount] = useState(0);
   const [inspectUserId, setInspectUserId] = useState(null);
   const { success, error: toastError } = useToast();
+  const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const limit = 30;
 
   useEffect(() => {
@@ -200,16 +203,16 @@ export default function AdminRegistrations() {
               <CyberSelect value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_OPTIONS} />
             </div>
             <span className="text-xs text-muted">{total} registration{total !== 1 ? 's' : ''}</span>
-            <button onClick={handleExport} className="btn-secondary text-xs px-3 py-2 ml-auto">Export CSV</button>
+            {isSuperAdmin && <button onClick={handleExport} className="btn-secondary text-xs px-3 py-2 ml-auto">Export CSV</button>}
           </div>
 
           {/* Content */}
           {loading ? (
             <div className="skeleton h-48" />
           ) : viewMode === 'teams' && teamGroups ? (
-            <TeamView teams={teamGroups.teams} individual={teamGroups.individual} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} />
+            <TeamView teams={teamGroups.teams} individual={teamGroups.individual} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} canWrite={isSuperAdmin} />
           ) : (
-            <IndividualView registrations={registrations} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} />
+            <IndividualView registrations={registrations} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} canWrite={isSuperAdmin} />
           )}
 
           {/* Pagination */}
@@ -230,7 +233,7 @@ export default function AdminRegistrations() {
   );
 }
 
-function IndividualView({ registrations, onStatusChange, onUserClick }) {
+function IndividualView({ registrations, onStatusChange, onUserClick, canWrite }) {
   if (registrations.length === 0) return <p className="text-muted text-sm">No registrations found.</p>;
 
   return (
@@ -241,7 +244,7 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
         <span>Event / Team</span>
         <span>Status</span>
         <span>Date</span>
-        <span>Actions</span>
+        {canWrite && <span>Actions</span>}
       </div>
 
       {registrations.map(r => (
@@ -269,7 +272,8 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
               {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
             </span>
 
-            {/* Actions — aligned right */}
+            {/* Actions — aligned right (SUPER_ADMIN only) */}
+            {canWrite && (
             <div className="flex gap-1.5 flex-wrap self-center">
               {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                 <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
@@ -280,6 +284,7 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
                   className="text-xs border border-red-700 text-red-400 px-2.5 py-1.5 hover:bg-red-900/20">Reject</button>
               )}
             </div>
+            )}
           </div>
         </div>
       ))}
@@ -287,7 +292,7 @@ function IndividualView({ registrations, onStatusChange, onUserClick }) {
   );
 }
 
-function TeamView({ teams, individual, onStatusChange, onUserClick }) {
+function TeamView({ teams, individual, onStatusChange, onUserClick, canWrite }) {
   return (
     <div className="flex flex-col gap-4">
       {teams.map((team, idx) => (
@@ -307,11 +312,11 @@ function TeamView({ teams, individual, onStatusChange, onUserClick }) {
                   <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
                     {r.status?.replace(/_/g, ' ')}
                   </span>
-                  {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+                  {canWrite && ['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                     <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
                       className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
                   )}
-                  {['REGISTERED', 'PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
+                  {canWrite && ['REGISTERED', 'PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
                     <button onClick={() => onStatusChange(r.id, 'REJECTED')}
                       className="text-xs border border-red-700 text-red-400 px-1.5 py-0.5 hover:bg-red-900/20">✗</button>
                   )}
@@ -335,7 +340,7 @@ function TeamView({ teams, individual, onStatusChange, onUserClick }) {
                 <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
                   {r.status?.replace(/_/g, ' ')}
                 </span>
-                {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
+                {canWrite && ['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                   <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
                     className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
                 )}

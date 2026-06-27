@@ -159,16 +159,16 @@ export default function App() {
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminSponsors /></ProtectedRoute>
         } />
         <Route path="/admin/rsvp" element={
-          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminRsvp /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminRsvp /></ProtectedRoute>
         } />
         <Route path="/admin/campaigns" element={
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminCampaigns /></ProtectedRoute>
         } />
         <Route path="/admin/hackathon" element={
-          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminHackathon /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminHackathon /></ProtectedRoute>
         } />
         <Route path="/admin/registrations" element={
-          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminRegistrations /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminRegistrations /></ProtectedRoute>
         } />
         <Route path="/admin/teams" element={
           <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminTeams /></ProtectedRoute>
