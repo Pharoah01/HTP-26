@@ -19,6 +19,7 @@ export async function register(req, res) {
     select: { id: true, name: true, isOpen: true, registrationPaused: true, format: true, day: true, date: true, venue: true, capacity: true, teamMinSize: true, teamMaxSize: true },
   });
   if (!event) return notFound(res, 'Event not found');
+  if (event.day === 'DAY5') return locked(res, 'Hackathon registration is permanently closed');
   if (!event.isOpen) return locked(res, 'Registration is closed for this event');
   if (event.registrationPaused) return locked(res, 'Registration is temporarily paused');
 

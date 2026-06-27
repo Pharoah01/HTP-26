@@ -180,9 +180,12 @@ export default function EventDetailPage() {
   const canRegister = !isTeamEvent || !!myTeam;
   const isCancelled = regStatus === 'CANCELLED';
 
+  // Hackathon (DAY5) registration is permanently closed
+  const isHackathonClosed = event.day === 'DAY5';
+
   // Button label logic
   const btnLabel = () => {
-    if (!event.isOpen) return 'Registration Closed';
+    if (isHackathonClosed || !event.isOpen) return 'Registration Closed';
     if (registering) return 'Registering...';
     if (registered && regStatus === 'WAITLISTED') return 'Waitlisted';
     if (registered)  return 'Registered ✓';
@@ -590,6 +593,7 @@ export default function EventDetailPage() {
             <button
               onClick={handleRegister}
               disabled={
+                isHackathonClosed ||
                 !event.isOpen ||
                 registering ||
                 registered ||
@@ -597,7 +601,7 @@ export default function EventDetailPage() {
                 capacity?.isPaused ||
                 (event.rules?.length > 0 && !agreed)
               }
-              className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : !event.isOpen ? 'btn-secondary opacity-60 cursor-not-allowed' : 'btn-primary'}`}
+              className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : (!event.isOpen || isHackathonClosed) ? 'btn-secondary opacity-60 cursor-not-allowed' : 'btn-primary'}`}
             >
               {btnLabel()}
             </button>
