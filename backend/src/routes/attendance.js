@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, isAdmin, isOps } from '../middleware/auth.js';
+import { authenticate, isSuperAdmin, isOps } from '../middleware/auth.js';
 import { validate, validateUuidParams } from '../middleware/validate.js';
 import { z } from 'zod';
 import * as ctrl from '../controllers/attendance.js';
@@ -23,10 +23,10 @@ router.post('/ops/team-mark', authenticate, isOps,
 router.post('/ops/wristband/:attendanceId', authenticate, isOps, validateUuidParams('attendanceId'), ctrl.markWristband);
 router.post('/ops/badge/:attendanceId', authenticate, isOps, validateUuidParams('attendanceId'), ctrl.markBadge);
 
-router.patch('/admin/:id/override', authenticate, isAdmin, validateUuidParams('id'),
+router.patch('/admin/:id/override', authenticate, isSuperAdmin, validateUuidParams('id'),
   validate(z.object({ status: z.enum(['PRESENT','ABSENT','EXCUSED']), reason: z.string().max(500) })),
   ctrl.override
 );
-router.patch('/admin/:eventId/lock', authenticate, isAdmin, validateUuidParams('eventId'), ctrl.lockEvent);
+router.patch('/admin/:eventId/lock', authenticate, isSuperAdmin, validateUuidParams('eventId'), ctrl.lockEvent);
 
 export default router;

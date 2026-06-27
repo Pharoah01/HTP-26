@@ -141,16 +141,16 @@ export default function App() {
           <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminReplacements /></ProtectedRoute>
         } />
         <Route path="/admin/audit-logs" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminAuditLogs /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminAuditLogs /></ProtectedRoute>
         } />
         <Route path="/admin/incidents" element={
           <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminIncidents /></ProtectedRoute>
         } />
         <Route path="/admin/email-logs" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminEmailLogs /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminEmailLogs /></ProtectedRoute>
         } />
         <Route path="/admin/monitor" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminMonitor /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminMonitor /></ProtectedRoute>
         } />
         <Route path="/admin/reset" element={
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminReset /></ProtectedRoute>
@@ -162,7 +162,7 @@ export default function App() {
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminRsvp /></ProtectedRoute>
         } />
         <Route path="/admin/campaigns" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminCampaigns /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminCampaigns /></ProtectedRoute>
         } />
         <Route path="/admin/hackathon" element={
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminHackathon /></ProtectedRoute>
@@ -182,13 +182,13 @@ export default function App() {
 
         {/* Ops */}
         <Route path="/ops" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN','OWASPHTP26']}><OpsDashboard /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN','OWASPHTP26']}><OpsDashboard /></ProtectedRoute>
         } />
         <Route path="/ops/scan" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN','OWASPHTP26']}><OpsQrScanner /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN','OWASPHTP26']}><OpsQrScanner /></ProtectedRoute>
         } />
         <Route path="/ops/lookup" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN','OWASPHTP26']}><OpsLookup /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN','OWASPHTP26']}><OpsLookup /></ProtectedRoute>
         } />
 
         {/* 404 */}

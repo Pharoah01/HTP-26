@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, isAdmin, isOps } from '../middleware/auth.js';
+import { authenticate, isAdmin, isSuperAdmin, isOps } from '../middleware/auth.js';
 import { validate, validateUuidParams } from '../middleware/validate.js';
 import { z } from 'zod';
 import * as ctrl from '../controllers/replacements.js';
@@ -16,11 +16,11 @@ router.post('/', authenticate, isOps,
   ctrl.request
 );
 router.get('/admin', authenticate, isAdmin, ctrl.listAll);
-router.patch('/admin/:id/approve', authenticate, isAdmin, validateUuidParams('id'),
+router.patch('/admin/:id/approve', authenticate, isSuperAdmin, validateUuidParams('id'),
   validate(z.object({ replacementEmail: z.string().email().optional() })),
   ctrl.approve
 );
-router.patch('/admin/:id/reject', authenticate, isAdmin, validateUuidParams('id'),
+router.patch('/admin/:id/reject', authenticate, isSuperAdmin, validateUuidParams('id'),
   validate(z.object({ reason: z.string().max(500).optional() })),
   ctrl.reject
 );

@@ -60,5 +60,5 @@ export function requireProfile(req, res, next) {
 // Shorthand role guards
 export const isSuperAdmin = requireRole('SUPER_ADMIN');
 export const isAdmin = requireRole('SUPER_ADMIN', 'ADMIN');
-export const isOps = requireRole('SUPER_ADMIN', 'ADMIN', 'OWASPHTP26');
+export const isOps = requireRole('SUPER_ADMIN', 'OWASPHTP26');
 export const isParticipant = requireRole('SUPER_ADMIN', 'ADMIN', 'PARTICIPANT');

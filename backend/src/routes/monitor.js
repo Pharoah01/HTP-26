@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { authenticate, isAdmin } from '../middleware/auth.js';
+import { authenticate, isSuperAdmin } from '../middleware/auth.js';
 import * as ctrl from '../controllers/monitor.js';
 
 const router = Router();
-router.use(authenticate, isAdmin);
+router.use(authenticate, isSuperAdmin);
 
 router.get('/overview',     ctrl.overview);
 router.get('/participants', ctrl.participants);

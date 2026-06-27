@@ -27,7 +27,10 @@ export default function AdminDashboard() {
     openIncidents:      liveStats?.openIncidents       ?? metrics.openIncidents,
   } : null;
 
-  const navLinks = [
+  // Tabs restricted from ADMIN: Monitor, Email Logs, Audit Logs, Campaigns, Statistics
+  const superAdminOnly = ['/admin/monitor', '/admin/email-logs', '/admin/audit-logs', '/admin/campaigns', '/admin/stats'];
+
+  const allNavLinks = [
     ['/admin/stats', 'Statistics'],
     ['/admin/users', 'Users'], ['/admin/events', 'Events'],
     ['/admin/registrations', 'Registrations'], ['/admin/teams', 'Teams'],
@@ -37,6 +40,10 @@ export default function AdminDashboard() {
     ['/admin/incidents', 'Incidents'], ['/admin/audit-logs', 'Audit Logs'],
     ['/admin/email-logs', 'Email Logs'], ['/admin/monitor', 'Monitor'],
   ];
+
+  const navLinks = user?.role === 'ADMIN'
+    ? allNavLinks.filter(([to]) => !superAdminOnly.includes(to))
+    : allNavLinks;
 
   const opsLinks = [
     ['/ops', 'OPS Dashboard'], ['/ops/scan', 'QR Scanner'], ['/ops/lookup', 'Participant Lookup'],
@@ -69,7 +76,8 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {/* OPS Actions — Admin has full OPS access */}
+      {/* OPS Actions — SUPER_ADMIN and Mods only */}
+      {user?.role !== 'ADMIN' && (
       <div className="flex flex-col gap-2">
         <p className="kicker text-xs">MODS Actions</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -80,6 +88,7 @@ export default function AdminDashboard() {
           ))}
         </div>
       </div>
+      )}
 
       {/* SUPER_ADMIN only — Sponsors + Platform Controls + Reset */}
       {user?.role === 'SUPER_ADMIN' && (

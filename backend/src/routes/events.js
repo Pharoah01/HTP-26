@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, isAdmin } from '../middleware/auth.js';
+import { authenticate, isSuperAdmin } from '../middleware/auth.js';
 import { validate, validateUuidParams } from '../middleware/validate.js';
 import { z } from 'zod';
 import * as ctrl from '../controllers/events.js';
@@ -29,11 +29,11 @@ router.get('/:id', validateUuidParams('id'), ctrl.detailById);
 // Legacy slug lookup (kept for backward compat, admin use)
 router.get('/slug/:slug', ctrl.detail);
 
-// Admin — :id must be UUID
-router.post('/', authenticate, isAdmin, validate(eventSchema), ctrl.create);
-router.patch('/:id', authenticate, isAdmin, validateUuidParams('id'), validate(eventSchema.partial()), ctrl.update);
-router.delete('/:id', authenticate, isAdmin, validateUuidParams('id'), ctrl.remove);
-router.patch('/:id/lock', authenticate, isAdmin, validateUuidParams('id'), ctrl.toggleLock);
-router.patch('/:id/open', authenticate, isAdmin, validateUuidParams('id'), ctrl.toggleOpen);
+// Admin — :id must be UUID (write ops require SUPER_ADMIN)
+router.post('/', authenticate, isSuperAdmin, validate(eventSchema), ctrl.create);
+router.patch('/:id', authenticate, isSuperAdmin, validateUuidParams('id'), validate(eventSchema.partial()), ctrl.update);
+router.delete('/:id', authenticate, isSuperAdmin, validateUuidParams('id'), ctrl.remove);
+router.patch('/:id/lock', authenticate, isSuperAdmin, validateUuidParams('id'), ctrl.toggleLock);
+router.patch('/:id/open', authenticate, isSuperAdmin, validateUuidParams('id'), ctrl.toggleOpen);
 
 export default router;

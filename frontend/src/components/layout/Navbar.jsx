@@ -17,9 +17,11 @@ function getDropdownLinks(role) {
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/teams', label: 'Teams' },
   ];
-  if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
+  if (role === 'SUPER_ADMIN') {
     links.push({ to: '/admin', label: 'Admin Panel' });
     links.push({ to: '/ops', label: 'Mods Panel' });
+  } else if (role === 'ADMIN') {
+    links.push({ to: '/admin', label: 'Admin Panel' });
   } else if (role === 'OWASPHTP26') {
     links.push({ to: '/ops', label: 'Mods Panel' });
   }

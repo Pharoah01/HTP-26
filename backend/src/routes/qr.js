@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, isAdmin, isOps } from '../middleware/auth.js';
+import { authenticate, isSuperAdmin, isOps } from '../middleware/auth.js';
 import { qrScanRateLimiter } from '../middleware/rateLimiter.js';
 import { validate, validateUuidParams } from '../middleware/validate.js';
 import { z } from 'zod';
@@ -23,10 +23,10 @@ router.get('/team/:teamId/:eventId',
   ctrl.getTeamQr
 );
 
-// Regenerate individual QR — ADMIN only
+// Regenerate individual QR — SUPER_ADMIN only
 router.post('/regenerate/:eventId',
   authenticate,
-  isAdmin,
+  isSuperAdmin,
   validateUuidParams('eventId'),
   ctrl.regenerate
 );
@@ -48,10 +48,10 @@ router.post('/scan',
 
 // --- Admin endpoints ---
 
-// Revoke any QR token
+// Revoke any QR token — SUPER_ADMIN only
 router.post('/revoke/:tokenId',
   authenticate,
-  isAdmin,
+  isSuperAdmin,
   validateUuidParams('tokenId'),
   validate(z.object({ reason: z.string().max(500).optional() })),
   ctrl.revoke
