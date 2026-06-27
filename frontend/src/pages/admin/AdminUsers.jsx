@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
+import { useAuthStore } from '../../store/authStore.js';
 import UserInspector from '../../components/admin/UserInspector.jsx';
 import { downloadCsv } from '../../utils/exportCsv.js';
 
@@ -16,7 +17,6 @@ const ROLE_TABS = [
   { value: 'PARTICIPANT', label: 'Participants' },
   { value: 'OWASPHTP26', label: 'Mods' },
   { value: 'ADMIN', label: 'Admin' },
-  { value: 'SUPER_ADMIN', label: 'Super Admin' },
 ];
 
 export default function AdminUsers() {
@@ -28,6 +28,7 @@ export default function AdminUsers() {
   const [page, setPage]     = useState(1);
   const [loading, setLoading] = useState(true);
   const [inspectId, setInspectId] = useState(null);
+  const { user: currentUser } = useAuthStore();
   const { error: toastError } = useToast();
   const debounceRef = useRef(null);
 
@@ -88,7 +89,7 @@ export default function AdminUsers() {
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
           />
-          <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
+          {currentUser?.role !== 'ADMIN' && <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>}
         </div>
       </div>
 

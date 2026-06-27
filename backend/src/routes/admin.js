@@ -12,15 +12,15 @@ router.use(authenticate, isAdmin);
 // ─── Read-only routes (ADMIN + SUPER_ADMIN) ─────────────────────────────────
 router.get('/users', ctrl.listUsers);
 router.get('/users/:id', validateUuidParams('id'), ctrl.getUser);
-router.get('/incidents', ctrl.listIncidents);
 router.get('/certificates', ctrl.listCertificates);
-router.get('/notifications', ctrl.notifications);
 router.get('/duplicates', ctrl.duplicateSuspects);
 
 // ─── Read routes restricted to SUPER_ADMIN ───────────────────────────────────
 router.get('/audit-logs', isSuperAdmin, ctrl.auditLogs);
 router.get('/metrics', isSuperAdmin, ctrl.metrics);
 router.get('/email-logs', isSuperAdmin, ctrl.emailLogs);
+router.get('/incidents', isSuperAdmin, ctrl.listIncidents);
+router.get('/notifications', isSuperAdmin, ctrl.notifications);
 
 // ─── Write routes (SUPER_ADMIN only) ────────────────────────────────────────
 router.patch('/users/:id/role', isSuperAdmin, validateUuidParams('id'),

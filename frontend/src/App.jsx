@@ -144,7 +144,7 @@ export default function App() {
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminAuditLogs /></ProtectedRoute>
         } />
         <Route path="/admin/incidents" element={
-          <ProtectedRoute roles={['SUPER_ADMIN','ADMIN']}><AdminIncidents /></ProtectedRoute>
+          <ProtectedRoute roles={['SUPER_ADMIN']}><AdminIncidents /></ProtectedRoute>
         } />
         <Route path="/admin/email-logs" element={
           <ProtectedRoute roles={['SUPER_ADMIN']}><AdminEmailLogs /></ProtectedRoute>

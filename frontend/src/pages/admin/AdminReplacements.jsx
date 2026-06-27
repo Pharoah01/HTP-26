@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { replacementsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
+import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../../components/ui/Modal.jsx';
 import { downloadCsv } from '../../utils/exportCsv.js';
 
@@ -75,6 +76,7 @@ export default function AdminReplacements() {
   const [rejectTarget, setRejectTarget]   = useState(null);
   const [detailTarget, setDetailTarget]   = useState(null);
   const { success, error: toastError } = useToast();
+  const { user } = useAuthStore();
 
   async function load(s = statusFilter) {
     setLoading(true);
@@ -141,7 +143,7 @@ export default function AdminReplacements() {
               {s || 'All'}
             </button>
           ))}
-          <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
+          {user?.role !== 'ADMIN' && <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>}
         </div>
       </div>
 

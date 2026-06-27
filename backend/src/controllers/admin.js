@@ -34,7 +34,13 @@ export async function listUsers(req, res) {
     prisma.user.count({ where }),
   ]);
 
-  return ok(res, { users }, null, { page: Number(page), limit: Number(limit), total });
+  // Hide SUPER_ADMIN role from non-super-admin callers
+  const masked = req.user.role === 'SUPER_ADMIN' ? users : users.map(u => ({
+    ...u,
+    role: u.role === 'SUPER_ADMIN' ? 'ADMIN' : u.role,
+  }));
+
+  return ok(res, { users: masked }, null, { page: Number(page), limit: Number(limit), total });
 }
 
 export async function getUser(req, res) {
@@ -85,7 +91,12 @@ export async function getUser(req, res) {
     take: 20,
   });
 
-  return ok(res, { user, auditLogs });
+  // Hide SUPER_ADMIN role from non-super-admin callers
+  const maskedUser = req.user.role !== 'SUPER_ADMIN' && user.role === 'SUPER_ADMIN'
+    ? { ...user, role: 'ADMIN' }
+    : user;
+
+  return ok(res, { user: maskedUser, auditLogs });
 }
 
 export async function assignRole(req, res) {

@@ -27,8 +27,8 @@ export default function AdminDashboard() {
     openIncidents:      liveStats?.openIncidents       ?? metrics.openIncidents,
   } : null;
 
-  // Tabs restricted from ADMIN: Monitor, Email Logs, Audit Logs, Campaigns, Statistics
-  const superAdminOnly = ['/admin/monitor', '/admin/email-logs', '/admin/audit-logs', '/admin/campaigns', '/admin/stats'];
+  // Tabs restricted from ADMIN: Monitor, Email Logs, Audit Logs, Campaigns, Statistics, Incidents
+  const superAdminOnly = ['/admin/monitor', '/admin/email-logs', '/admin/audit-logs', '/admin/campaigns', '/admin/stats', '/admin/incidents'];
 
   const allNavLinks = [
     ['/admin/stats', 'Statistics'],

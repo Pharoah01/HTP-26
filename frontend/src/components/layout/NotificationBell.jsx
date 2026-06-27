@@ -8,7 +8,7 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
-  const isPrivileged = user && user.role !== 'PARTICIPANT';
+  const isPrivileged = user && !['PARTICIPANT', 'ADMIN'].includes(user.role);
 
   // Click outside to close
   useEffect(() => {

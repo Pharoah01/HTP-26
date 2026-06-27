@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventsApi, attendanceApi } from '../../api/index.js';
+import { useAuthStore } from '../../store/authStore.js';
 import OverrideModal from '../../components/admin/OverrideModal.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import { sanitizeDisplay } from '../../utils/sanitize.js';
@@ -13,6 +14,7 @@ export default function AdminAttendance() {
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState(null); // attendanceId | null
+  const { user } = useAuthStore();
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export default function AdminAttendance() {
           placeholder="Select event..."
           className="w-full sm:w-72"
         />
-        {attendance.length > 0 && (
+        {attendance.length > 0 && user?.role !== 'ADMIN' && (
           <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
         )}
       </div>
