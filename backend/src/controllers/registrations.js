@@ -272,6 +272,7 @@ export async function bulkConfirm(req, res) {
   const eventFull = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true, day: true, date: true, venue: true, format: true, rsvpDeadline: true } });
 
   // Send confirmation emails in background using batch strategy (non-blocking)
+  // Rate: ~40 emails/min (within Gmail OAuth limit of ~60/min)
   (async () => {
     const BATCH_SIZE = 10;
     const BATCH_DELAY_MS = 5000; // 5 seconds between batches
@@ -279,7 +280,7 @@ export async function bulkConfirm(req, res) {
       const batch = registrations.slice(i, i + BATCH_SIZE);
       for (const [idx, reg] of batch.entries()) {
         try {
-          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 1000)); // 1s between each email
+          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 500)); // 500ms between each email
           sendRegistrationConfirmed(reg.user.email, {
             name: reg.user.profile?.fullName || reg.user.email,
             htpId: reg.user.htpId,
