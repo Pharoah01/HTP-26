@@ -48,6 +48,7 @@ export default function AdminRegistrations() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [bulkLoading, setBulkLoading] = useState(false);
   const [viewMode, setViewMode] = useState('all'); // 'all' | 'teams'
   const [teamCount, setTeamCount] = useState(0);
   const [inspectUserId, setInspectUserId] = useState(null);
@@ -109,12 +110,15 @@ export default function AdminRegistrations() {
   async function handleBulkConfirm() {
     if (!selectedEvent) { toastError('Select an event first'); return; }
     if (!confirm(`Confirm ALL registered participants for ${selectedEvent.name}? This will send confirmation + RSVP emails to everyone with REGISTERED status.`)) return;
+    setBulkLoading(true);
     try {
       const r = await api.post('/registrations/admin/bulk-confirm', { eventId: selectedEvent.id });
       success(r.data.data.message || 'Bulk confirm complete');
       loadRegistrations();
     } catch (e) {
       toastError(e.response?.data?.error?.message || 'Bulk confirm failed');
+    } finally {
+      setBulkLoading(false);
     }
   }
 
@@ -236,7 +240,9 @@ export default function AdminRegistrations() {
             <span className="text-xs text-muted">{total} registration{total !== 1 ? 's' : ''}</span>
             {isSuperAdmin && (
               <div className="flex gap-2 ml-auto">
-                <button onClick={handleBulkConfirm} className="btn-primary text-xs px-3 py-2">Confirm All Registered</button>
+                <button onClick={handleBulkConfirm} disabled={bulkLoading} className="btn-primary text-xs px-3 py-2 disabled:opacity-50">
+                  {bulkLoading ? 'Confirming...' : 'Confirm All Registered'}
+                </button>
                 <button onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
               </div>
             )}
