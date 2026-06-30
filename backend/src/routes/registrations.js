@@ -21,5 +21,9 @@ router.patch('/admin/:id/status', authenticate, isSuperAdmin, validateUuidParams
   validate(z.object({ status: z.enum(['REGISTERED','CONFIRMED','REJECTED','WAITLISTED']) })),
   ctrl.updateStatus
 );
+router.post('/admin/bulk-confirm', authenticate, isSuperAdmin,
+  validate(z.object({ eventId: z.string().uuid() })),
+  ctrl.bulkConfirm
+);
 
 export default router;

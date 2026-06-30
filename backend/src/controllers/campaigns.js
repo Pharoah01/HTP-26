@@ -95,8 +95,9 @@ export async function send(req, res) {
     data: { status: 'sending', recipientCount: recipients.length },
   });
 
-  // Send in batches (non-blocking)
-  sendBatch(campaign, recipients).catch((err) => {
+  // Send in batches (non-blocking) — include sender email for verification copy
+  const senderEmail = req.user.email;
+  sendBatch(campaign, recipients, senderEmail).catch((err) => {
     logger.error('Campaign send failed', { campaignId: campaign.id, error: err.message });
   });
 
@@ -326,11 +327,29 @@ async function resolveRecipients(filters) {
 }
 
 
-async function sendBatch(campaign, recipients) {
+async function sendBatch(campaign, recipients, senderEmail) {
   const BATCH_SIZE = 10;       // Send 10 at a time (Gmail-safe)
   const BATCH_DELAY_MS = 5000; // 5 seconds between batches
   let sentCount = 0;
   let failedCount = 0;
+
+  // Send a verification copy to SUPER_ADMIN first
+  if (senderEmail) {
+    try {
+      const subject = `[CAMPAIGN COPY] ${replaceVariables(campaign.subject, recipients[0] || {})}`;
+      const rawBody = replaceVariables(campaign.body, recipients[0] || {});
+      const html = campaignTemplate(`<p style="color:#6f35ff;font-size:12px;border-bottom:1px solid #333;padding-bottom:8px;margin-bottom:16px;">📋 This is your verification copy. Campaign: "${campaign.name || campaign.subject}" — Sending to ${recipients.length} recipients.</p>${rawBody}`);
+      await sendEmail({
+        to: senderEmail,
+        subject,
+        html,
+        type: 'campaign_copy',
+        metadata: { campaignId: campaign.id, campaignName: campaign.name, recipientCount: recipients.length },
+      });
+    } catch (err) {
+      logger.warn('Failed to send campaign verification copy', { error: err.message });
+    }
+  }
 
   for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
     const batch = recipients.slice(i, i + BATCH_SIZE);

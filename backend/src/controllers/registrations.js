@@ -247,6 +247,67 @@ export async function updateStatus(req, res) {
   return ok(res, { registration: updated });
 }
 
+// Bulk confirm all REGISTERED participants for an event
+export async function bulkConfirm(req, res) {
+  const { eventId } = req.body;
+
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, name: true } });
+  if (!event) return notFound(res, 'Event not found');
+
+  // Find all registrations with REGISTERED status for this event
+  const registrations = await prisma.registration.findMany({
+    where: { eventId, status: 'REGISTERED' },
+    include: { user: { select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } } }, team: { select: { name: true } } },
+  });
+
+  if (registrations.length === 0) return ok(res, { confirmed: 0, message: 'No registrations to confirm' });
+
+  // Update all to RSVP_PENDING (merged confirm + RSVP flow)
+  await prisma.registration.updateMany({
+    where: { eventId, status: 'REGISTERED' },
+    data: { status: 'RSVP_PENDING', confirmedAt: new Date() },
+  });
+
+  // Get event details for email
+  const eventFull = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true, day: true, date: true, venue: true, format: true, rsvpDeadline: true } });
+
+  // Send confirmation emails in background using batch strategy (non-blocking)
+  (async () => {
+    const BATCH_SIZE = 10;
+    const BATCH_DELAY_MS = 5000; // 5 seconds between batches
+    for (let i = 0; i < registrations.length; i += BATCH_SIZE) {
+      const batch = registrations.slice(i, i + BATCH_SIZE);
+      for (const [idx, reg] of batch.entries()) {
+        try {
+          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 1000)); // 1s between each email
+          sendRegistrationConfirmed(reg.user.email, {
+            name: reg.user.profile?.fullName || reg.user.email,
+            htpId: reg.user.htpId,
+            eventName: eventFull.name,
+            eventDay: eventFull.day,
+            eventDate: new Date(eventFull.date).toLocaleDateString('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }),
+            eventVenue: eventFull.venue,
+            format: eventFull.format,
+            teamName: reg.team?.name || null,
+            rsvpDeadline: eventFull.rsvpDeadline,
+            frontendUrl: process.env.FRONTEND_URL,
+          }, reg.user.id);
+        } catch { /* never block */ }
+      }
+      // Wait between batches
+      if (i + BATCH_SIZE < registrations.length) {
+        await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
+      }
+    }
+  })();
+
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration_bulk_confirm', resourceId: eventId, metadata: { eventName: event.name, count: registrations.length }, req });
+
+  notifySuperAdmin('Bulk Confirm', `${registrations.length} participants confirmed for ${event.name} — RSVP emails sending`, 'registration', { eventId, count: registrations.length });
+
+  return ok(res, { confirmed: registrations.length, message: `${registrations.length} participants confirmed and RSVP emails sending` });
+}
+
 // Public endpoint: get capacity info for an event (RSVP-aware)
 export async function capacityInfo(req, res) {
   const event = await prisma.event.findUnique({
