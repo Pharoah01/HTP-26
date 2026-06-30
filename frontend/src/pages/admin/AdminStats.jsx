@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import api from '../../api/client.js';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
@@ -90,6 +91,7 @@ export default function AdminStats() {
   return (
     <div className="flex flex-col gap-8 px-2 sm:px-0">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <WriteAccessWarning />
       <h1 className="glow-title text-lg sm:text-2xl">Platform Statistics</h1>
 
       {/* Overview Cards */}

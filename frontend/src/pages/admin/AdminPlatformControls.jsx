@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { platformApi } from '../../api/index.js';
 import { refreshPlatformStatus } from '../../hooks/usePlatformStatus.js';
 import { useAuthStore } from '../../store/authStore.js';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 
 export default function AdminPlatformControls() {
   const { user } = useAuthStore();
@@ -102,6 +103,7 @@ export default function AdminPlatformControls() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
+      <WriteAccessWarning />
       <h1 className="glow-title text-purple text-xl">Platform Controls</h1>
       <p className="text-muted text-xs font-pixel">SUPER_ADMIN OPERATIONAL CONTROL PANEL</p>
 

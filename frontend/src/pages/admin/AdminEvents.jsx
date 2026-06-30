@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
 import Modal from '../../components/ui/Modal.jsx';
@@ -350,6 +351,7 @@ export default function AdminEvents() {
   return (
     <div className="flex flex-col gap-6">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <WriteAccessWarning />
       <ConfirmModal
         open={!!deleteTarget}
         onConfirm={confirmDelete}

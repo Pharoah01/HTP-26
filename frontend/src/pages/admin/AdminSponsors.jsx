@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import { sponsorsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import Modal from '../../components/ui/Modal.jsx';
@@ -132,6 +133,7 @@ export default function AdminSponsors() {
   return (
     <div className="flex flex-col gap-6">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <WriteAccessWarning />
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="glow-title text-2xl">Sponsors</h1>
         <button type="button" onClick={() => { setEditTarget(null); setFormOpen(true); }} className="btn-primary text-xs px-4 py-2">

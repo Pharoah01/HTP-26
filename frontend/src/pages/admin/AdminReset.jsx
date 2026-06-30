@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { superAdminApi } from '../../api/index.js';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import { useToast } from '../../hooks/useToast.js';
 import { useAuthStore } from '../../store/authStore.js';
 
@@ -77,6 +78,7 @@ export default function AdminReset() {
   return (
     <div className="flex flex-col gap-8">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <WriteAccessWarning />
       {/* Header */}
       <section className="card relative overflow-hidden p-6 border-red-800 scanline">
         <span className="frame-corner frame-tl" /><span className="frame-corner frame-tr" />

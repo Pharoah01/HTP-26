@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
 import { downloadCsv } from '../../utils/exportCsv.js';
@@ -66,6 +67,7 @@ export default function AdminTeams() {
   return (
     <div className="flex flex-col gap-6 px-2 sm:px-0">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <WriteAccessWarning />
       <h1 className="glow-title text-lg sm:text-2xl">Teams <span className="text-muted text-sm font-mono normal-case">({total})</span></h1>
 
       {/* Filters */}

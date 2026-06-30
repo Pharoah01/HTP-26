@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import { adminApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import { downloadCsv } from '../../utils/exportCsv.js';
@@ -50,6 +51,7 @@ export default function AdminIncidents() {
   return (
     <div className="flex flex-col gap-6">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <WriteAccessWarning />
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="glow-title text-2xl">Incidents</h1>
         <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>

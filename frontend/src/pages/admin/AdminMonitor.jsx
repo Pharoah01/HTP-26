@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import { monitorApi, adminApi, eventsApi } from '../../api/index.js';
 import { useToast } from '../../hooks/useToast.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';

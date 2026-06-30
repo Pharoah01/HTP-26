@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import { eventsApi, attendanceApi } from '../../api/index.js';
 import { useAuthStore } from '../../store/authStore.js';
 import OverrideModal from '../../components/admin/OverrideModal.jsx';
@@ -56,6 +57,7 @@ export default function AdminAttendance() {
   return (
     <div className="flex flex-col gap-6">
       <Link to="/admin" className="text-xs text-purple-2 hover:text-muted">← Admin</Link>
+      <WriteAccessWarning />
       <h1 className="glow-title text-2xl">Attendance</h1>
       <div className="flex flex-wrap items-center gap-3">
         <CyberSelect
