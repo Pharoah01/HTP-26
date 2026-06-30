@@ -34,10 +34,10 @@ export const KEYS = {
 
 
 export const SESSION_POLICY = {
-  SUPER_ADMIN: { idle: 90 * 60, absolute: 24 * 60 * 60 },       // 1.5 hr idle, 24 hr max
-  ADMIN:       { idle: 45 * 60, absolute: 12 * 60 * 60 },      // 45 min idle, 12 hr max
-  OWASPHTP26:  { idle: 50 * 60, absolute: 12 * 60 * 60 },      // 50 min idle, 12 hr max
-  PARTICIPANT: { idle: 45 * 60, absolute: 24 * 60 * 60 },      // 45 min idle, 24 hr max
+  SUPER_ADMIN: { idle: 4 * 60 * 60, absolute: 48 * 60 * 60 },   // 4 hr idle, 48 hr max
+  ADMIN:       { idle: 45 * 60, absolute: 12 * 60 * 60 },       // 45 min idle, 12 hr max
+  OWASPHTP26:  { idle: 50 * 60, absolute: 12 * 60 * 60 },       // 50 min idle, 12 hr max
+  PARTICIPANT: { idle: 45 * 60, absolute: 24 * 60 * 60 },       // 45 min idle, 24 hr max
 };
 
 export const TTL = {

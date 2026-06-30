@@ -19,7 +19,7 @@ export const globalRateLimiter = rateLimit({
 
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 20 : 100, // relaxed in dev
+  max: process.env.NODE_ENV === 'production' ? 50 : 100, // 50 per 15 min in prod
   store: makeStore('rl:auth:'),
   handler: (req, res) =>
     res.status(429).json({ success: false, error: { code: 'RATE_LIMITED', message: 'Too many auth attempts' } }),
