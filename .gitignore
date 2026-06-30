@@ -1,1 +1,5 @@
 .credentials
+/node_modules
+/docs
+*.md
+.vscode
