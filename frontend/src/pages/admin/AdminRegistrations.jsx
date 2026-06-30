@@ -331,11 +331,23 @@ function IndividualView({ registrations, onStatusChange, onUserClick, canWrite, 
 function TeamView({ teams, individual, onStatusChange, onUserClick, canWrite }) {
   return (
     <div className="flex flex-col gap-4">
-      {teams.map((team, idx) => (
+      {teams.map((team, idx) => {
+        const hasRegistered = team.members.some(r => r.status === 'REGISTERED');
+        return (
         <div key={idx} className="card p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="font-pixel text-xs text-purple-2">{team.teamName}</p>
-            <span className="text-xs text-muted">{team.members.length} member{team.members.length !== 1 ? 's' : ''}</span>
+            <div className="flex items-center gap-2">
+              {canWrite && hasRegistered && (
+                <button
+                  onClick={() => team.members.filter(r => r.status === 'REGISTERED').forEach(r => onStatusChange(r.id, 'CONFIRMED'))}
+                  className="text-xs border border-green-700 text-green-400 px-2.5 py-1.5 hover:bg-green-900/20"
+                >
+                  Confirm Team
+                </button>
+              )}
+              <span className="text-xs text-muted">{team.members.length} member{team.members.length !== 1 ? 's' : ''}</span>
+            </div>
           </div>
           <div className="flex flex-col gap-1.5">
             {team.members.map(r => (
@@ -353,7 +365,8 @@ function TeamView({ teams, individual, onStatusChange, onUserClick, canWrite }) 
             ))}
           </div>
         </div>
-      ))}
+        );
+      })}
 
       {individual.length > 0 && (
         <div className="card p-4 flex flex-col gap-3">
