@@ -198,6 +198,30 @@ async function resolveRecipients(filters) {
       }));
   }
 
+  // Not registered for ANY event — users who haven't registered for any event at all
+  if (filters.notRegisteredForAnyEvent) {
+    const registeredUserIds = await prisma.registration.findMany({
+      where: { status: { notIn: ['CANCELLED', 'REJECTED'] } },
+      select: { userId: true },
+      distinct: ['userId'],
+    });
+    const excludeIds = new Set(registeredUserIds.map(r => r.userId));
+
+    const allUsers = await prisma.user.findMany({
+      where,
+      select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } },
+    });
+
+    return allUsers
+      .filter(u => !excludeIds.has(u.id))
+      .map(u => ({
+        id: u.id,
+        email: u.email,
+        htpId: u.htpId,
+        name: u.profile?.fullName || '',
+      }));
+  }
+
   // Role filter — send to specific roles (Mods, Admin, Super Admin)
   if (filters.role) {
     const roleUsers = await prisma.user.findMany({

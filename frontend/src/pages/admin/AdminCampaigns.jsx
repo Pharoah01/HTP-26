@@ -15,7 +15,8 @@ const FILTER_STATUSES = ['REGISTERED', 'CONFIRMED', 'WAITLISTED', 'RSVP_PENDING'
 const AUDIENCE_OPTIONS = [
   { value: 'all', label: 'All Users (everyone on platform)' },
   { value: 'registered', label: 'Registered Participants (filtered)' },
-  { value: 'notRegistered', label: 'NOT registered for an event' },
+  { value: 'notRegistered', label: 'NOT registered for a specific event' },
+  { value: 'notRegisteredAny', label: 'NOT registered for ANY event' },
   { value: 'role', label: 'By Role (Mods / Admin)' },
   { value: 'userType', label: 'By User Type (Students / Professionals)' },
 ];
@@ -102,6 +103,7 @@ export default function AdminCampaigns() {
                 <div className="flex flex-wrap gap-1.5">
                   {c.filters.allUsers && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">All Users</span>}
                   {c.filters.notRegisteredForEvent && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Not Registered (event)</span>}
+                  {c.filters.notRegisteredForAnyEvent && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Not Registered (any event)</span>}
                   {c.filters.role && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Role: {c.filters.role}</span>}
                   {c.filters.userType && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Type: {c.filters.userType}</span>}
                   {c.filters.eventId && <span className="text-xs bg-purple/10 border border-purple/30 text-purple-2 px-2 py-0.5">Event filtered</span>}
@@ -184,6 +186,7 @@ function CampaignComposer({ open, onClose, onSaved, editData }) {
     const filters = {};
     if (form.audience === 'all') filters.allUsers = true;
     else if (form.audience === 'notRegistered') filters.notRegisteredForEvent = form.excludeEventId || '';
+    else if (form.audience === 'notRegisteredAny') filters.notRegisteredForAnyEvent = true;
     else if (form.audience === 'role') filters.role = form.role || 'OWASPHTP26';
     else if (form.audience === 'userType') filters.userType = form.userType || 'STUDENT';
     else {
