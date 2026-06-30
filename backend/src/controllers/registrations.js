@@ -178,7 +178,7 @@ export async function listAll(req, res) {
   if (eventId) where.eventId = eventId;
   if (status) where.status = status;
 
-  const [registrations, total] = await Promise.all([
+  const [registrations, total, cancelledCount] = await Promise.all([
     prisma.registration.findMany({
       where,
       include: {
@@ -191,9 +191,12 @@ export async function listAll(req, res) {
       orderBy: { registeredAt: 'asc' },
     }),
     prisma.registration.count({ where }),
+    prisma.registration.count({ where: { ...where, status: 'CANCELLED' } }),
   ]);
 
-  return ok(res, { registrations }, null, { page: Number(page), limit: Number(limit), total });
+  const activeTotal = total - (status ? 0 : cancelledCount);
+
+  return ok(res, { registrations }, null, { page: Number(page), limit: Number(limit), total, activeTotal, cancelledCount });
 }
 
 export async function updateStatus(req, res) {

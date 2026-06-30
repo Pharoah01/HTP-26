@@ -41,6 +41,8 @@ export default function AdminRegistrations() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [registrations, setRegistrations] = useState([]);
   const [total, setTotal] = useState(0);
+  const [activeTotal, setActiveTotal] = useState(0);
+  const [cancelledCount, setCancelledCount] = useState(0);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
@@ -74,6 +76,8 @@ export default function AdminRegistrations() {
       const r = await api.get(`/registrations/admin?${params}`);
       setRegistrations(r.data.data.registrations || []);
       setTotal(r.data.meta?.total || 0);
+      setActiveTotal(r.data.meta?.activeTotal ?? r.data.meta?.total ?? 0);
+      setCancelledCount(r.data.meta?.cancelledCount ?? 0);
 
       // Fetch total team count for this event
       if (selectedEvent?.format === 'TEAM') {
@@ -175,10 +179,9 @@ export default function AdminRegistrations() {
           <div className="card p-4 flex flex-wrap gap-4 items-center justify-between">
             <div className="flex flex-wrap gap-4">
               <Stat label="Capacity" value={selectedEvent.capacity} />
-              <Stat label="Total" value={total} />
+              <Stat label="Registered" value={activeTotal} />
               {isTeamEvent && <Stat label="Teams" value={teamCount} />}
-              <Stat label="Active" value={registrations.filter(r => !['CANCELLED', 'REJECTED'].includes(r.status)).length} />
-              <Stat label="Cancelled" value={registrations.filter(r => r.status === 'CANCELLED').length} />
+              <Stat label="Cancelled" value={cancelledCount} />
               <Stat label="Format" value={selectedEvent.format} />
             </div>
 
