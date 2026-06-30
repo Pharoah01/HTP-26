@@ -92,6 +92,15 @@ export default function AdminDashboard() {
 
       {/* SUPER_ADMIN only — Sponsors + Platform Controls + Reset */}
       {user?.role === 'SUPER_ADMIN' && (
+        <>
+        <div className="border border-yellow-700/60 bg-yellow-900/10 p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <span className="text-yellow-400 text-lg shrink-0">⚠️</span>
+          <div className="flex flex-col gap-1">
+            <p className="font-pixel text-xs text-yellow-400 uppercase tracking-widest">Caution — Write Access Enabled</p>
+            <p className="text-xs text-yellow-200/80 leading-relaxed">If you are unsure about what a page does or how an action works, do not perform any write operations. Contact the developer for guidance before making changes.</p>
+          </div>
+        </div>
+
         <div className="border-t border-border-accent pt-4 flex flex-col gap-3">
           <Link
             to="/admin/platform"
@@ -112,6 +121,7 @@ export default function AdminDashboard() {
             <p className="font-pixel text-xs text-red-400">Platform Reset</p>
           </Link>
         </div>
+        </>
       )}
 
       {/* Install App — privileged roles only */}
