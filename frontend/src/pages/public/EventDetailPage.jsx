@@ -190,6 +190,7 @@ export default function EventDetailPage() {
     if (registered && regStatus === 'WAITLISTED') return 'Waitlisted';
     if (registered)  return 'Registered ✓';
     if (isCancelled) return 'Re-register';
+    if (capacity?.isFull) return 'Join Waitlist';
     return 'Register';
   };
 
@@ -601,7 +602,7 @@ export default function EventDetailPage() {
                 capacity?.isPaused ||
                 (event.rules?.length > 0 && !agreed)
               }
-              className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : (!event.isOpen || isHackathonClosed) ? 'btn-secondary opacity-60 cursor-not-allowed' : 'btn-primary'}`}
+              className={`text-xs w-full sm:w-auto ${registered ? 'btn-secondary opacity-75 cursor-default' : (!event.isOpen || isHackathonClosed) ? 'btn-secondary opacity-60 cursor-not-allowed' : capacity?.isFull ? 'btn-secondary border-yellow-700 text-yellow-400 hover:bg-yellow-900/20' : 'btn-primary'}`}
             >
               {btnLabel()}
             </button>
