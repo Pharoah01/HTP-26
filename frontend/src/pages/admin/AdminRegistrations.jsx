@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client.js';
 import { useToast } from '../../hooks/useToast.js';
@@ -45,6 +45,7 @@ export default function AdminRegistrations() {
   const [cancelledCount, setCancelledCount] = useState(0);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('all'); // 'all' | 'teams'
   const [teamCount, setTeamCount] = useState(0);
@@ -53,6 +54,7 @@ export default function AdminRegistrations() {
   const { user } = useAuthStore();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const limit = 30;
+  const searchDebounceRef = useRef(null);
 
   useEffect(() => {
     api.get('/events').then(r => {
@@ -73,6 +75,7 @@ export default function AdminRegistrations() {
       const params = new URLSearchParams({ page, limit });
       if (selectedEvent) params.append('eventId', selectedEvent.id);
       if (status) params.append('status', status);
+      if (search) params.append('search', search);
       const r = await api.get(`/registrations/admin?${params}`);
       setRegistrations(r.data.data.registrations || []);
       setTotal(r.data.meta?.total || 0);
@@ -217,6 +220,17 @@ export default function AdminRegistrations() {
             <div className="w-48">
               <CyberSelect value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUS_OPTIONS} />
             </div>
+            <input
+              className="input w-full sm:w-56 text-sm"
+              placeholder="Search name / email / HTP-ID..."
+              value={search}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSearch(val);
+                clearTimeout(searchDebounceRef.current);
+                searchDebounceRef.current = setTimeout(() => { setPage(1); loadRegistrations(); }, 300);
+              }}
+            />
             <span className="text-xs text-muted">{total} registration{total !== 1 ? 's' : ''}</span>
             {isSuperAdmin && (
               <div className="flex gap-2 ml-auto">

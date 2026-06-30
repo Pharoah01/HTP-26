@@ -173,10 +173,19 @@ export async function cancel(req, res) {
 }
 
 export async function listAll(req, res) {
-  const { eventId, status, page = 1, limit = 50 } = req.query;
+  const { eventId, status, search, page = 1, limit = 50 } = req.query;
   const where = {};
   if (eventId) where.eventId = eventId;
   if (status) where.status = status;
+  if (search) {
+    where.user = {
+      OR: [
+        { email: { contains: search, mode: 'insensitive' } },
+        { htpId: { contains: search, mode: 'insensitive' } },
+        { profile: { fullName: { contains: search, mode: 'insensitive' } } },
+      ],
+    };
+  }
 
   const [registrations, total, cancelledCount] = await Promise.all([
     prisma.registration.findMany({
