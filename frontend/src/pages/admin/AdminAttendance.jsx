@@ -12,6 +12,7 @@ export default function AdminAttendance() {
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState('');
   const [attendance, setAttendance] = useState([]);
+  const [attSearch, setAttSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState(null); // attendanceId | null
   const { user } = useAuthStore();
@@ -67,6 +68,12 @@ export default function AdminAttendance() {
           placeholder="Select event..."
           className="w-full sm:w-72"
         />
+        <input
+          className="input text-sm w-full sm:w-56"
+          placeholder="Search name / HTP-ID..."
+          value={attSearch}
+          onChange={(e) => setAttSearch(e.target.value)}
+        />
         {attendance.length > 0 && user?.role !== 'ADMIN' && (
           <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
         )}
@@ -75,7 +82,11 @@ export default function AdminAttendance() {
       {loading ? <div className="skeleton h-64" /> : attendance.length > 0 && (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-muted">{attendance.length} records</p>
-          {attendance.map((a) => (
+          {attendance.filter(a => {
+            if (!attSearch) return true;
+            const q = attSearch.toLowerCase();
+            return a.user?.profile?.fullName?.toLowerCase().includes(q) || a.user?.htpId?.toLowerCase().includes(q);
+          }).map((a) => (
             <div key={a.id} className="card flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <p className="font-pixel text-xs">{sanitizeDisplay(a.user?.profile?.fullName || a.user?.htpId)}</p>

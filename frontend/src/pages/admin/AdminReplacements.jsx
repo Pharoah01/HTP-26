@@ -72,6 +72,7 @@ export default function AdminReplacements() {
   const [loading, setLoading]     = useState(true);
   const [actionId, setActionId]   = useState(null);
   const [statusFilter, setStatus] = useState('REQUESTED');
+  const [repSearch, setRepSearch] = useState('');
   const [approveTarget, setApproveTarget] = useState(null);
   const [rejectTarget, setRejectTarget]   = useState(null);
   const [detailTarget, setDetailTarget]   = useState(null);
@@ -143,6 +144,12 @@ export default function AdminReplacements() {
               {s || 'All'}
             </button>
           ))}
+          <input
+            className="input text-sm w-full sm:w-48"
+            placeholder="Search name / HTP-ID..."
+            value={repSearch}
+            onChange={(e) => setRepSearch(e.target.value)}
+          />
           {user?.role !== 'ADMIN' && <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>}
         </div>
       </div>
@@ -151,7 +158,15 @@ export default function AdminReplacements() {
         <p className="text-muted text-sm">No replacement requests{statusFilter ? ` with status ${statusFilter}` : ''}.</p>
       ) : (
         <div className="flex flex-col gap-3">
-          {items.map((r) => (
+          {items.filter(r => {
+            if (!repSearch) return true;
+            const q = repSearch.toLowerCase();
+            return r.originalUser?.profile?.fullName?.toLowerCase().includes(q) ||
+              r.originalUser?.htpId?.toLowerCase().includes(q) ||
+              r.replacementUser?.profile?.fullName?.toLowerCase().includes(q) ||
+              r.replacementUser?.htpId?.toLowerCase().includes(q) ||
+              r.event?.name?.toLowerCase().includes(q);
+          }).map((r) => (
             <div key={r.id} className="card flex flex-col sm:flex-row sm:items-start justify-between gap-3 cursor-pointer" onClick={() => setDetailTarget(r)}>
               <div className="flex flex-col gap-1">
                 <p className="font-pixel text-xs">

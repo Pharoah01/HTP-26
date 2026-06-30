@@ -13,6 +13,7 @@ export default function AdminHackathon() {
   const [dashboard, setDashboard] = useState(null);
   const [consents, setConsents] = useState([]);
   const [filter, setFilter] = useState('');
+  const [consentSearch, setConsentSearch] = useState('');
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewAction, setReviewAction] = useState('');
   const [reviewNotes, setReviewNotes] = useState('');
@@ -160,20 +161,33 @@ export default function AdminHackathon() {
         </section>
       )}
 
-      {/* Filter tabs */}
-      <div className="flex gap-1 flex-wrap">
+      {/* Filter tabs + Search */}
+      <div className="flex flex-wrap gap-2 items-center">
         {['', 'CONSENT_SUBMITTED', 'CONSENT_APPROVED', 'CONSENT_REJECTED', 'AWAITING_CONSENT'].map(s => (
           <button key={s} onClick={() => setFilter(s)}
             className={`text-xs px-2 py-1 border transition-colors ${filter === s ? 'border-purple text-purple-2' : 'border-border-accent text-muted hover:text-text'}`}>
             {s ? s.replace('CONSENT_', '').replace('_', ' ') : 'All'}
           </button>
         ))}
+        <input
+          className="input text-sm w-full sm:w-56 ml-auto"
+          placeholder="Search team / member / HTP-ID..."
+          value={consentSearch}
+          onChange={(e) => setConsentSearch(e.target.value)}
+        />
       </div>
 
       {/* Consent list */}
       <div className="flex flex-col gap-3">
         {consents.length === 0 && <p className="text-muted text-sm">No consent submissions found.</p>}
-        {consents.map(c => (
+        {consents.filter(c => {
+          if (!consentSearch) return true;
+          const q = consentSearch.toLowerCase();
+          return (
+            c.team?.name?.toLowerCase().includes(q) ||
+            c.team?.members?.some(m => m.name?.toLowerCase().includes(q) || m.htpId?.toLowerCase().includes(q))
+          );
+        }).map(c => (
           <div key={c.id} className="card flex flex-col gap-3 p-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="min-w-0">

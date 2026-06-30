@@ -303,6 +303,7 @@ function ParticipantBreakdown({ eventId }) {
   const [regs, setRegs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState('ALL');
+  const [rsvpSearch, setRsvpSearch] = useState('');
 
   useEffect(() => {
     if (!eventId) return;
@@ -314,7 +315,11 @@ function ParticipantBreakdown({ eventId }) {
   }, [eventId]);
 
   const statuses = ['ALL', 'CONFIRMED', 'WAITLISTED', 'RSVP_PENDING', 'RSVP_CONFIRMED', 'RSVP_DECLINED', 'RSVP_EXPIRED', 'NO_SHOW', 'CANCELLED'];
-  const filtered = filter === 'ALL' ? regs : regs.filter((r) => r.status === filter);
+  const filtered = (filter === 'ALL' ? regs : regs.filter((r) => r.status === filter)).filter(r => {
+    if (!rsvpSearch) return true;
+    const q = rsvpSearch.toLowerCase();
+    return r.user?.profile?.fullName?.toLowerCase().includes(q) || r.user?.htpId?.toLowerCase().includes(q) || r.team?.name?.toLowerCase().includes(q);
+  });
 
   const STATUS_COLOR = {
     CONFIRMED: 'text-green-400', WAITLISTED: 'text-muted', RSVP_PENDING: 'text-yellow-400',
@@ -327,8 +332,14 @@ function ParticipantBreakdown({ eventId }) {
 
   return (
     <div className="card flex flex-col gap-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="font-pixel text-xs text-purple-2">Participant Details ({filtered.length})</p>
+        <input
+          className="input text-sm w-full sm:w-48"
+          placeholder="Search name / HTP-ID / team..."
+          value={rsvpSearch}
+          onChange={(e) => setRsvpSearch(e.target.value)}
+        />
       </div>
 
       {/* Status filter tabs */}
