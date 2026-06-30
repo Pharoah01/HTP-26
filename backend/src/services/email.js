@@ -197,6 +197,7 @@ export const templates = {
       `)}
       ${card('Action Required — Confirm Attendance', `
         <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">Please confirm that you are planning to attend this event. Your spot is not final until you confirm.</p>
+        ${format === 'TEAM' ? '<p style="margin:0 0 12px;font-size:12px;color:#eab308;font-weight:600;">As team leader, your confirmation applies to the entire team. All team members\' attendance will be confirmed when you respond.</p>' : ''}
         ${deadlineStr ? `<p style="margin:0 0 12px;font-size:12px;color:#eab308;">Deadline: <strong>${deadlineStr}</strong></p>` : ''}
         <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">Log in to your dashboard and click "Confirm Attendance" to secure your spot.</p>
         ${btn('Confirm Attendance', `${frontendUrl}/dashboard`)}
