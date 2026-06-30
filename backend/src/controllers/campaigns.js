@@ -328,8 +328,8 @@ async function resolveRecipients(filters) {
 
 
 async function sendBatch(campaign, recipients, senderEmail) {
-  const BATCH_SIZE = 10;       // Send 10 at a time
-  const BATCH_DELAY_MS = 5000; // 5 seconds between batches (~10 emails per 5s gap = ~40/min, within Gmail OAuth limit of ~60/min)
+  const BATCH_SIZE = 5;          // Send 5 at a time
+  const BATCH_DELAY_MS = 10000;  // 10 seconds between batches (~20/min, safe for Gmail)
   let sentCount = 0;
   let failedCount = 0;
 
@@ -357,8 +357,8 @@ async function sendBatch(campaign, recipients, senderEmail) {
     await Promise.allSettled(
       batch.map(async (recipient, idx) => {
         try {
-          // Stagger within batch — 500ms between each email (10 emails × 500ms = 5s per batch + 5s gap = ~40 emails/min)
-          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 500));
+          // Stagger within batch — 2s between each email
+          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 2000));
 
           // Replace variables in subject and body
           const subject = replaceVariables(campaign.subject, recipient);

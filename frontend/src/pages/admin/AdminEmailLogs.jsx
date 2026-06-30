@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import WriteAccessWarning from '../../components/admin/WriteAccessWarning.jsx';
 import { adminApi } from '../../api/index.js';
+import api from '../../api/client.js';
+import { useToast } from '../../hooks/useToast.js';
 import CyberSelect from '../../components/ui/CyberSelect.jsx';
 import { downloadCsv } from '../../utils/exportCsv.js';
 
@@ -40,6 +42,7 @@ export default function AdminEmailLogs() {
   const [status, setStatus]   = useState('');
   const [search, setSearch]   = useState('');
   const [expanded, setExpanded] = useState(null);
+  const { success, error: toastError } = useToast();
 
   const load = useCallback(async (p = 1, t = type, s = status, q = search) => {
     setLoading(true);
@@ -70,6 +73,16 @@ export default function AdminEmailLogs() {
     downloadCsv(rows, 'email_logs_export');
   }
 
+  async function handleRetryFailed() {
+    if (!confirm('Retry all failed emails? This will re-send them in the background.')) return;
+    try {
+      const r = await api.post('/admin/retry-failed-emails');
+      success(r.data.data.message || 'Retrying failed emails');
+    } catch (e) {
+      toastError(e.response?.data?.error?.message || 'Failed to retry');
+    }
+  }
+
   useEffect(() => { load(1, type, status, search); setPage(1); }, [type, status]);
   useEffect(() => { load(page, type, status, search); }, [page]);
 
@@ -92,7 +105,10 @@ export default function AdminEmailLogs() {
         <h1 className="glow-title text-2xl">
           Email Logs <span className="text-muted text-sm font-mono normal-case">({total})</span>
         </h1>
-        <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
+        <div className="flex gap-2">
+          <button type="button" onClick={handleRetryFailed} className="btn-primary text-xs px-3 py-2">Retry Failed Emails</button>
+          <button type="button" onClick={handleExport} className="btn-secondary text-xs px-3 py-2">Export CSV</button>
+        </div>
       </div>
 
       {/* Filters */}

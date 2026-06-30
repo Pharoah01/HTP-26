@@ -36,5 +36,6 @@ router.post('/certificates/generate', isSuperAdmin, ctrl.generateCertificates);
 router.patch('/certificates/:id/revoke', isSuperAdmin, validateUuidParams('id'), ctrl.revokeCertificate);
 
 router.post('/notifications/read', isSuperAdmin, ctrl.markNotificationsRead);
+router.post('/retry-failed-emails', isSuperAdmin, ctrl.retryFailedEmails);
 
 export default router;

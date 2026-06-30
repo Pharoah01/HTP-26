@@ -296,15 +296,15 @@ export async function bulkConfirm(req, res) {
   }
 
   // Send confirmation emails in background using batch strategy (non-blocking)
-  // Rate: ~40 emails/min (within Gmail OAuth limit of ~60/min)
+  // Rate: ~20 emails/min (safe for Gmail, avoids daily quota burst)
   (async () => {
-    const BATCH_SIZE = 10;
-    const BATCH_DELAY_MS = 5000; // 5 seconds between batches
+    const BATCH_SIZE = 5;
+    const BATCH_DELAY_MS = 10000; // 10 seconds between batches
     for (let i = 0; i < emailQueue.length; i += BATCH_SIZE) {
       const batch = emailQueue.slice(i, i + BATCH_SIZE);
       for (const [idx, reg] of batch.entries()) {
         try {
-          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 500)); // 500ms between each email
+          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 2000)); // 2s between each email
           sendRegistrationConfirmed(reg.user.email, {
             name: reg.user.profile?.fullName || reg.user.email,
             htpId: reg.user.htpId,

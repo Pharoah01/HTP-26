@@ -1,8 +1,9 @@
 import { prisma } from '../config/db.js';
 import { redis } from '../config/redis.js';
-import { ok, notFound, conflict, forbidden } from '../utils/response.js';
+import { ok, notFound, conflict, forbidden, badRequest } from '../utils/response.js';
 import { audit } from '../services/audit.js';
-import { sendCertificateIssued } from '../services/email.js';
+import { sendCertificateIssued, sendEmail } from '../services/email.js';
+import { logger } from '../utils/logger.js';
 
 // --- Users ---
 
@@ -444,4 +445,84 @@ export async function duplicateSuspects(req, res) {
     totalPhoneDuplicates: phoneDuplicates.length,
     totalNameDuplicates: nameDuplicates.length,
   });
+}
+
+// --- Retry Failed Emails ---
+export async function retryFailedEmails(req, res) {
+  const { type } = req.body || {};
+
+  // Find failed emails — optionally filter by type
+  const where = { status: 'failed' };
+  if (type) where.type = type;
+
+  const failedLogs = await prisma.emailLog.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+  });
+
+  if (failedLogs.length === 0) return ok(res, { retried: 0, message: 'No failed emails to retry' });
+
+  // Send in batches — ~20 emails/min (safe for Gmail)
+  const BATCH_SIZE = 5;
+  const BATCH_DELAY_MS = 10000;
+  let retried = 0;
+  let failed = 0;
+
+  (async () => {
+    for (let i = 0; i < failedLogs.length; i += BATCH_SIZE) {
+      const batch = failedLogs.slice(i, i + BATCH_SIZE);
+      for (const [idx, log] of batch.entries()) {
+        try {
+          if (idx > 0) await new Promise(resolve => setTimeout(resolve, 2000));
+
+          // For registration_confirmed, regenerate the full email from user data
+          if (log.type === 'registration_confirmed' && log.userId) {
+            const { sendRegistrationConfirmed } = await import('../services/email.js');
+            const user = await prisma.user.findUnique({ where: { id: log.userId }, select: { email: true, htpId: true, profile: { select: { fullName: true } } } });
+            const reg = await prisma.registration.findFirst({ where: { userId: log.userId, status: { in: ['RSVP_PENDING', 'CONFIRMED', 'RSVP_CONFIRMED'] } }, include: { event: true, team: { select: { name: true } } } });
+            if (user && reg) {
+              await sendRegistrationConfirmed(user.email, {
+                name: user.profile?.fullName || user.email,
+                htpId: user.htpId,
+                eventName: reg.event.name,
+                eventDay: reg.event.day,
+                eventDate: new Date(reg.event.date).toLocaleDateString('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }),
+                eventVenue: reg.event.venue,
+                format: reg.event.format,
+                teamName: reg.team?.name || null,
+                rsvpDeadline: reg.event.rsvpDeadline,
+                frontendUrl: process.env.FRONTEND_URL,
+              }, user.id);
+              await prisma.emailLog.update({ where: { id: log.id }, data: { status: 'retried' } });
+              retried++;
+            } else { failed++; }
+          } else {
+            // Generic retry — re-send with stored subject (no HTML body available)
+            const result = await sendEmail({
+              to: log.to,
+              subject: log.subject,
+              html: `<p>This is a re-sent notification. Please check your dashboard at <a href="${process.env.FRONTEND_URL}/dashboard">${process.env.FRONTEND_URL}/dashboard</a></p>`,
+              type: 'retry',
+              userId: log.userId,
+              metadata: { retryOf: log.id },
+            });
+            if (result.status === 'sent') {
+              await prisma.emailLog.update({ where: { id: log.id }, data: { status: 'retried' } });
+              retried++;
+            } else { failed++; }
+          }
+        } catch {
+          failed++;
+        }
+      }
+      if (i + BATCH_SIZE < failedLogs.length) {
+        await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
+      }
+    }
+    logger.info('Retry failed emails complete', { retried, failed, total: failedLogs.length });
+  })();
+
+  await audit({ actorId: req.user.id, action: 'RETRY_EMAILS', resource: 'email_log', metadata: { count: failedLogs.length }, req });
+
+  return ok(res, { retrying: failedLogs.length, message: `Retrying ${failedLogs.length} failed emails in background` });
 }
