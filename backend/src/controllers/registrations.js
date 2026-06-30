@@ -178,13 +178,12 @@ export async function listAll(req, res) {
   if (eventId) where.eventId = eventId;
   if (status) where.status = status;
   if (search) {
-    where.user = {
-      OR: [
-        { email: { contains: search, mode: 'insensitive' } },
-        { htpId: { contains: search, mode: 'insensitive' } },
-        { profile: { fullName: { contains: search, mode: 'insensitive' } } },
-      ],
-    };
+    where.OR = [
+      { user: { email: { contains: search, mode: 'insensitive' } } },
+      { user: { htpId: { contains: search, mode: 'insensitive' } } },
+      { user: { profile: { fullName: { contains: search, mode: 'insensitive' } } } },
+      { team: { name: { contains: search, mode: 'insensitive' } } },
+    ];
   }
 
   const [registrations, total, cancelledCount] = await Promise.all([
