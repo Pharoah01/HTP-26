@@ -205,7 +205,11 @@ export default function DashboardPage() {
                   <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
                     QR Ticket
                   </Link>
-                  {/* Venue directions — disabled for now */}
+                  {r.event.mapsUrl && (
+                    <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary text-xs py-2.5 text-center flex-1">
+                      Open Directions
+                    </a>
+                  )}
                   {!r.attendance && isLeaderForReg(r) && (
                     <button type="button" onClick={() => setCancelTarget(r.id)} className="btn-danger text-xs py-2.5 flex-1">
                       Cancel
