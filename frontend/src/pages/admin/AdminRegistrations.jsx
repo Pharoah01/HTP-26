@@ -346,6 +346,14 @@ function TeamView({ teams, individual, onStatusChange, onUserClick, canWrite }) 
                   Confirm Team
                 </button>
               )}
+              {canWrite && team.members.some(r => r.status === 'WAITLISTED') && (
+                <button
+                  onClick={() => team.members.filter(r => r.status === 'WAITLISTED').forEach(r => onStatusChange(r.id, 'REGISTERED'))}
+                  className="text-xs border border-yellow-700 text-yellow-400 px-2.5 py-1.5 hover:bg-yellow-900/20"
+                >
+                  Promote to Registered
+                </button>
+              )}
               <span className="text-xs text-muted">{team.members.length} member{team.members.length !== 1 ? 's' : ''}</span>
             </div>
           </div>
