@@ -202,16 +202,6 @@ export const templates = {
         <p style="margin:0 0 16px;font-size:12px;color:#c6b8e8;">Log in to your dashboard and click "Confirm Attendance" to secure your spot.</p>
         ${btn('Confirm Attendance', `${frontendUrl}/dashboard`)}
       `)}
-      ${waLink ? card('Join WhatsApp Group', `
-        <p style="margin:0 0 12px;font-size:12px;color:#c6b8e8;">Join the official WhatsApp group for ${eventName}. All important updates, schedules, and instructions will be shared there.</p>
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px;">
-          <tr>
-            <td style="background:#25D366;border-radius:3px;">
-              <a href="${waLink}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:11px;font-weight:700;color:#ffffff;text-decoration:none;text-transform:uppercase;letter-spacing:0.12em;font-family:'Courier New',Courier,monospace;">Join WhatsApp Group</a>
-            </td>
-          </tr>
-        </table>
-      `) : ''}
       ${card('Important Information', `
         <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Carry a valid College/Institution ID card on event day.</p>
         <p style="margin:0 0 6px;font-size:12px;color:#c6b8e8;">• Confirming attendance is mandatory for participation.</p>
