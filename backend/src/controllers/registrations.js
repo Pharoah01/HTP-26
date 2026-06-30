@@ -257,7 +257,7 @@ export async function bulkConfirm(req, res) {
   // Find all registrations with REGISTERED status for this event
   const registrations = await prisma.registration.findMany({
     where: { eventId, status: 'REGISTERED' },
-    include: { user: { select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } } }, team: { select: { name: true } } },
+    include: { user: { select: { id: true, email: true, htpId: true, profile: { select: { fullName: true } } } }, team: { select: { id: true, name: true, leaderId: true } } },
   });
 
   if (registrations.length === 0) return ok(res, { confirmed: 0, message: 'No registrations to confirm' });
@@ -271,13 +271,29 @@ export async function bulkConfirm(req, res) {
   // Get event details for email
   const eventFull = await prisma.event.findUnique({ where: { id: eventId }, select: { name: true, day: true, date: true, venue: true, format: true, rsvpDeadline: true } });
 
+  // For team events: only email team leaders (saves quota)
+  // For individual events: email everyone
+  let emailQueue;
+  if (eventFull.format === 'TEAM') {
+    const leaderIds = new Set();
+    emailQueue = registrations.filter(reg => {
+      if (reg.team && reg.user.id === reg.team.leaderId && !leaderIds.has(reg.team.id)) {
+        leaderIds.add(reg.team.id);
+        return true;
+      }
+      return false;
+    });
+  } else {
+    emailQueue = registrations;
+  }
+
   // Send confirmation emails in background using batch strategy (non-blocking)
   // Rate: ~40 emails/min (within Gmail OAuth limit of ~60/min)
   (async () => {
     const BATCH_SIZE = 10;
     const BATCH_DELAY_MS = 5000; // 5 seconds between batches
-    for (let i = 0; i < registrations.length; i += BATCH_SIZE) {
-      const batch = registrations.slice(i, i + BATCH_SIZE);
+    for (let i = 0; i < emailQueue.length; i += BATCH_SIZE) {
+      const batch = emailQueue.slice(i, i + BATCH_SIZE);
       for (const [idx, reg] of batch.entries()) {
         try {
           if (idx > 0) await new Promise(resolve => setTimeout(resolve, 500)); // 500ms between each email
@@ -302,7 +318,7 @@ export async function bulkConfirm(req, res) {
     }
   })();
 
-  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration_bulk_confirm', resourceId: eventId, metadata: { eventName: event.name, count: registrations.length }, req });
+  await audit({ actorId: req.user.id, action: 'UPDATE', resource: 'registration_bulk_confirm', resourceId: eventId, metadata: { eventName: event.name, confirmed: registrations.length, emailsSent: emailQueue.length }, req });
 
   notifySuperAdmin('Bulk Confirm', `${registrations.length} participants confirmed for ${event.name} — RSVP emails sending`, 'registration', { eventId, count: registrations.length });
 

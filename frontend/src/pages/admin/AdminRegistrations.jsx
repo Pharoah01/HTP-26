@@ -232,7 +232,7 @@ export default function AdminRegistrations() {
           ) : viewMode === 'teams' && teamGroups ? (
             <TeamView teams={teamGroups.teams} individual={teamGroups.individual} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} canWrite={isSuperAdmin} />
           ) : (
-            <IndividualView registrations={registrations} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} canWrite={isSuperAdmin} />
+            <IndividualView registrations={registrations} onStatusChange={handleStatusChange} onUserClick={setInspectUserId} canWrite={isSuperAdmin} isTeamEvent={isTeamEvent} />
           )}
 
           {/* Pagination */}
@@ -253,7 +253,7 @@ export default function AdminRegistrations() {
   );
 }
 
-function IndividualView({ registrations, onStatusChange, onUserClick, canWrite }) {
+function IndividualView({ registrations, onStatusChange, onUserClick, canWrite, isTeamEvent }) {
   if (registrations.length === 0) return <p className="text-muted text-sm">No registrations found.</p>;
 
   return (
@@ -264,7 +264,7 @@ function IndividualView({ registrations, onStatusChange, onUserClick, canWrite }
         <span>Event / Team</span>
         <span>Status</span>
         <span>Date</span>
-        {canWrite && <span>Actions</span>}
+        {canWrite && !isTeamEvent && <span>Actions</span>}
       </div>
 
       {registrations.map(r => (
@@ -292,8 +292,8 @@ function IndividualView({ registrations, onStatusChange, onUserClick, canWrite }
               {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
             </span>
 
-            {/* Actions — aligned right (SUPER_ADMIN only) */}
-            {canWrite && (
+            {/* Actions — aligned right (SUPER_ADMIN only, individual events only) */}
+            {canWrite && !isTeamEvent && (
             <div className="flex gap-1.5 flex-wrap self-center">
               {['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
                 <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
