@@ -332,14 +332,6 @@ function TeamView({ teams, individual, onStatusChange, onUserClick, canWrite }) 
                   <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
                     {r.status?.replace(/_/g, ' ')}
                   </span>
-                  {canWrite && ['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
-                    <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
-                      className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
-                  )}
-                  {canWrite && ['REGISTERED', 'PENDING', 'CONFIRMED', 'WAITLISTED'].includes(r.status) && (
-                    <button onClick={() => onStatusChange(r.id, 'REJECTED')}
-                      className="text-xs border border-red-700 text-red-400 px-1.5 py-0.5 hover:bg-red-900/20">✗</button>
-                  )}
                 </div>
               </div>
             ))}
@@ -360,10 +352,6 @@ function TeamView({ teams, individual, onStatusChange, onUserClick, canWrite }) 
                 <span className={`text-xs font-pixel ${STATUS_COLOR[r.status] || 'text-muted'}`}>
                   {r.status?.replace(/_/g, ' ')}
                 </span>
-                {canWrite && ['REGISTERED', 'PENDING', 'WAITLISTED', 'REJECTED'].includes(r.status) && (
-                  <button onClick={() => onStatusChange(r.id, 'CONFIRMED')}
-                    className="text-xs border border-green-700 text-green-400 px-1.5 py-0.5 hover:bg-green-900/20">✓</button>
-                )}
               </div>
             </div>
           ))}
