@@ -451,8 +451,11 @@ export async function duplicateSuspects(req, res) {
 export async function retryFailedEmails(req, res) {
   const { type } = req.body || {};
 
-  // Find failed emails — optionally filter by type
-  const where = { status: 'failed' };
+  // Only retry emails that failed today (not historical failures)
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const where = { status: 'failed', createdAt: { gte: today } };
   if (type) where.type = type;
 
   const failedLogs = await prisma.emailLog.findMany({
@@ -460,7 +463,7 @@ export async function retryFailedEmails(req, res) {
     orderBy: { createdAt: 'desc' },
   });
 
-  if (failedLogs.length === 0) return ok(res, { retried: 0, message: 'No failed emails to retry' });
+  if (failedLogs.length === 0) return ok(res, { retried: 0, message: 'No failed emails from today to retry' });
 
   // Send in batches — ~20 emails/min (safe for Gmail)
   const BATCH_SIZE = 5;
