@@ -45,6 +45,7 @@ export default function AdminAttendance() {
     const rows = attendance.map((a) => ({
       HTP_ID: a.user?.htpId || '',
       Name: a.user?.profile?.fullName || '',
+      Phone: a.user?.profile?.phone || '',
       Event: events.find((e) => e.id === eventId)?.name || '',
       Status: a.status,
       MarkedAt: a.createdAt ? new Date(a.createdAt).toISOString() : '',

@@ -26,7 +26,7 @@ export async function listUsers(req, res) {
       select: {
         id: true, htpId: true, email: true, role: true,
         isActive: true, profileComplete: true, createdAt: true, lastLoginAt: true,
-        profile: { select: { fullName: true, userType: true, collegeName: true, organization: true } },
+        profile: { select: { fullName: true, userType: true, collegeName: true, organization: true, phone: true } },
       },
       skip: (page - 1) * limit,
       take: Number(limit),

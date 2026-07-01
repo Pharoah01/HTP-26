@@ -138,6 +138,7 @@ export default function AdminRegistrations() {
         Name: r.user?.profile?.fullName || '',
         HTP_ID: r.user?.htpId || '',
         Email: r.user?.email || '',
+        Phone: r.user?.profile?.phone || '',
         Team: r.team?.name || '',
         College_Name: r.user?.profile?.collegeName || '',
         Department: r.user?.profile?.department || '',

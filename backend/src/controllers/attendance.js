@@ -53,7 +53,7 @@ export async function eventAttendance(req, res) {
   const attendances = await prisma.attendance.findMany({
     where: { eventId },
     include: {
-      user: { select: { htpId: true, profile: { select: { fullName: true } } } },
+      user: { select: { htpId: true, profile: { select: { fullName: true, phone: true } } } },
       registration: { select: { teamId: true, team: { select: { name: true } } } },
     },
     orderBy: { markedAt: 'desc' },
