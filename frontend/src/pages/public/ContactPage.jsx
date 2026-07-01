@@ -49,7 +49,7 @@ export default function ContactPage() {
               "mailto:nithilar04@gmail.com",
               "nithilar04@gmail.com",
             ],
-            ["Secretary Phone", "tel:+919867643911", "+91 98676 43911"],
+            ["WhatsApp", "https://wa.me/919867643911", "Message on WhatsApp"],
           ].map(([label, href, text]) => (
             <div
               key={label}
@@ -84,7 +84,7 @@ export default function ContactPage() {
               "mailto:elavarasanjaswanth001@gmail.com",
               "elavarasanjaswanth001@gmail.com",
             ],
-            ["Admin Phone", "tel:+916382980470", "+91 63829 80470"],
+            ["WhatsApp", "https://wa.me/916382980470", "Message on WhatsApp"],
           ].map(([label, href, text]) => (
             <div
               key={label}
