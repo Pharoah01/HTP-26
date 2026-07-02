@@ -28,6 +28,20 @@ export async function respondRsvp(req, res) {
     return conflict(res, 'DEADLINE_PASSED', 'RSVP deadline has passed');
   }
 
+  // Check capacity — don't allow more confirmations than event capacity
+  if (response === 'confirmed') {
+    const confirmedCount = await prisma.registration.count({
+      where: { eventId: reg.event.id, status: 'RSVP_CONFIRMED' },
+    });
+    // For team events, count how many seats this confirmation would take
+    const seatsNeeded = reg.teamId
+      ? await prisma.registration.count({ where: { teamId: reg.teamId, eventId: reg.event.id, status: { in: ['RSVP_PENDING', 'CONFIRMED'] } } })
+      : 1;
+    if ((confirmedCount + seatsNeeded) > reg.event.capacity) {
+      return conflict(res, 'CAPACITY_FULL', 'Event capacity reached. No more spots available.');
+    }
+  }
+
   const previousStatus = reg.status;
   const newStatus = response === 'confirmed' ? 'RSVP_CONFIRMED' : 'RSVP_DECLINED';
 
