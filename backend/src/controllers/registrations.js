@@ -305,6 +305,15 @@ export async function bulkConfirm(req, res) {
       for (const [idx, reg] of batch.entries()) {
         try {
           if (idx > 0) await new Promise(resolve => setTimeout(resolve, 2000)); // 2s between each email
+          // Get team members for team events
+          let teamMembers = null;
+          if (eventFull.format === 'TEAM' && reg.team?.id) {
+            const members = await prisma.teamMember.findMany({
+              where: { teamId: reg.team.id },
+              include: { user: { select: { htpId: true, profile: { select: { fullName: true } } } } },
+            });
+            teamMembers = members.map(m => ({ name: m.user.profile?.fullName || 'Unknown', htpId: m.user.htpId }));
+          }
           sendRegistrationConfirmed(reg.user.email, {
             name: reg.user.profile?.fullName || reg.user.email,
             htpId: reg.user.htpId,
@@ -314,6 +323,7 @@ export async function bulkConfirm(req, res) {
             eventVenue: eventFull.venue,
             format: eventFull.format,
             teamName: reg.team?.name || null,
+            teamMembers,
             rsvpDeadline: eventFull.rsvpDeadline,
             frontendUrl: process.env.FRONTEND_URL,
           }, reg.user.id);

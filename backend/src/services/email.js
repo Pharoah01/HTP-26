@@ -167,7 +167,7 @@ function badge(text, color = '#22c55e') {
 export const templates = {
 
   // 1. Registration confirmation + RSVP (merged)
-  registrationConfirmed({ name, htpId, eventName, eventDate, eventVenue, eventDay, format, teamName, rsvpDeadline, frontendUrl }) {
+  registrationConfirmed({ name, htpId, eventName, eventDate, eventVenue, eventDay, format, teamName, teamMembers, rsvpDeadline, frontendUrl }) {
     const deadlineStr = rsvpDeadline ? new Date(rsvpDeadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
     // WhatsApp group links per event
@@ -179,6 +179,14 @@ export const templates = {
       'ZeroX Hackathon': 'https://chat.whatsapp.com/CbycjzLVSDr8TOVIMq67cb',
     };
     const waLink = whatsappLinks[eventName] || '';
+
+    // Team members list for team events
+    const teamMembersHtml = teamMembers && teamMembers.length > 0
+      ? card('Your Team Members', `
+          <p style="margin:0 0 8px;font-size:12px;color:#c6b8e8;">Your confirmation covers the following team members:</p>
+          ${teamMembers.map(m => `<p style="margin:0 0 4px;font-size:12px;color:#f4f0ff;">• ${m.name} <span style="color:#9b7dff;">(${m.htpId})</span></p>`).join('')}
+        `)
+      : '';
 
     const subject = `Registration Confirmed — Action Required | ${eventName} | HTP 2026`;
     const html = baseTemplate(`
@@ -195,6 +203,7 @@ export const templates = {
         ${row('Participation', format)}
         ${teamName ? row('Team', teamName, '#9b7dff') : ''}
       `)}
+      ${teamMembersHtml}
       ${card('Action Required — Confirm Attendance', `
         <p style="margin:0 0 12px;font-size:13px;color:#c6b8e8;">Please confirm that you are planning to attend this event. Your spot is not final until you confirm.</p>
         ${format === 'TEAM' ? '<p style="margin:0 0 12px;font-size:12px;color:#eab308;font-weight:600;">As team leader, your confirmation applies to the entire team. All team members\' attendance will be confirmed when you respond.</p>' : ''}
