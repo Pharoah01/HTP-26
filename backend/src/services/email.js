@@ -172,7 +172,7 @@ export const templates = {
 
     // WhatsApp group links per event
     const whatsappLinks = {
-      'Expert Talk': 'https://chat.whatsapp.com/Bq2UNLj2cBN2rHJv7J2INM',
+      'Expert Talk': 'https://chat.whatsapp.com/GtljTZoCQwd65aZNSyZcjX',
       'Masterclass': 'https://chat.whatsapp.com/DRtvji6lBBj3s607TrLFPY',
       'CSS Battle': 'https://chat.whatsapp.com/EMvIWjOO5zA7vcBUTxDvdW',
       'Wargames CTF': 'https://chat.whatsapp.com/EB2QyCfUgVX6VfEutCczgE',
