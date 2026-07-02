@@ -130,6 +130,14 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {/* Email spam notice */}
+      <div className="border border-yellow-700/60 bg-yellow-900/10 p-3 flex items-start gap-2">
+        <span className="text-yellow-400 shrink-0">!</span>
+        <p className="text-xs text-yellow-200/80 leading-relaxed">
+          Not receiving emails? Please check your <strong className="text-yellow-400">Spam</strong> or <strong className="text-yellow-400">Promotions</strong> folder. Mark emails from HTP as "Not Spam" to receive future updates in your inbox.
+        </p>
+      </div>
+
       {/* Registrations */}
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
