@@ -213,6 +213,21 @@ export default function DashboardPage() {
                   <Link to={`/my-qr/${r.event.id}`} className="btn-secondary text-xs py-2.5 text-center flex-1">
                     QR Ticket
                   </Link>
+                  {(() => {
+                    const waLinks = {
+                      'Expert Talk': 'https://chat.whatsapp.com/Bq2UNLj2cBN2rHJv7J2INM',
+                      'Masterclass': 'https://chat.whatsapp.com/DRtvji6lBBj3s607TrLFPY',
+                      'CSS Battle': 'https://chat.whatsapp.com/EMvIWjOO5zA7vcBUTxDvdW',
+                      'Wargames CTF': 'https://chat.whatsapp.com/EB2QyCfUgVX6VfEutCczgE',
+                      'ZeroX Hackathon': 'https://chat.whatsapp.com/CbycjzLVSDr8TOVIMq67cb',
+                    };
+                    const waLink = waLinks[r.event.name];
+                    return waLink ? (
+                      <a href={waLink} target="_blank" rel="noopener noreferrer" className="text-xs py-2.5 text-center flex-1 border border-green-700 text-green-400 hover:bg-green-900/20 transition-colors">
+                        Join WhatsApp Group
+                      </a>
+                    ) : null;
+                  })()}
                   {r.event.mapsUrl && (
                     <a href={r.event.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary text-xs py-2.5 text-center flex-1">
                       Open Directions
