@@ -451,11 +451,10 @@ export async function duplicateSuspects(req, res) {
 export async function retryFailedEmails(req, res) {
   const { type } = req.body || {};
 
-  // Only retry emails that failed today (not historical failures)
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // Only retry emails that failed in the last 48 hours
+  const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000);
 
-  const where = { status: 'failed', createdAt: { gte: today } };
+  const where = { status: 'failed', createdAt: { gte: cutoff } };
   if (type) where.type = type;
 
   const failedLogs = await prisma.emailLog.findMany({
