@@ -13,8 +13,8 @@ async function start() {
 
     startCleanupJobs();
 
-    app.listen(PORT, () => {
-      logger.info(`Server running on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
+    app.listen(PORT, '127.0.0.1', () => {
+      logger.info(`Server running on 127.0.0.1:${PORT} [${process.env.NODE_ENV || 'development'}]`);
     });
   } catch (err) {
     logger.error('Startup failed', { error: err.message });
