@@ -130,6 +130,17 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {/* RSVP action banner — show if any registration is RSVP_PENDING */}
+      {regs.some(r => r.status === 'RSVP_PENDING') && (
+        <div className="border border-purple/60 bg-purple/10 p-4 flex flex-col gap-2">
+          <p className="font-pixel text-xs text-purple-2 uppercase tracking-widest">Confirm Your Attendance</p>
+          <p className="text-xs text-text leading-relaxed">
+            Your registration has been confirmed. Please scroll down and click <strong className="text-purple-2">Confirm Attendance</strong> below to secure your spot and get your QR ticket for event day.
+          </p>
+          <p className="text-xs text-muted">If you cannot attend, please decline so others on the waitlist can take your spot.</p>
+        </div>
+      )}
+
       {/* Email spam notice */}
       <div className="border border-yellow-700/60 bg-yellow-900/10 p-3 flex items-start gap-2">
         <span className="text-yellow-400 shrink-0">!</span>
