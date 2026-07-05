@@ -188,7 +188,7 @@ export const templates = {
         `)
       : '';
 
-    const subject = `Registration Confirmed — Action Required | ${eventName} | HTP 2026`;
+    const subject = `${name}, your spot for ${eventName} is confirmed | HTP 2026`;
     const html = baseTemplate(`
       ${card('Registration Confirmed', `
         <p style="margin:0 0 16px;color:#22c55e;font-size:14px;font-weight:600;">Your registration for ${eventName} has been confirmed.</p>
@@ -425,7 +425,7 @@ export const templates = {
 };
 
 // --- Send function ---
-export async function sendEmail({ to, subject, html, type = 'general', userId = null, metadata = null }) {
+export async function sendEmail({ to, subject, html, text, type = 'general', userId = null, metadata = null }) {
   const from = getSenderAddress();
 
   logger.info('Email queued', { to, subject, type });
@@ -434,12 +434,15 @@ export async function sendEmail({ to, subject, html, type = 'general', userId = 
   let status = 'sent';
   let messageId = null;
 
+  // Auto-generate plain text from HTML if not provided
+  const plainText = text || html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
   if (!transport) {
     status = 'dev';
     logger.info('Email (no transport — dev mode)', { to, subject, type });
   } else {
     try {
-      const info = await transport.sendMail({ from, to, subject, html });
+      const info = await transport.sendMail({ from, to, subject, html, text: plainText });
       messageId = info.messageId;
       logger.info('Email sent', { to, subject, messageId, type });
     } catch (err) {
