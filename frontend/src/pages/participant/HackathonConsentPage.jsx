@@ -107,11 +107,27 @@ export default function HackathonConsentPage() {
         )}
 
         {consentStatus === 'CONSENT_SUBMITTED' && (
-          <ConsentUnderReview />
+          <div className="space-y-3 pt-2">
+            <ConsentUnderReview />
+            {isLeader && (
+              <label className="block btn-secondary text-xs py-2.5 text-center cursor-pointer">
+                {uploading ? 'Uploading...' : 'Re-upload Consent PDF'}
+                <input type="file" accept=".pdf" onChange={handleUpload} className="hidden" disabled={uploading} />
+              </label>
+            )}
+          </div>
         )}
 
         {consentStatus === 'CONSENT_UNDER_REVIEW' && (
-          <ConsentUnderReview />
+          <div className="space-y-3 pt-2">
+            <ConsentUnderReview />
+            {isLeader && (
+              <label className="block btn-secondary text-xs py-2.5 text-center cursor-pointer">
+                {uploading ? 'Uploading...' : 'Re-upload Consent PDF'}
+                <input type="file" accept=".pdf" onChange={handleUpload} className="hidden" disabled={uploading} />
+              </label>
+            )}
+          </div>
         )}
 
         {consentStatus === 'CONSENT_APPROVED' && (
@@ -204,7 +220,10 @@ function ConsentUnderReview() {
     <div className="space-y-3 pt-2">
       <p className="text-sm text-text">Consent submitted successfully</p>
       <p className="text-xs text-muted leading-relaxed">
-        Our team is currently reviewing your submission. You will receive a notification once the review is complete.
+        Your consent documents have been submitted. Our team is currently reviewing your submission. You will receive a notification once the review is complete.
+      </p>
+      <p className="text-xs text-muted leading-relaxed">
+        Need to re-upload? You can submit a new file below — it will replace the previous submission.
       </p>
     </div>
   );
