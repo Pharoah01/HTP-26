@@ -180,8 +180,8 @@ export default function EventDetailPage() {
   const canRegister = !isTeamEvent || !!myTeam;
   const isCancelled = regStatus === 'CANCELLED';
 
-  // Hackathon (DAY5) registration is permanently closed
-  const isHackathonClosed = event.day === 'DAY5';
+  // Hackathon (DAY5) registration controlled by isOpen field (no hardcode)
+  const isHackathonClosed = false;
 
   // Button label logic
   const btnLabel = () => {
