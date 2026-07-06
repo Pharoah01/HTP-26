@@ -229,7 +229,7 @@ export default function DashboardPage() {
                       'Expert Talk': 'https://chat.whatsapp.com/GtljTZoCQwd65aZNSyZcjX',
                       'Masterclass': 'https://chat.whatsapp.com/E311whh8XpWIcoNSX7U41L',
                       'CSS Battle': 'https://chat.whatsapp.com/EMvIWjOO5zA7vcBUTxDvdW',
-                      'Wargames CTF': 'https://chat.whatsapp.com/EB2QyCfUgVX6VfEutCczgE',
+                      'Wargames CTF': 'https://chat.whatsapp.com/I5vrJr3uEukFRR5bXLTNP5',
                       'ZeroX Hackathon': 'https://chat.whatsapp.com/CbycjzLVSDr8TOVIMq67cb',
                     };
                     const waLink = waLinks[r.event.name];
